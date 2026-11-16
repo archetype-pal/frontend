@@ -14,6 +14,7 @@ export type FacetRangeValue = {
   kind: 'range';
   range: [number, number];
   defaultValue: [number, number];
+  full?: boolean;
 };
 
 export type FacetValue = FacetListValue | FacetRangeValue;
