@@ -14,22 +14,41 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 
+type DateWindow = { min: number; max: number; precision: string; diff: number };
+
 type FacetDateRangePanelProps = {
   id?: string;
   title?: string;
   range?: [number, number];
   defaultValue?: [number, number];
+  value?: [number, number];
+  precision?: string;
+  diff?: number;
   precisionOptions?: { label: string; value: string }[];
   defaultExpanded?: boolean;
 
-  onSearch?: (params: { min: number; max: number; precision: string; diff: number }) => void;
+  onSearch?: (params: DateWindow) => void;
+  onReset?: () => void;
 };
+
+function windowSignature(payload: DateWindow, initialPrecision: string): string {
+  const hasPrecision = payload.precision !== initialPrecision && payload.diff > 0;
+  return JSON.stringify([
+    payload.min,
+    payload.max,
+    hasPrecision ? payload.precision : initialPrecision,
+    hasPrecision ? payload.diff : 0,
+  ]);
+}
 
 export function FacetDateRangePanel({
   id,
   title = 'Text Date',
   range,
   defaultValue = [1094, 1250],
+  value,
+  precision: appliedPrecisionValue,
+  diff: appliedDiffValue,
   precisionOptions = [
     { label: 'None', value: ' ' },
     { label: 'at most', value: 'at most' },
@@ -37,32 +56,52 @@ export function FacetDateRangePanel({
   ],
   defaultExpanded = false,
   onSearch,
+  onReset,
 }: FacetDateRangePanelProps) {
   const normalizedDefaultValue = range ?? defaultValue;
-  const [expanded, setExpanded] = React.useState<boolean>(defaultExpanded);
-  const [sliderValue, setSliderValue] = React.useState<[number, number]>(normalizedDefaultValue);
-  const [precision, setPrecision] = React.useState<string>(precisionOptions[0].value);
-  const [year, setYear] = React.useState<number | ''>('');
-  const [searchInput, setSearchInput] = React.useState<string>(
-    `${normalizedDefaultValue[0]}x${normalizedDefaultValue[1]}`
-  );
-  const initialPrecision = precisionOptions[0].value;
   const [endpointMin, endpointMax] = normalizedDefaultValue;
+  const clampToEndpoints = (year: number) => Math.min(Math.max(year, endpointMin), endpointMax);
+  const appliedMin = clampToEndpoints(value?.[0] ?? endpointMin);
+  const appliedMax = Math.max(appliedMin, clampToEndpoints(value?.[1] ?? endpointMax));
+  const initialPrecision = precisionOptions[0].value;
+  const appliedRange = `${appliedMin}x${appliedMax}`;
+  const appliedHasPrecision =
+    appliedPrecisionValue != null &&
+    precisionOptions.some((option) => option.value === appliedPrecisionValue) &&
+    (appliedDiffValue ?? 0) > 0;
+  const appliedPrecision = appliedHasPrecision ? appliedPrecisionValue : initialPrecision;
+  const appliedYear: number | '' = appliedHasPrecision ? (appliedDiffValue ?? 0) : '';
+  const appliedSignature = windowSignature(
+    {
+      min: appliedMin,
+      max: appliedMax,
+      precision: appliedPrecision,
+      diff: appliedYear === '' ? 0 : appliedYear,
+    },
+    initialPrecision
+  );
+  const [expanded, setExpanded] = React.useState<boolean>(defaultExpanded);
+  const [sliderValue, setSliderValue] = React.useState<[number, number]>([appliedMin, appliedMax]);
+  const [precision, setPrecision] = React.useState<string>(appliedPrecision);
+  const [year, setYear] = React.useState<number | ''>(appliedYear);
+  const [searchInput, setSearchInput] = React.useState<string>(appliedRange);
   const applySignatureRef = React.useRef<string>('');
+  const submittedSignatureRef = React.useRef<string | null>(null);
   const userInteractedRef = React.useRef(false);
 
-  // Reset slider/search state when new range data arrives (e.g. result type
-  // change). Adjusting state during render — guarded by a previous-value
-  // tracker — per the React "You Might Not Need an Effect" docs. We compare by
-  // the [min, max] content (not array reference, which changes every render)
-  // so this runs exactly once per genuine range change.
-  const rangeSignature = `${normalizedDefaultValue[0]}x${normalizedDefaultValue[1]}`;
-  const prevRangeSignatureRef = React.useRef(rangeSignature);
-  if (prevRangeSignatureRef.current !== rangeSignature) {
-    prevRangeSignatureRef.current = rangeSignature;
-    userInteractedRef.current = false;
-    setSliderValue(normalizedDefaultValue);
-    setSearchInput(rangeSignature);
+  const syncSignature = `${endpointMin}x${endpointMax}|${appliedSignature}`;
+  const prevSyncSignatureRef = React.useRef(syncSignature);
+  if (prevSyncSignatureRef.current !== syncSignature) {
+    prevSyncSignatureRef.current = syncSignature;
+    if (submittedSignatureRef.current !== appliedSignature) {
+      submittedSignatureRef.current = null;
+      applySignatureRef.current = '';
+      userInteractedRef.current = false;
+      setSliderValue([appliedMin, appliedMax]);
+      setSearchInput(appliedRange);
+      setPrecision(appliedPrecision);
+      setYear(appliedYear);
+    }
   }
 
   const buildPayload = React.useCallback(() => {
@@ -110,8 +149,9 @@ export function FacetDateRangePanel({
     const signature = JSON.stringify(payload);
     if (applySignatureRef.current === signature) return;
     applySignatureRef.current = signature;
+    submittedSignatureRef.current = windowSignature(payload, initialPrecision);
     onSearch?.(payload);
-  }, [buildPayload, onSearch]);
+  }, [buildPayload, initialPrecision, onSearch]);
 
   const handlePrecisionChange = (val: string) => {
     userInteractedRef.current = true;
@@ -139,8 +179,10 @@ export function FacetDateRangePanel({
     setYear('');
     const payload = { min, max, precision: initialPrecision, diff: 0 };
     applySignatureRef.current = JSON.stringify(payload);
-    onSearch?.(payload);
-  }, [initialPrecision, normalizedDefaultValue, onSearch]);
+    submittedSignatureRef.current = windowSignature(payload, initialPrecision);
+    if (onReset) onReset();
+    else onSearch?.(payload);
+  }, [initialPrecision, normalizedDefaultValue, onReset, onSearch]);
 
   React.useEffect(() => {
     if (!userInteractedRef.current) return;
