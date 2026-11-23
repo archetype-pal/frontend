@@ -446,6 +446,7 @@ describe('DynamicFacets', () => {
 
       expect(onFacetClick).toHaveBeenCalledWith(`${BASE_URL}?min_date=1150&max_date=1200`, {
         type: 'mergeDateParams',
+        field: 'date',
       });
     });
 
@@ -457,6 +458,127 @@ describe('DynamicFacets', () => {
 
       expect(onFacetClick).toHaveBeenCalledWith(BASE_URL, {
         type: 'mergeDateParams',
+        field: 'date',
+      });
+    });
+
+    describe('on Graphs', () => {
+      const GRAPHS_URL = 'http://localhost:8000/api/v1/search/graphs/facets';
+
+      function renderHandDate(
+        dateParams: Record<string, string>,
+        onFacetClick: (arg: string) => void = () => {},
+        handDate: FacetData['hand_date'] = {
+          kind: 'range',
+          range: [780, 1200],
+          defaultValue: [780, 1200],
+        }
+      ) {
+        render(
+          withProviders(
+            <DynamicFacets
+              facets={{ hand_date: handDate }}
+              searchType="graphs"
+              keyword=""
+              activeTags={[]}
+              onKeywordChange={() => {}}
+              onKeywordSubmit={() => {}}
+              selectedFacets={[]}
+              dateParams={dateParams}
+              onFacetClick={onFacetClick}
+              onClearAllFilters={() => {}}
+              baseFacetURL={GRAPHS_URL}
+            />
+          )
+        );
+        fireEvent.click(screen.getByRole('button', { name: 'Hand Date' }));
+      }
+
+      it('puts the thumbs on the hand date window, not the plain one', () => {
+        renderHandDate({
+          min_date: '1100',
+          max_date: '1150',
+          hand_date__min_date: '900',
+          hand_date__max_date: '1000',
+        });
+
+        expect(
+          screen.getAllByRole('slider').map((thumb) => thumb.getAttribute('aria-valuenow'))
+        ).toEqual(['900', '1000']);
+      });
+
+      it('puts the hand date precision on the panel, not the plain one', () => {
+        renderHandDate({
+          at_most_or_least: 'at least',
+          date_diff: '5',
+          hand_date__at_most_or_least: 'at most',
+          hand_date__date_diff: '20',
+        });
+
+        expect((screen.getByRole('spinbutton') as HTMLInputElement).value).toBe('20');
+      });
+
+      it('filters the hand date under its own parameters', () => {
+        const onFacetClick = vi.fn();
+        renderHandDate({}, onFacetClick);
+
+        fireEvent.change(screen.getByLabelText('Hand Date range (min x max)'), {
+          target: { value: '950x1000' },
+        });
+        fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
+
+        expect(onFacetClick).toHaveBeenCalledWith(
+          `${GRAPHS_URL}?hand_date__min_date=950&hand_date__max_date=1000`,
+          { type: 'mergeDateParams', field: 'hand_date' }
+        );
+      });
+
+      it('drops the hand date filter on Reset', () => {
+        const onFacetClick = vi.fn();
+        renderHandDate({ hand_date__min_date: '900', hand_date__max_date: '1000' }, onFacetClick);
+
+        fireEvent.click(screen.getByRole('button', { name: 'Reset' }));
+
+        expect(onFacetClick).toHaveBeenCalledWith(GRAPHS_URL, {
+          type: 'mergeDateParams',
+          field: 'hand_date',
+        });
+      });
+
+      it('keeps the hand date filter on Apply while its full range is not known', () => {
+        const onFacetClick = vi.fn();
+        renderHandDate({ hand_date__min_date: '900', hand_date__max_date: '1000' }, onFacetClick, {
+          kind: 'range',
+          range: [900, 1000],
+          defaultValue: [900, 1000],
+        });
+
+        fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
+
+        expect(onFacetClick).toHaveBeenCalledWith(
+          `${GRAPHS_URL}?hand_date__min_date=900&hand_date__max_date=1000`,
+          { type: 'mergeDateParams', field: 'hand_date' }
+        );
+      });
+
+      it('drops the hand date filter on Apply with its full range', () => {
+        const onFacetClick = vi.fn();
+        renderHandDate({ hand_date__min_date: '900', hand_date__max_date: '1000' }, onFacetClick, {
+          kind: 'range',
+          range: [780, 1200],
+          defaultValue: [780, 1200],
+          full: true,
+        });
+
+        fireEvent.change(screen.getByLabelText('Hand Date range (min x max)'), {
+          target: { value: '780x1200' },
+        });
+        fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
+
+        expect(onFacetClick).toHaveBeenCalledWith(GRAPHS_URL, {
+          type: 'mergeDateParams',
+          field: 'hand_date',
+        });
       });
     });
 
@@ -473,6 +595,7 @@ describe('DynamicFacets', () => {
 
         expect(onFacetClick).toHaveBeenCalledWith(`${BASE_URL}?min_date=1150&max_date=1200`, {
           type: 'mergeDateParams',
+          field: 'date',
         });
       });
 
@@ -482,7 +605,10 @@ describe('DynamicFacets', () => {
 
         fireEvent.click(screen.getByRole('button', { name: 'Reset' }));
 
-        expect(onFacetClick).toHaveBeenCalledWith(BASE_URL, { type: 'mergeDateParams' });
+        expect(onFacetClick).toHaveBeenCalledWith(BASE_URL, {
+          type: 'mergeDateParams',
+          field: 'date',
+        });
       });
     });
 
@@ -497,7 +623,10 @@ describe('DynamicFacets', () => {
       });
       fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
 
-      expect(onFacetClick).toHaveBeenCalledWith(BASE_URL, { type: 'mergeDateParams' });
+      expect(onFacetClick).toHaveBeenCalledWith(BASE_URL, {
+        type: 'mergeDateParams',
+        field: 'date',
+      });
     });
   });
 });
