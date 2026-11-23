@@ -413,7 +413,7 @@ describe('DynamicFacets', () => {
           />
         )
       );
-      fireEvent.click(screen.getByRole('button', { name: 'Expand panel' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Text Date' }));
     }
 
     it('puts the thumbs on the window in the query', () => {
@@ -439,7 +439,7 @@ describe('DynamicFacets', () => {
       const onFacetClick = vi.fn();
       renderDateFacet({}, onFacetClick);
 
-      fireEvent.change(screen.getByLabelText('Date range (min x max)'), {
+      fireEvent.change(screen.getByLabelText('Text Date range (min x max)'), {
         target: { value: '1150x1200' },
       });
       fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
@@ -492,7 +492,7 @@ describe('DynamicFacets', () => {
         text_date: { kind: 'range', range: [1093, 1309], defaultValue: [1093, 1309], full: true },
       });
 
-      fireEvent.change(screen.getByLabelText('Date range (min x max)'), {
+      fireEvent.change(screen.getByLabelText('Text Date range (min x max)'), {
         target: { value: '1093x1309' },
       });
       fireEvent.click(screen.getByRole('button', { name: 'Apply' }));

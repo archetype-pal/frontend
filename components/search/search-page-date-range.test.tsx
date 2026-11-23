@@ -67,7 +67,7 @@ describe('SearchPage date filter', () => {
   it('shows the full date range of the tab with the handles on the date window in the URL', async () => {
     renderWithQueryClient(<SearchPage resultType="manuscripts" />);
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Expand panel' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Text Date' }));
 
     expect(await screen.findByText('1093')).toBeTruthy();
     expect(screen.getByText('1309')).toBeTruthy();
