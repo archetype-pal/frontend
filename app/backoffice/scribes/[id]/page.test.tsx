@@ -7,6 +7,10 @@ import ScribeDetailPage from './page';
 import { renderWithQueryClient } from '@/test/render';
 
 const updateScribeMock = vi.fn();
+const DATES = [
+  { id: 1, date: '1150', min_weight: 1150, max_weight: 1150 },
+  { id: 2, date: 's. xii med.', min_weight: 1133, max_weight: 1166 },
+];
 
 vi.mock('@/contexts/auth-context', () => import('@/test/mocks/auth-context'));
 vi.mock('sonner', () => import('@/test/mocks/sonner'));
@@ -18,6 +22,8 @@ vi.mock('@/services/backoffice/scribes', () => ({
     name: 'Scribe A',
     period: null,
     period_display: null,
+    probable_dates: [2],
+    dating_notes: '',
     scriptorium: 10,
     scriptorium_display: 'Worcester',
     hand_count: 0,
@@ -26,7 +32,7 @@ vi.mock('@/services/backoffice/scribes', () => ({
   deleteScribe: vi.fn(),
 }));
 vi.mock('@/services/backoffice/manuscripts', () => ({
-  getDates: async () => [],
+  getDates: async () => DATES,
   getPlaces: async () => [
     { id: 10, name: 'Worcester' },
     { id: 11, name: 'Canterbury' },
@@ -70,5 +76,31 @@ describe('<ScribeDetailPage>', () => {
 
     await screen.findByRole('combobox', { name: 'Scriptorium' });
     expect(screen.queryByRole('link', { name: /public profile/i }) !== null).toBe(linked);
+  });
+
+  it('saves the probable dates and the dating notes', async () => {
+    updateScribeMock.mockResolvedValue({});
+    await act(async () => {
+      renderWithQueryClient(
+        <Suspense fallback={null}>
+          <ScribeDetailPage params={Promise.resolve({ id: '4' })} />
+        </Suspense>
+      );
+    });
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Remove s. xii med.' }));
+    fireEvent.keyDown(screen.getByRole('combobox', { name: 'Probable dates' }), { key: 'Enter' });
+    fireEvent.click(await screen.findByRole('option', { name: '1150' }));
+    fireEvent.change(screen.getByLabelText('Dating notes'), {
+      target: { value: 'Charter evidence.' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Save/ }));
+
+    await waitFor(() =>
+      expect(updateScribeMock).toHaveBeenCalledWith(
+        4,
+        expect.objectContaining({ probable_dates: [1], dating_notes: 'Charter evidence.' })
+      )
+    );
   });
 });
