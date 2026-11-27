@@ -23,6 +23,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { ConfirmDialog } from '@/components/backoffice/common/confirm-dialog';
+import { DateListField } from '@/components/backoffice/common/date-list-field';
 import { FieldLabel } from '@/components/backoffice/common/help-tooltip';
 import { BackofficeInlineError } from '@/components/backoffice/common/query-state';
 import { useAuth } from '@/contexts/auth-context';
@@ -354,6 +355,9 @@ function EditTextDialog({
   const [textDate, setTextDate] = useState(link.text_date);
   const [copyDate, setCopyDate] = useState(link.copy_date);
   const [locus, setLocus] = useState(link.locus);
+  const [probableDates, setProbableDates] = useState(link.text_probable_dates ?? []);
+  const [datingNotes, setDatingNotes] = useState(link.text_dating_notes ?? '');
+  const { data: dates } = useDates();
 
   const {
     data: text,
@@ -369,12 +373,28 @@ function EditTextDialog({
 
   const trimmedName = name.trim();
   const trimmedLocus = locus.trim();
-  const textChanged = trimmedName !== link.text_name || textDate !== link.text_date;
+  const savedProbableDates = link.text_probable_dates ?? [];
+  const probableDatesChanged =
+    probableDates.length !== savedProbableDates.length ||
+    probableDates.some((dateId) => !savedProbableDates.includes(dateId));
+  const datingNotesChanged = datingNotes !== (link.text_dating_notes ?? '');
+  const textChanged =
+    trimmedName !== link.text_name ||
+    textDate !== link.text_date ||
+    probableDatesChanged ||
+    datingNotesChanged;
   const linkChanged = copyDate !== link.copy_date || trimmedLocus !== link.locus;
 
   const saveMut = useMutation({
     mutationFn: async () => {
-      if (textChanged) await updateText(link.text, { name: trimmedName, date: textDate });
+      if (textChanged) {
+        await updateText(link.text, {
+          name: trimmedName,
+          date: textDate,
+          ...(probableDatesChanged ? { probable_dates: probableDates } : {}),
+          ...(datingNotesChanged ? { dating_notes: datingNotes } : {}),
+        });
+      }
       if (linkChanged) {
         await updateTextItemPart(link.id, { copy_date: copyDate, locus: trimmedLocus });
       }
@@ -422,6 +442,29 @@ function EditTextDialog({
           <div className="space-y-1.5">
             <FieldLabel htmlFor="edit-text-date">{t('manuscriptsDetail.textDate')}</FieldLabel>
             <DateSelect id="edit-text-date" value={textDate} onChange={setTextDate} />
+          </div>
+          <div className="space-y-1.5">
+            <FieldLabel htmlFor="edit-text-probable-dates">
+              {t('manuscriptsDetail.textProbableDates')}
+            </FieldLabel>
+            <DateListField
+              id="edit-text-probable-dates"
+              value={probableDates}
+              dates={dates}
+              attributed={textDate}
+              onChange={setProbableDates}
+            />
+          </div>
+          <div className="space-y-1.5">
+            <FieldLabel htmlFor="edit-text-dating-notes">
+              {t('manuscriptsDetail.textDatingNotes')}
+            </FieldLabel>
+            <textarea
+              id="edit-text-dating-notes"
+              value={datingNotes}
+              onChange={(e) => setDatingNotes(e.target.value)}
+              className="min-h-20 w-full rounded-md border border-input bg-background px-3 py-2 text-sm shadow-sm outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+            />
           </div>
           {otherParts > 0 && (
             <p className="text-xs text-muted-foreground">

@@ -71,6 +71,8 @@ export interface ManuscriptContentsEntry {
     id: number;
     name: string;
     date: string | null;
+    probable_dates?: string[];
+    dating_notes?: string;
   };
 }
 
