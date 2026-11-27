@@ -7,14 +7,12 @@ import { Switch } from '@/components/ui/switch';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
+import { getFacetOrder, SEARCH_RESULT_TYPES, type ResultType } from '@/lib/search-types';
 import {
-  getColumnLabel,
-  getFacetOrder,
-  SEARCH_RESULT_TYPES,
-  type ResultType,
-} from '@/lib/search-types';
-import { resolveResultTypeLabel } from '@/lib/search-label-helpers';
-import { formatFacetTitle } from '@/lib/search-query';
+  resolveColumnLabel,
+  resolveFacetTitle,
+  resolveResultTypeLabel,
+} from '@/lib/search-label-helpers';
 import { getEnabledSearchCategories, type SearchCategoryConfig } from '@/lib/site-features';
 import { COLUMN_HEADERS_BY_TYPE } from '@/components/search/results-table';
 import { SortableCheckboxList, type SortableItem } from './sortable-checkbox-list';
@@ -26,18 +24,23 @@ type Props = {
 };
 
 function useColumnItems(type: ResultType): SortableItem[] {
+  const { getLabel } = useModelLabels();
   return useMemo(
     () =>
-      COLUMN_HEADERS_BY_TYPE[type].map((col) => ({ id: col, label: getColumnLabel(type, col) })),
-    [type]
+      COLUMN_HEADERS_BY_TYPE[type].map((col) => ({
+        id: col,
+        label: resolveColumnLabel(type, col, getLabel),
+      })),
+    [type, getLabel]
   );
 }
 
 function useFacetItems(type: ResultType): SortableItem[] {
+  const { getLabel } = useModelLabels();
   return useMemo(() => {
     const facets = getFacetOrder(type);
-    return facets.map((f) => ({ id: f, label: formatFacetTitle(f, type) }));
-  }, [type]);
+    return facets.map((f) => ({ id: f, label: resolveFacetTitle(f, type, getLabel) }));
+  }, [type, getLabel]);
 }
 
 export function SearchCategoryConfigPanel({ categories, onChange }: Props) {
