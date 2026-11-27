@@ -8,12 +8,7 @@ import {
   getFacetRenderMap,
   type ResultType,
 } from '@/lib/search-types';
-import {
-  dateParamKey,
-  getSelectedForFacet,
-  formatFacetTitle,
-  type ActiveFacetTag,
-} from '@/lib/search-query';
+import { dateParamKey, getSelectedForFacet, type ActiveFacetTag } from '@/lib/search-query';
 import { useSearchContext } from '@/contexts/search-context';
 import {
   KeywordSearchInput,
@@ -29,7 +24,7 @@ import {
   getSearchHistory,
   type SearchHistoryEntry,
 } from '@/lib/search-history';
-import { resolveResultTypeLabel } from '@/lib/search-label-helpers';
+import { resolveFacetTitle, resolveResultTypeLabel } from '@/lib/search-label-helpers';
 import { localizeMsDescFacetItems } from '@/lib/msdesc-facet-labels';
 import { useModelLabels } from '@/contexts/model-labels-context';
 import { cn } from '@/lib/utils';
@@ -203,14 +198,16 @@ export function DynamicFacets({
       ) {
         return [];
       }
-      return [{ facetKey, facetValue, type, title: formatFacetTitle(facetKey, searchType) }];
+      return [
+        { facetKey, facetValue, type, title: resolveFacetTitle(facetKey, searchType, getLabel) },
+      ];
     });
     // Pin the date (range) facet to the top — nearly every query in this corpus
     // is time-scoped. Array.sort is stable, so the rest keep their config order.
     return list.sort(
       (a, b) => (a.facetValue.kind === 'range' ? 0 : 1) - (b.facetValue.kind === 'range' ? 0 : 1)
     );
-  }, [ordered, facets, renderConfig, searchType, selectedValuesByFacet, excludedByFacet]);
+  }, [ordered, facets, renderConfig, searchType, selectedValuesByFacet, excludedByFacet, getLabel]);
 
   if (!facets || Object.keys(facets).length === 0) {
     return null;

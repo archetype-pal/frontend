@@ -31,7 +31,8 @@ import type { ManuscriptCompareSelection } from '@/hooks/search/use-manuscript-c
 import { clauseToGraphCollectionItem } from '@/lib/collection-item';
 import type { CollectionItem } from '@/lib/collection-storage';
 import { getAnnotatedHitDetailUrl, getImageDetailUrl, getGraphDetailUrl } from '@/lib/media-url';
-import { getColumnLabel, SEARCH_RESULT_TYPES } from '@/lib/search-types';
+import { SEARCH_RESULT_TYPES } from '@/lib/search-types';
+import { resolveColumnLabel } from '@/lib/search-label-helpers';
 import { GraphDetailLink } from '@/components/search/graph-detail-link';
 import { stripHtmlToPlainText } from '@/lib/sanitize-html';
 
@@ -555,7 +556,7 @@ function ResultsTableComponent<K extends ResultType>({
   const t = useTranslations('search');
   const resolveHeader = React.useCallback(
     (col: Column<ResultMap[K]>) =>
-      col.labelKey ? getLabel(col.labelKey) : getColumnLabel(resultType, col.header),
+      col.labelKey ? getLabel(col.labelKey) : resolveColumnLabel(resultType, col.header, getLabel),
     [getLabel, resultType]
   );
   const descriptor = React.useMemo(() => getDescriptor(resultType), [resultType]);
