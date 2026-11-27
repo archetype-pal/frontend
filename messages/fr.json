@@ -1287,6 +1287,8 @@
       "deleteDescription": "Cela peut échouer si le scribe a des mains associées.",
       "deleteConfirm": "Supprimer",
       "labelPeriod": "Période",
+      "labelProbableDates": "Dates probables",
+      "labelDatingNotes": "Notes de datation",
       "selectNoPeriod": "Aucune"
     },
     "hands": {
@@ -1304,6 +1306,8 @@
       "labelScribe": "Scribe :",
       "labelItemPart": "Partie de l'élément :",
       "labelDate": "Date",
+      "labelProbableDates": "Dates probables",
+      "labelDatingNotes": "Notes de datation",
       "viewPublicPage": "Voir la page publique",
       "goToScribe": "Aller au scribe",
       "labelName": "Nom",

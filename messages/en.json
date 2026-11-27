@@ -1287,6 +1287,8 @@
       "deleteDescription": "This may fail if the scribe has hands associated.",
       "deleteConfirm": "Delete",
       "labelPeriod": "Period",
+      "labelProbableDates": "Probable dates",
+      "labelDatingNotes": "Dating notes",
       "selectNoPeriod": "None"
     },
     "hands": {
@@ -1304,6 +1306,8 @@
       "labelScribe": "Scribe:",
       "labelItemPart": "Item Part:",
       "labelDate": "Date",
+      "labelProbableDates": "Probable dates",
+      "labelDatingNotes": "Dating notes",
       "viewPublicPage": "View Public Page",
       "goToScribe": "Go to Scribe",
       "labelName": "Name",

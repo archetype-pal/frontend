@@ -237,6 +237,8 @@ export interface AdminScribeListItem {
   name: string;
   period: number | null;
   period_display: string | null;
+  probable_dates: number[];
+  dating_notes: string;
   scriptorium: number | null;
   scriptorium_display: string | null;
   hand_count: number;
@@ -254,6 +256,8 @@ export interface AdminHandListItem {
   display_order: number;
   date: number | null;
   date_display: string | null;
+  probable_dates: number[];
+  dating_notes: string;
   place: number | null;
   place_display: string | null;
   descriptions: HandDescription[];

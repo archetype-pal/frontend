@@ -1287,6 +1287,8 @@
       "deleteDescription": "Dies kann fehlschlagen, wenn dem Schreiber Hände zugeordnet sind.",
       "deleteConfirm": "Löschen",
       "labelPeriod": "Zeitraum",
+      "labelProbableDates": "Wahrscheinliche Datierungen",
+      "labelDatingNotes": "Datierungshinweise",
       "selectNoPeriod": "Keine"
     },
     "hands": {
@@ -1304,6 +1306,8 @@
       "labelScribe": "Schreiber:",
       "labelItemPart": "Objektteil:",
       "labelDate": "Datum",
+      "labelProbableDates": "Wahrscheinliche Datierungen",
+      "labelDatingNotes": "Datierungshinweise",
       "viewPublicPage": "Öffentliche Seite anzeigen",
       "goToScribe": "Zum Schreiber",
       "labelName": "Name",
