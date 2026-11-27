@@ -63,12 +63,24 @@ export interface PublicMsDescArea {
   is_published?: boolean;
 }
 
+export interface ManuscriptContentsEntry {
+  id: number;
+  locus: string;
+  copy_date: string | null;
+  text: {
+    id: number;
+    name: string;
+    date: string | null;
+  };
+}
+
 export interface Manuscript {
   id: number;
   display_label: string;
   historical_item: HistoricalItem;
   current_item: CurrentItem;
   msdesc_areas?: PublicMsDescArea[];
+  texts?: ManuscriptContentsEntry[];
 }
 
 export interface ManuscriptImage {
