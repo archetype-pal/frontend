@@ -1,7 +1,7 @@
 /** @vitest-environment jsdom */
 import { describe, expect, it, vi } from 'vitest';
 
-import type { Manuscript } from '@/types/manuscript';
+import type { Manuscript, ManuscriptImage } from '@/types/manuscript';
 import type { HandType } from '@/types/hands';
 import { SiteFeaturesProvider } from '@/contexts/site-features-context';
 import { getDefaultConfig } from '@/lib/site-features';
@@ -46,13 +46,14 @@ const MANUSCRIPT = {
 function renderViewer(
   msDescEnabled: boolean,
   hands: HandType[] = [],
-  manuscript: Manuscript = MANUSCRIPT
+  manuscript: Manuscript = MANUSCRIPT,
+  images: ManuscriptImage[] = []
 ) {
   return renderWithQueryClient(
     <SiteFeaturesProvider initialConfig={getDefaultConfig()}>
       <ManuscriptViewer
         manuscript={manuscript}
-        images={[]}
+        images={images}
         hands={hands}
         msDescEnabled={msDescEnabled}
       />
@@ -197,5 +198,75 @@ describe('ManuscriptViewer — dating', () => {
     const { container } = renderViewer(false, [], manuscript);
 
     expect(row(container, 'Probable date')).toBe(shown);
+  });
+});
+
+describe('ManuscriptViewer — Contents', () => {
+  const CONTENTS = [
+    {
+      id: 1,
+      locus: 'fols 1r-20v',
+      copy_date: null,
+      text: { id: 30, name: 'Gospel of Mark', date: 's. xii' },
+    },
+    {
+      id: 2,
+      locus: 'fol. 21r',
+      copy_date: '1150',
+      text: { id: 31, name: 'Psalter', date: null },
+    },
+  ];
+
+  const IMAGE = {
+    id: 40,
+    text: '',
+    iiif_image: '',
+    thumbnail: '',
+    locus: 'fol. 1r',
+    number_of_annotations: 0,
+    texts: [],
+  } as ManuscriptImage;
+
+  it('lists the texts of the part, with the copy date only when there is one', () => {
+    const { container } = renderViewer(false, [], { ...MANUSCRIPT, texts: CONTENTS });
+    const section = container.querySelector('section#contents');
+
+    expect(section?.querySelector('h2')?.textContent).toBe('Contents');
+    const rows = Array.from(section?.querySelectorAll('li') ?? []);
+    expect(rows.map((row) => row.firstElementChild?.textContent)).toEqual([
+      'fols 1r-20v',
+      'fol. 21r',
+    ]);
+    expect(rows[0].textContent).toContain('Gospel of Mark');
+    expect(rows[0].textContent).toContain('s. xii');
+    expect(rows[0].textContent).not.toContain('Copy date');
+    expect(rows[1].textContent).toContain('Psalter');
+    expect(rows[1].textContent).toContain('Copy date: 1150');
+    expect(container.querySelector('a[href="#contents"]')).not.toBeNull();
+  });
+
+  it('places the section and its link on the page before the images', () => {
+    const { container } = renderViewer(false, [], { ...MANUSCRIPT, texts: CONTENTS }, [IMAGE]);
+    const contents = container.querySelector('section#contents');
+    const images = container.querySelector('section#images');
+
+    expect(contents).not.toBeNull();
+    expect(images).not.toBeNull();
+    expect(
+      (contents as Element).compareDocumentPosition(images as Element) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+    const anchors = Array.from(container.querySelectorAll('nav a[href^="#"]')).map((a) =>
+      a.getAttribute('href')
+    );
+    expect(anchors.indexOf('#contents')).toBeGreaterThan(-1);
+    expect(anchors.indexOf('#contents')).toBe(anchors.indexOf('#images') - 1);
+  });
+
+  it('renders no Contents section when the part has no texts', () => {
+    const { container } = renderViewer(false);
+
+    expect(container.querySelector('section#contents')).toBeNull();
+    expect(container.querySelector('a[href="#contents"]')).toBeNull();
   });
 });
