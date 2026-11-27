@@ -21,6 +21,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ConfirmDialog } from '@/components/backoffice/common/confirm-dialog';
 import { FieldLabel } from '@/components/backoffice/common/help-tooltip';
+import { DateListField } from '@/components/backoffice/common/date-list-field';
 import { CompletenessChecklist } from '@/components/backoffice/common/completeness-checklist';
 import { UnsavedChangesBar } from '@/components/backoffice/common/unsaved-changes-bar';
 import { BackofficeErrorState } from '@/components/backoffice/common/query-state';
@@ -37,6 +38,7 @@ import {
 } from '@/services/backoffice/manuscripts';
 import { backofficeKeys } from '@/lib/backoffice/query-keys';
 import { toastApiError } from '@/lib/backoffice/format-api-error';
+import { showsOldProbableDate } from '@/lib/probable-dates';
 import { useUnsavedGuard } from '@/hooks/backoffice/use-unsaved-guard';
 import { useKeyboardShortcut } from '@/hooks/backoffice/use-keyboard-shortcut';
 import { useRecentEntities } from '@/hooks/backoffice/use-recent-entities';
@@ -88,7 +90,7 @@ export function ManuscriptWorkspace({ itemId }: ManuscriptWorkspaceProps) {
 
   const { data: formats } = useFormats();
 
-  const { data: dates } = useDates();
+  const { data: dates, isError: datesFailed } = useDates();
 
   const { track } = useRecentEntities();
 
@@ -116,6 +118,7 @@ export function ManuscriptWorkspace({ itemId }: ManuscriptWorkspaceProps) {
         language: item.language,
         hair_type: item.hair_type,
         date: item.date,
+        probable_dates: item.probable_dates ?? [],
         probable_text_date: item.probable_text_date,
         dating_notes: item.dating_notes,
       });
@@ -191,6 +194,15 @@ export function ManuscriptWorkspace({ itemId }: ManuscriptWorkspaceProps) {
       </div>
     );
   }
+
+  const dateLabels = new Map((dates ?? []).map((d) => [d.id, d.date]));
+  const datesPending = !dates && !datesFailed && (item.probable_dates ?? []).length > 0;
+  const showOldProbableDate =
+    !datesPending &&
+    showsOldProbableDate(
+      item.probable_text_date,
+      (item.probable_dates ?? []).map((dateId) => dateLabels.get(dateId) ?? '')
+    );
 
   const heading = (() => {
     if (item.catalogue_numbers.length > 0) {
@@ -390,7 +402,9 @@ export function ManuscriptWorkspace({ itemId }: ManuscriptWorkspaceProps) {
             </div>
 
             <div className="space-y-1.5">
-              <FieldLabel helpField="manuscript.date">{dateLabel}</FieldLabel>
+              <FieldLabel helpField="manuscript.date">
+                {t('manuscriptWorkspace.fieldAttributedDate')}
+              </FieldLabel>
               <Select
                 value={String(draft.date ?? '__none')}
                 onValueChange={(val) => updateField('date', val === '__none' ? null : Number(val))}
@@ -410,15 +424,33 @@ export function ManuscriptWorkspace({ itemId }: ManuscriptWorkspaceProps) {
             </div>
 
             <div className="space-y-1.5">
-              <FieldLabel helpField="manuscript.probableTextDate">
-                {t('manuscriptWorkspace.fieldProbableDate')}
+              <FieldLabel helpField="manuscript.probableDates" htmlFor="manuscript-probable-dates">
+                {t('manuscriptWorkspace.fieldProbableDates')}
               </FieldLabel>
-              <Input
-                value={draft.probable_text_date ?? ''}
-                onChange={(e) => updateField('probable_text_date', e.target.value)}
-                placeholder={t('manuscriptWorkspace.probableDatePlaceholder')}
+              <DateListField
+                id="manuscript-probable-dates"
+                value={draft.probable_dates ?? []}
+                dates={dates}
+                attributed={draft.date}
+                onChange={(value) => updateField('probable_dates', value)}
               />
             </div>
+
+            {showOldProbableDate && (
+              <div className="space-y-1.5">
+                <FieldLabel
+                  helpField="manuscript.probableTextDate"
+                  htmlFor="manuscript-old-probable-date"
+                >
+                  {t('manuscriptWorkspace.fieldOldProbableDate')}
+                </FieldLabel>
+                <Input
+                  id="manuscript-old-probable-date"
+                  value={draft.probable_text_date ?? ''}
+                  onChange={(e) => updateField('probable_text_date', e.target.value)}
+                />
+              </div>
+            )}
 
             <div className="space-y-1.5">
               <FieldLabel helpField="manuscript.language">
@@ -512,6 +544,7 @@ export function ManuscriptWorkspace({ itemId }: ManuscriptWorkspaceProps) {
               language: item.language,
               hair_type: item.hair_type,
               date: item.date,
+              probable_dates: item.probable_dates ?? [],
               probable_text_date: item.probable_text_date,
               dating_notes: item.dating_notes,
             });
