@@ -20,7 +20,9 @@ import { fetchAllographSummaries } from '@/services/manuscripts';
 import {
   BookOpen,
   Calendar,
+  CalendarClock,
   MapPin,
+  NotebookPen,
   PenTool,
   User,
   FileText,
@@ -172,9 +174,12 @@ export function HandViewer({ hand, images, scribe, manuscript }: HandViewerProps
   // `?? []`: an API that predates backend#184 still sends a single `description`.
   const descriptions = hand.descriptions ?? [];
   const { activeTab, handleTabChange } = useTabNavigation(TAB_VALUES, DEFAULT_TAB);
-  const { config: siteFeatures, isSectionEnabled } = useSiteFeatures();
+  const { config: siteFeatures, isSectionEnabled, isFeatureEnabled } = useSiteFeatures();
   const handsSearchEnabled =
     isSectionEnabled('search') && isSearchCategoryEnabled(siteFeatures, 'hands');
+  const datingShown = isFeatureEnabled('handScribeDating');
+  const probableDates = datingShown ? (hand.probable_dates ?? []) : [];
+  const datingNotes = datingShown ? (hand.dating_notes?.trim() ?? '') : '';
 
   const manuscriptLabel = manuscript?.display_label ?? manuscript?.current_item?.shelfmark ?? null;
 
@@ -376,6 +381,26 @@ export function HandViewer({ hand, images, scribe, manuscript }: HandViewerProps
                     {t('fields.date')}
                   </dt>
                   <dd className="text-sm">{hand.date}</dd>
+                </>
+              )}
+
+              {probableDates.length > 0 && (
+                <>
+                  <dt className="text-sm font-medium text-muted-foreground flex items-center gap-2">
+                    <CalendarClock className="h-4 w-4" />
+                    {t('fields.probableDates')}
+                  </dt>
+                  <dd className="text-sm">{probableDates.join('; ')}</dd>
+                </>
+              )}
+
+              {datingNotes && (
+                <>
+                  <dt className="text-sm font-medium text-muted-foreground flex items-center gap-2">
+                    <NotebookPen className="h-4 w-4" />
+                    {t('fields.datingNotes')}
+                  </dt>
+                  <dd className="text-sm whitespace-pre-line">{datingNotes}</dd>
                 </>
               )}
 

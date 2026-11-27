@@ -198,8 +198,11 @@ describe('mergeFeatureFlags', () => {
       manuscriptDescriptions: false,
     });
     expect(
-      mergeFeatureFlags({ manuscriptDescriptions: false }, { manuscriptDescriptions: true })
-    ).toEqual({ manuscriptDescriptions: true });
+      mergeFeatureFlags(
+        { manuscriptDescriptions: false, handScribeDating: true },
+        { manuscriptDescriptions: true }
+      )
+    ).toEqual({ manuscriptDescriptions: true, handScribeDating: true });
   });
 
   it('ignores non-plain-object payloads instead of spreading them into index keys', () => {

@@ -13,7 +13,7 @@ import {
 import Link from 'next/link';
 import { useTabNavigation } from '@/hooks/use-tab-navigation';
 import type { ScribeDetail, ScribeHand } from '@/types/scribe-detail';
-import { Calendar, Building2, User, PenTool, Pen } from 'lucide-react';
+import { Calendar, CalendarClock, Building2, NotebookPen, User, PenTool, Pen } from 'lucide-react';
 import { sanitizeHtml } from '@/lib/sanitize-html';
 import { BackofficeLink } from '@/components/common/backoffice-link';
 import { useSiteFeatures } from '@/contexts/site-features-context';
@@ -30,9 +30,12 @@ interface ScribeViewerProps {
 export function ScribeViewer({ scribe, hands }: ScribeViewerProps) {
   const { activeTab, handleTabChange } = useTabNavigation(TAB_VALUES, DEFAULT_TAB);
   const t = useTranslations('scribe');
-  const { config: siteFeatures, isSectionEnabled } = useSiteFeatures();
+  const { config: siteFeatures, isSectionEnabled, isFeatureEnabled } = useSiteFeatures();
   const scribesSearchEnabled =
     isSectionEnabled('search') && isSearchCategoryEnabled(siteFeatures, 'scribes');
+  const datingShown = isFeatureEnabled('handScribeDating');
+  const probableDates = datingShown ? (scribe.probable_dates ?? []) : [];
+  const datingNotes = datingShown ? (scribe.dating_notes?.trim() ?? '') : '';
 
   const period = scribe.period ?? scribe.date ?? null;
 
@@ -88,6 +91,26 @@ export function ScribeViewer({ scribe, hands }: ScribeViewerProps) {
                     {t('fields.date')}
                   </dt>
                   <dd className="text-sm">{period}</dd>
+                </>
+              )}
+
+              {probableDates.length > 0 && (
+                <>
+                  <dt className="text-sm font-medium text-muted-foreground flex items-center gap-2">
+                    <CalendarClock className="h-4 w-4" />
+                    {t('fields.probableDates')}
+                  </dt>
+                  <dd className="text-sm">{probableDates.join('; ')}</dd>
+                </>
+              )}
+
+              {datingNotes && (
+                <>
+                  <dt className="text-sm font-medium text-muted-foreground flex items-center gap-2">
+                    <NotebookPen className="h-4 w-4" />
+                    {t('fields.datingNotes')}
+                  </dt>
+                  <dd className="text-sm whitespace-pre-line">{datingNotes}</dd>
                 </>
               )}
 

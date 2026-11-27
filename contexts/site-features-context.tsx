@@ -38,13 +38,9 @@ export function SiteFeaturesProvider({
     [config]
   );
 
-  // Mirrors isSectionEnabled: only an explicit `false` disables. The optional
-  // chain matters at runtime — a config serialized before feature flags existed
-  // (or a hand-written test fixture) has no `features` object at all, and a
-  // shipped feature must stay visible rather than crash or vanish.
   const isFeatureEnabled = useCallback(
-    (key: FeatureKey) => config.features?.[key] !== false,
-    [config]
+    (key: FeatureKey) => config.features?.[key] ?? defaults.features[key],
+    [config, defaults]
   );
 
   const getCategoryConfig = useCallback(
