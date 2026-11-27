@@ -1,18 +1,25 @@
 /** @vitest-environment jsdom */
 import { render, screen, within } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { SiteFeaturesProvider } from '@/contexts/site-features-context';
 import { getDefaultConfig } from '@/lib/site-features';
+import type { ScribeDetail } from '@/types/scribe-detail';
 import { ScribeViewer } from './scribe-viewer';
+
+const { nav } = vi.hoisted(() => ({ nav: { search: 'tab=hands' } }));
 
 vi.mock('next/navigation', () => ({
   usePathname: () => '/scribes/1',
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
-  useSearchParams: () => new URLSearchParams('tab=hands'),
+  useSearchParams: () => new URLSearchParams(nav.search),
 }));
 vi.mock('@/components/common/backoffice-link', () => ({ BackofficeLink: () => null }));
 
 describe('ScribeViewer Hands tab', () => {
+  beforeEach(() => {
+    nav.search = 'tab=hands';
+  });
+
   it("shows each hand's script, and a dash for a hand without one", () => {
     render(
       <SiteFeaturesProvider initialConfig={getDefaultConfig()}>
@@ -36,5 +43,58 @@ describe('ScribeViewer Hands tab', () => {
       .map((row) => within(row).getAllByRole('cell')[column]?.textContent);
 
     expect(scripts).toEqual(['Caroline minuscule', '—']);
+  });
+});
+
+describe('ScribeViewer dating', () => {
+  const DATED: ScribeDetail = {
+    id: 1,
+    name: 'Scribe',
+    period: 's. xii',
+    probable_dates: ['s. xii med.', 's. xii ex.'],
+    dating_notes: 'Charter evidence.',
+  };
+  const renderDating = (scribe: ScribeDetail, shown: boolean) => {
+    const config = getDefaultConfig();
+    config.features.handScribeDating = shown;
+    return render(
+      <SiteFeaturesProvider initialConfig={config}>
+        <ScribeViewer scribe={scribe} hands={[]} />
+      </SiteFeaturesProvider>
+    );
+  };
+
+  beforeEach(() => {
+    nav.search = '';
+  });
+
+  it('shows the probable dates and dating notes while the switch is on', () => {
+    renderDating(DATED, true);
+
+    expect(screen.getByText('Probable dates').nextElementSibling?.textContent).toBe(
+      's. xii med.; s. xii ex.'
+    );
+    expect(screen.getByText('Dating notes').nextElementSibling?.textContent).toBe(
+      'Charter evidence.'
+    );
+  });
+
+  it('hides them while the switch is off, even when the scribe has them', () => {
+    renderDating(DATED, false);
+
+    expect(screen.getByText('s. xii')).toBeDefined();
+    expect(screen.queryByText('Probable dates')).toBeNull();
+    expect(screen.queryByText('Dating notes')).toBeNull();
+  });
+
+  it.each([
+    ['empty', { probable_dates: [], dating_notes: '' }],
+    ['left out', {}],
+  ])('hides rows that are %s while the switch is on', (_, dating) => {
+    renderDating({ id: 1, name: 'Scribe', period: 's. xii', ...dating }, true);
+
+    expect(screen.getByText('s. xii')).toBeDefined();
+    expect(screen.queryByText('Probable dates')).toBeNull();
+    expect(screen.queryByText('Dating notes')).toBeNull();
   });
 });
