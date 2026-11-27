@@ -126,6 +126,14 @@ describe('<SiteFeaturesPage>', () => {
     expect(screen.queryByText('Text Date')).toBeNull();
   });
 
+  it('names the item date by its site label among the columns and the filters', async () => {
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: /appManuscripts/ }));
+
+    expect(screen.getAllByText('fieldItemDate')).toHaveLength(2);
+    expect(screen.queryByText('Text Date')).toBeNull();
+  });
+
   it("reads Django's settings and saves the edited document back to it", async () => {
     renderPage();
     fireEvent.click(await screen.findByRole('switch', { name: 'searchCategoryImages' }));

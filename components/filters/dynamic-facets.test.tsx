@@ -8,6 +8,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { act } from 'react';
 import { DynamicFacets } from './dynamic-facets';
 import { ModelLabelsProvider } from '@/contexts/model-labels-context';
+import { parseModelLabels, type ModelLabelsConfig } from '@/lib/model-labels';
 import type { FacetData } from '@/types/facets';
 import type { ActiveFacetTag } from '@/lib/search-query';
 
@@ -28,10 +29,10 @@ function createTestQueryClient() {
   });
 }
 
-function withProviders(ui: React.ReactElement) {
+function withProviders(ui: React.ReactElement, labels?: ModelLabelsConfig) {
   return (
     <QueryClientProvider client={createTestQueryClient()}>
-      <ModelLabelsProvider>{ui}</ModelLabelsProvider>
+      <ModelLabelsProvider initialConfig={labels}>{ui}</ModelLabelsProvider>
     </QueryClientProvider>
   );
 }
@@ -459,6 +460,55 @@ describe('DynamicFacets', () => {
       expect(onFacetClick).toHaveBeenCalledWith(BASE_URL, {
         type: 'mergeDateParams',
         field: 'date',
+      });
+    });
+
+    describe("named by the site's item date label", () => {
+      const siteLabels = parseModelLabels({
+        labels: {
+          fieldItemDate: {
+            en: 'Manuscript Date',
+            fr: 'Date du manuscrit',
+            de: 'Datum der Handschrift',
+          },
+        },
+      }) as ModelLabelsConfig;
+
+      function renderNamed(searchType: 'manuscripts' | 'hands') {
+        render(
+          withProviders(
+            <DynamicFacets
+              facets={facets}
+              searchType={searchType}
+              keyword=""
+              activeTags={[]}
+              onKeywordChange={() => {}}
+              onKeywordSubmit={() => {}}
+              selectedFacets={[]}
+              dateParams={{}}
+              onFacetClick={() => {}}
+              onClearAllFilters={() => {}}
+              baseFacetURL={BASE_URL}
+            />,
+            siteLabels
+          )
+        );
+      }
+
+      it("titles the filter and its controls with the site's name", () => {
+        renderNamed('manuscripts');
+
+        fireEvent.click(screen.getByRole('button', { name: 'Manuscript Date' }));
+
+        expect(screen.getByLabelText('Manuscript Date range (min x max)')).toBeTruthy();
+        expect(screen.queryByRole('button', { name: 'Text Date' })).toBeNull();
+      });
+
+      it("keeps Hand Date on Hands, whose filter is the hand's own date", () => {
+        renderNamed('hands');
+
+        expect(screen.getByRole('button', { name: 'Hand Date' })).toBeTruthy();
+        expect(screen.queryByRole('button', { name: 'Manuscript Date' })).toBeNull();
       });
     });
 
