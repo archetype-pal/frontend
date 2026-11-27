@@ -1,5 +1,5 @@
 /** @vitest-environment jsdom */
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { toast } from 'sonner';
@@ -54,6 +54,26 @@ describe('<TranslationsPage>', () => {
     expect([url, init.method]).toEqual([LABELS_URL, 'PUT']);
     // A concurrent rename of another key must not be reverted by this save.
     expect(Object.keys(JSON.parse(init.body).labels)).toEqual(['siteTitle']);
+  });
+
+  it('offers the name of the item date, which no site has stored yet, and saves only it', async () => {
+    fetchMock.mockImplementation(async () =>
+      jsonResponse({ labels: { appManuscripts: stored.labels.appManuscripts } })
+    );
+    renderPage();
+
+    const field = (await screen.findByText('Field: Item Date')).parentElement as HTMLElement;
+    const english = within(field).getByLabelText('English') as HTMLInputElement;
+    expect(english.value).toBe('Text Date');
+    fireEvent.change(english, { target: { value: 'Manuscript Date' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+    const [url, init] = fetchMock.mock.calls[1];
+    expect([url, init.method]).toEqual([LABELS_URL, 'PUT']);
+    expect(JSON.parse(init.body).labels).toEqual({
+      fieldItemDate: { en: 'Manuscript Date', fr: 'Date du texte', de: 'Datum des Textes' },
+    });
   });
 
   it('refetches rather than caching anything when the save returns no labels', async () => {

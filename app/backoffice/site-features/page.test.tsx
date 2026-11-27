@@ -102,7 +102,8 @@ describe('<SiteFeaturesPage>', () => {
     fireEvent.click(manuscriptsButton);
 
     for (const column of COLUMN_HEADERS_BY_TYPE.manuscripts) {
-      expect(screen.getAllByText(column).length).toBeGreaterThan(0);
+      const shown = column === 'Text Date' ? 'fieldItemDate' : column;
+      expect(screen.getAllByText(shown).length).toBeGreaterThan(0);
     }
     expect(screen.getAllByText('Format').length).toBeGreaterThan(0);
     expect(screen.getAllByText('Display Label').length).toBeGreaterThan(0);
@@ -122,6 +123,14 @@ describe('<SiteFeaturesPage>', () => {
     fireEvent.click(await screen.findByRole('button', { name: /searchCategoryHands/ }));
 
     expect(screen.getAllByText('Hand Date')).toHaveLength(2);
+    expect(screen.queryByText('Text Date')).toBeNull();
+  });
+
+  it('names the item date by its site label among the columns and the filters', async () => {
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: /appManuscripts/ }));
+
+    expect(screen.getAllByText('fieldItemDate')).toHaveLength(2);
     expect(screen.queryByText('Text Date')).toBeNull();
   });
 
