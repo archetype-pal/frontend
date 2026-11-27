@@ -523,6 +523,18 @@ export function ManuscriptViewer({
                       {t('sections.contentsCopyDate', { date: entry.copy_date })}
                     </span>
                   ) : null}
+                  {(entry.text.probable_dates ?? []).length > 0 ? (
+                    <span className="mt-0.5 block font-sans text-sm text-muted-foreground">
+                      {t('sections.contentsProbableDates', {
+                        dates: (entry.text.probable_dates ?? []).join('; '),
+                      })}
+                    </span>
+                  ) : null}
+                  {nonEmpty(entry.text.dating_notes) ? (
+                    <span className="mt-0.5 block whitespace-pre-line font-sans text-sm text-muted-foreground">
+                      {t('sections.contentsDatingNotes', { notes: entry.text.dating_notes })}
+                    </span>
+                  ) : null}
                 </span>
                 <span className="text-sm text-muted-foreground">{entry.text.date}</span>
               </li>
