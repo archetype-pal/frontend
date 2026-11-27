@@ -8,6 +8,7 @@ export type ModelLabelKey =
   | 'fieldShelfmark'
   | 'fieldDateMinWeight'
   | 'fieldDateMaxWeight'
+  | 'fieldItemDate'
   // Search result-category tab labels. The "Manuscripts" category reuses
   // `appManuscripts` (it is the site-wide manuscripts label); the rest get
   // their own keys so each search tab can be renamed independently.
@@ -65,6 +66,7 @@ export const DEFAULT_MODEL_LABELS: Record<ModelLabelKey, LocalizedLabel> = {
   fieldShelfmark: { en: 'Shelfmark', fr: 'Cote', de: 'Signatur' },
   fieldDateMinWeight: { en: 'Minimum weight', fr: 'Poids minimum', de: 'Mindestgewicht' },
   fieldDateMaxWeight: { en: 'Maximum weight', fr: 'Poids maximum', de: 'Höchstgewicht' },
+  fieldItemDate: { en: 'Text Date', fr: 'Date du texte', de: 'Datum des Textes' },
   searchCategoryImages: { en: 'Images', fr: 'Images', de: 'Bilder' },
   searchCategoryScribes: { en: 'Scribes', fr: 'Copistes', de: 'Schreiber' },
   searchCategoryHands: { en: 'Hands', fr: 'Mains', de: 'Hände' },

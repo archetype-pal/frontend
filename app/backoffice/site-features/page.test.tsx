@@ -102,7 +102,8 @@ describe('<SiteFeaturesPage>', () => {
     fireEvent.click(manuscriptsButton);
 
     for (const column of COLUMN_HEADERS_BY_TYPE.manuscripts) {
-      expect(screen.getAllByText(column).length).toBeGreaterThan(0);
+      const shown = column === 'Text Date' ? 'fieldItemDate' : column;
+      expect(screen.getAllByText(shown).length).toBeGreaterThan(0);
     }
     expect(screen.getAllByText('Format').length).toBeGreaterThan(0);
     expect(screen.getAllByText('Display Label').length).toBeGreaterThan(0);

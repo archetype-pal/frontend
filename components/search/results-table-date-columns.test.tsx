@@ -18,13 +18,13 @@ vi.mock('@/contexts/collection-context', () => ({
 
 describe('ResultsTable date columns', () => {
   it.each([
-    ['manuscripts', 'Text Date'],
+    ['manuscripts', 'fieldItemDate'],
     ['images', 'Date'],
     ['hands', 'Hand Date'],
     ['texts', 'MS Date'],
-    ['clauses', 'Text Date'],
-    ['people', 'Text Date'],
-    ['places', 'Text Date'],
+    ['clauses', 'fieldItemDate'],
+    ['people', 'fieldItemDate'],
+    ['places', 'fieldItemDate'],
   ] as const)('%s sorts by date from its %s heading', (resultType, heading) => {
     const onSort = vi.fn();
     render(<ResultsTable results={[]} resultType={resultType} onSort={onSort} />);
