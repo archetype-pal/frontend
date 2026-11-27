@@ -23,6 +23,7 @@ const LINKS_URL = '/api/v1/manuscripts/management/text-item-parts/';
 const DATES = [
   { id: 1, date: '1150', min_weight: 1150, max_weight: 1150 },
   { id: 2, date: 's. xii', min_weight: 1100, max_weight: 1199 },
+  { id: 3, date: 's. xii ex.', min_weight: 1170, max_weight: 1199 },
 ];
 
 const GOSPEL: BackofficeText = {
@@ -373,13 +374,69 @@ describe('ItemPartContentsSection', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   });
 
+  it('saves changed probable dates and dating notes on the text only', async () => {
+    renderSection([
+      { ...GOSPEL_LINK, text_probable_dates: [1], text_dating_notes: 'Script of the 1150s.' },
+      PSALTER_LINK,
+    ]);
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Gospel of Mark in Part A' }));
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Remove 1150' }));
+    await chooseOption(screen.getByRole('combobox', { name: 'Probable text dates' }), 's. xii ex.');
+    fireEvent.change(screen.getByLabelText('Dating notes'), {
+      target: { value: 'Script of the late 12th century.' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(writes()).toEqual([
+      {
+        method: 'PATCH',
+        path: `${TEXTS_URL}30/`,
+        body: {
+          name: 'Gospel of Mark',
+          date: 2,
+          probable_dates: [3],
+          dating_notes: 'Script of the late 12th century.',
+        },
+      },
+    ]);
+  });
+
+  it('does not offer the text date as a probable date', async () => {
+    renderSection();
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Gospel of Mark in Part A' }));
+
+    const probable = screen.getByRole('combobox', { name: 'Probable text dates' });
+    fireEvent.keyDown(probable, { key: 'ArrowDown' });
+    await screen.findByRole('option', { name: '1150' });
+    expect(screen.queryByRole('option', { name: 's. xii' })).toBeNull();
+    fireEvent.keyDown(screen.getByRole('listbox'), { key: 'Escape' });
+
+    await chooseOption(screen.getByRole('combobox', { name: 'Text date' }), 'None');
+    fireEvent.keyDown(screen.getByRole('combobox', { name: 'Probable text dates' }), {
+      key: 'ArrowDown',
+    });
+    expect(await screen.findByRole('option', { name: 's. xii' })).toBeDefined();
+  });
+
+  it('sees the same probable dates in another order as no change', async () => {
+    renderSection([{ ...GOSPEL_LINK, text_probable_dates: [1, 3] }, PSALTER_LINK]);
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Gospel of Mark in Part A' }));
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Remove 1150' }));
+    await chooseOption(screen.getByRole('combobox', { name: 'Probable text dates' }), '1150');
+
+    expect((screen.getByRole('button', { name: 'Save' }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
   it('says the text is in other parts too when it is', async () => {
     gospelPartCount = 2;
     renderSection();
     fireEvent.click(screen.getByRole('button', { name: 'Edit Gospel of Mark in Part A' }));
 
     expect(
-      await screen.findByText('Also in 1 other part. A new name or date shows there too.')
+      await screen.findByText('Also in 1 other part. A change to the text shows there too.')
     ).toBeDefined();
   });
 

@@ -245,6 +245,27 @@ describe('ManuscriptViewer — Contents', () => {
     expect(container.querySelector('a[href="#contents"]')).not.toBeNull();
   });
 
+  it('shows the probable dates and dating notes of a text when it has some', () => {
+    const texts = [
+      {
+        ...CONTENTS[0],
+        text: {
+          ...CONTENTS[0].text,
+          probable_dates: ['1150', 's. xii ex.'],
+          dating_notes: 'Script of the 1150s.',
+        },
+      },
+      CONTENTS[1],
+    ];
+    const { container } = renderViewer(false, [], { ...MANUSCRIPT, texts });
+    const rows = Array.from(container.querySelectorAll('section#contents li'));
+
+    expect(rows[0].textContent).toContain('Probable dates: 1150; s. xii ex.');
+    expect(rows[0].textContent).toContain('Dating notes: Script of the 1150s.');
+    expect(rows[1].textContent).not.toContain('Probable dates');
+    expect(rows[1].textContent).not.toContain('Dating notes');
+  });
+
   it('places the section and its link on the page before the images', () => {
     const { container } = renderViewer(false, [], { ...MANUSCRIPT, texts: CONTENTS }, [IMAGE]);
     const contents = container.querySelector('section#contents');
