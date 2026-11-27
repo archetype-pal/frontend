@@ -51,6 +51,7 @@ const HAND = {
   date_display: null,
   probable_dates: [],
   dating_notes: '',
+  internal_note: '',
   place: null,
   place_display: null,
   descriptions: [],
@@ -137,6 +138,31 @@ describe('<HandDetailPage>', () => {
       expect(updateHand).toHaveBeenCalledWith(
         3,
         expect.objectContaining({ probable_dates: [3, 1], dating_notes: 'Witness list.' })
+      )
+    );
+  });
+
+  it('shows the internal note with its staff only hint and saves it', async () => {
+    getHand.mockResolvedValue({
+      ...HAND,
+      internal_note: '[Display note] Kept from the old catalogue.',
+    });
+    renderPage();
+
+    const field = (await screen.findByLabelText(
+      'Internal note (staff only)'
+    )) as HTMLTextAreaElement;
+    expect(field.value).toBe('[Display note] Kept from the old catalogue.');
+    const hint = document.getElementById(field.getAttribute('aria-describedby') ?? '');
+    expect(hint?.textContent).toBe('Never shown on the public site or in search results.');
+
+    fireEvent.change(field, { target: { value: 'Checked against the charter.' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() =>
+      expect(updateHand).toHaveBeenCalledWith(
+        3,
+        expect.objectContaining({ internal_note: 'Checked against the charter.' })
       )
     );
   });
