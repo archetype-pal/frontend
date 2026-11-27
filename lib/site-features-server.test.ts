@@ -105,7 +105,7 @@ describe('readSiteFeatures', () => {
       })
     );
     const config = await readSiteFeatures();
-    expect(config.features).toEqual({ manuscriptDescriptions: true });
+    expect(config.features).toEqual({ manuscriptDescriptions: true, handScribeDating: false });
   });
 
   it('defaults every colour when the backend response has no `theme` key', async () => {

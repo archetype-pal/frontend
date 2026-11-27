@@ -3,6 +3,8 @@ export interface ScribeDetail {
   name: string;
   date?: string | null;
   period?: string | null;
+  probable_dates?: string[];
+  dating_notes?: string;
   scriptorium?: string | null;
   description?: string | null;
   idiographs?: ScribeIdiograph[];

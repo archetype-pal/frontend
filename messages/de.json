@@ -1288,6 +1288,8 @@
       "deleteDescription": "Dies kann fehlschlagen, wenn dem Schreiber Hände zugeordnet sind.",
       "deleteConfirm": "Löschen",
       "labelPeriod": "Zeitraum",
+      "labelProbableDates": "Wahrscheinliche Datierungen",
+      "labelDatingNotes": "Datierungshinweise",
       "selectNoPeriod": "Keine"
     },
     "hands": {
@@ -1305,6 +1307,8 @@
       "labelScribe": "Schreiber:",
       "labelItemPart": "Objektteil:",
       "labelDate": "Datum",
+      "labelProbableDates": "Wahrscheinliche Datierungen",
+      "labelDatingNotes": "Datierungshinweise",
       "viewPublicPage": "Öffentliche Seite anzeigen",
       "goToScribe": "Zum Schreiber",
       "labelName": "Name",
@@ -2176,10 +2180,12 @@
       "featuresTitle": "Funktionen",
       "featuresDescription": "Optionale Funktionen der Website ein- oder ausschalten. Das Deaktivieren einer Funktion blendet sie nur aus — es werden keine Daten gelöscht, und beim erneuten Aktivieren wird alles wiederhergestellt.",
       "features": {
-        "manuscriptDescriptions": "Handschriftenbeschreibungen (TEI msDesc)"
+        "manuscriptDescriptions": "Handschriftenbeschreibungen (TEI msDesc)",
+        "handScribeDating": "Wahrscheinliche Datierungen und Datierungshinweise auf den öffentlichen Seiten der Hände und Schreiber anzeigen"
       },
       "featureDescriptions": {
-        "manuscriptDescriptions": "Strukturierte TEI-Beschreibungen: der Beschreibungsabschnitt auf öffentlichen Handschriftenseiten sowie der msDesc-Editor im Handschriften-Arbeitsbereich. Es wird nichts gelöscht — das erneute Aktivieren stellt alles wieder her. Suchfacetten werden separat unter „Suchkategorien“ konfiguriert."
+        "manuscriptDescriptions": "Strukturierte TEI-Beschreibungen: der Beschreibungsabschnitt auf öffentlichen Handschriftenseiten sowie der msDesc-Editor im Handschriften-Arbeitsbereich. Es wird nichts gelöscht — das erneute Aktivieren stellt alles wieder her. Suchfacetten werden separat unter „Suchkategorien“ konfiguriert.",
+        "handScribeDating": "Standardmäßig aus. Redakteure sehen diese Felder im Backoffice immer, Besucher nur, solange diese Option aktiv ist. Importierte Datierungshinweise können Arbeitsnotizen enthalten, daher vor dem Einschalten prüfen."
       },
       "theme": {
         "title": "Oberflächenanpassung",
@@ -3161,6 +3167,8 @@
       "script": "Schrift",
       "scribe": "Schreiber",
       "date": "Datum",
+      "probableDates": "Wahrscheinliche Datierungen",
+      "datingNotes": "Datierungshinweise",
       "place": "Ort"
     },
     "emptyStates": {
@@ -3197,6 +3205,8 @@
     "fields": {
       "name": "Name",
       "date": "Datum",
+      "probableDates": "Wahrscheinliche Datierungen",
+      "datingNotes": "Datierungshinweise",
       "scriptorium": "Scriptorium",
       "description": "Beschreibung",
       "itemPart": "Objektteil",

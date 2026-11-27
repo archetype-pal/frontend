@@ -31,6 +31,7 @@ import { walkPaginated } from '@/lib/backoffice/walk-paginated';
 import type { AdminHandListItem } from '@/types/backoffice';
 import { useDates } from '@/hooks/backoffice/use-lookups';
 import { PlaceCombobox } from '@/components/backoffice/common/place-combobox';
+import { DateListField } from '@/components/backoffice/common/date-list-field';
 
 export default function ScribeDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const t = useTranslations('backoffice');
@@ -44,7 +45,13 @@ export default function ScribeDetailPage({ params }: { params: Promise<{ id: str
     queryKey: backofficeKeys.scribes.detail(id),
     invalidateKeys: [backofficeKeys.scribes.detail(id), backofficeKeys.scribes.all()],
     fetchFn: getScribe,
-    toForm: (s) => ({ name: s.name, scriptorium: s.scriptorium, period: s.period }),
+    toForm: (s) => ({
+      name: s.name,
+      scriptorium: s.scriptorium,
+      period: s.period,
+      probable_dates: s.probable_dates ?? [],
+      dating_notes: s.dating_notes ?? '',
+    }),
     saveFn: (sid, form) => updateScribe(sid, form),
     deleteFn: deleteScribe,
     listRoute: '/backoffice/scribes',
@@ -140,6 +147,25 @@ export default function ScribeDetailPage({ params }: { params: Promise<{ id: str
               ))}
             </SelectContent>
           </Select>
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="scribe-probable-dates">{t('scribesDetail.labelProbableDates')}</Label>
+          <DateListField
+            id="scribe-probable-dates"
+            value={form.probable_dates}
+            dates={dates}
+            attributed={form.period}
+            onChange={(value) => setForm({ probable_dates: value })}
+          />
+        </div>
+        <div className="col-span-2 space-y-1.5">
+          <Label htmlFor="scribe-dating-notes">{t('scribesDetail.labelDatingNotes')}</Label>
+          <textarea
+            id="scribe-dating-notes"
+            value={form.dating_notes}
+            onChange={(e) => setForm({ dating_notes: e.target.value })}
+            className="min-h-24 w-full rounded-md border border-input bg-background px-3 py-2 text-sm shadow-sm outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+          />
         </div>
       </div>
 

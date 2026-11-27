@@ -1,6 +1,6 @@
 'use client';
 
-import { ScrollText } from 'lucide-react';
+import { CalendarClock, ScrollText } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Switch } from '@/components/ui/switch';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -11,6 +11,7 @@ import { cn } from '@/lib/utils';
 
 const FEATURE_ICONS: Record<FeatureKey, LucideIcon> = {
   manuscriptDescriptions: ScrollText,
+  handScribeDating: CalendarClock,
 };
 
 type Props = {
