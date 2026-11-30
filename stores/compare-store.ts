@@ -2,6 +2,9 @@ import { useSyncExternalStore } from 'react';
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 
+import { sanitizeCompareViews, type CompareViews } from '@/lib/compare-setup';
+import { isRecord } from '@/lib/is-record';
+
 /** A manuscript (item-part) staged for side-by-side comparison. */
 export interface CompareItem {
   itemPartId: number;
@@ -17,17 +20,39 @@ export const MAX_COMPARE_ITEMS = 4;
 
 interface CompareState {
   items: CompareItem[];
+  /** Last known folio and viewport of each manuscript's window, by item-part id. */
+  views: CompareViews;
+  /** The saved setup this selection was opened from (or last saved as); Save updates it. */
+  activeSetupId: string | null;
+  /**
+   * Bumped whenever the selection is replaced wholesale (a saved setup or a
+   * shared link is opened), so the viewer reboots into the new views even when
+   * the manuscripts are the same.
+   */
+  viewRevision: number;
   isInCompare: (itemPartId: number) => boolean;
   /** Returns false (no-op) when the item is already staged or the cap is reached. */
   addItem: (item: CompareItem) => boolean;
   removeItem: (itemPartId: number) => void;
   clear: () => void;
+  /** Records what the viewer currently shows; doesn't reboot it. */
+  setViews: (views: CompareViews) => void;
+  setActiveSetupId: (id: string | null) => void;
+  /** Swaps in a whole setup (items capped at MAX_COMPARE_ITEMS) and reboots the viewer. */
+  replaceSelection: (
+    items: CompareItem[],
+    views: CompareViews,
+    activeSetupId: string | null
+  ) => void;
 }
 
 export const useCompareStore = create<CompareState>()(
   persist(
     (set, get) => ({
       items: [],
+      views: {},
+      activeSetupId: null,
+      viewRevision: 0,
 
       isInCompare: (itemPartId) => get().items.some((item) => item.itemPartId === itemPartId),
 
@@ -44,10 +69,33 @@ export const useCompareStore = create<CompareState>()(
       },
 
       removeItem: (itemPartId) => {
-        set((state) => ({ items: state.items.filter((item) => item.itemPartId !== itemPartId) }));
+        set((state) => {
+          const views = { ...state.views };
+          delete views[itemPartId];
+          return { items: state.items.filter((item) => item.itemPartId !== itemPartId), views };
+        });
       },
 
-      clear: () => set({ items: [] }),
+      clear: () => set({ items: [], views: {}, activeSetupId: null }),
+
+      setViews: (views) => set({ views }),
+
+      setActiveSetupId: (activeSetupId) => set({ activeSetupId }),
+
+      replaceSelection: (items, views, activeSetupId) =>
+        set((state) => {
+          const kept = items.slice(0, MAX_COMPARE_ITEMS);
+          const keptViews: CompareViews = {};
+          for (const item of kept) {
+            if (views[item.itemPartId]) keptViews[item.itemPartId] = views[item.itemPartId];
+          }
+          return {
+            items: kept,
+            views: keptViews,
+            activeSetupId,
+            viewRevision: state.viewRevision + 1,
+          };
+        }),
     }),
     {
       // Session-scoped staging area, distinct from the persistent, named
@@ -60,6 +108,23 @@ export const useCompareStore = create<CompareState>()(
       // (mounted once in app/layout.tsx) rehydrates after mount, the same
       // way collection-context.tsx loads its localStorage state.
       skipHydration: true,
+      partialize: (state) => ({
+        items: state.items,
+        views: state.views,
+        activeSetupId: state.activeSetupId,
+      }),
+      merge: (persisted, current) => {
+        if (!isRecord(persisted)) return current;
+        return {
+          ...current,
+          items: Array.isArray(persisted.items)
+            ? (persisted.items as CompareItem[])
+            : current.items,
+          views: sanitizeCompareViews(persisted.views),
+          activeSetupId:
+            typeof persisted.activeSetupId === 'string' ? persisted.activeSetupId : null,
+        };
+      },
     }
   )
 );
