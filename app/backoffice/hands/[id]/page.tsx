@@ -8,6 +8,7 @@ import Link from 'next/link';
 import { ArrowLeft, Loader2, Image as ImageIcon, Check, ExternalLink } from 'lucide-react';
 import { IiifThumbnail } from '@/components/backoffice/common/iiif-thumbnail';
 import { PlaceCombobox } from '@/components/backoffice/common/place-combobox';
+import { DateListField } from '@/components/backoffice/common/date-list-field';
 import { HandDescriptionsSection } from '@/components/backoffice/scribes/hand-descriptions-section';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -51,6 +52,8 @@ export default function HandDetailPage({ params }: { params: Promise<{ id: strin
       name: h.name,
       place: h.place,
       date: h.date,
+      probable_dates: h.probable_dates ?? [],
+      dating_notes: h.dating_notes ?? '',
       script: h.script,
       display_order: h.display_order,
       item_part_images: h.item_part_images ?? [],
@@ -212,6 +215,16 @@ export default function HandDetailPage({ params }: { params: Promise<{ id: strin
           </Select>
         </div>
         <div className="space-y-1.5">
+          <Label htmlFor="hand-probable-dates">{t('handsDetail.labelProbableDates')}</Label>
+          <DateListField
+            id="hand-probable-dates"
+            value={form.probable_dates}
+            dates={dates}
+            attributed={form.date}
+            onChange={(value) => setForm({ probable_dates: value })}
+          />
+        </div>
+        <div className="space-y-1.5">
           <Label htmlFor="hand-script">{t('handsDetail.labelScript')}</Label>
           <Select
             value={String(form.script ?? '__none')}
@@ -258,6 +271,15 @@ export default function HandDetailPage({ params }: { params: Promise<{ id: strin
           <p id="hand-display-order-hint" className="text-xs text-muted-foreground">
             {t('handsDetail.displayOrderHint')}
           </p>
+        </div>
+        <div className="col-span-2 space-y-1.5">
+          <Label htmlFor="hand-dating-notes">{t('handsDetail.labelDatingNotes')}</Label>
+          <textarea
+            id="hand-dating-notes"
+            value={form.dating_notes}
+            onChange={(e) => setForm({ dating_notes: e.target.value })}
+            className="min-h-24 w-full rounded-md border border-input bg-background px-3 py-2 text-sm shadow-sm outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+          />
         </div>
       </div>
 

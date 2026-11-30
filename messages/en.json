@@ -1288,6 +1288,8 @@
       "deleteDescription": "This may fail if the scribe has hands associated.",
       "deleteConfirm": "Delete",
       "labelPeriod": "Period",
+      "labelProbableDates": "Probable dates",
+      "labelDatingNotes": "Dating notes",
       "selectNoPeriod": "None"
     },
     "hands": {
@@ -1305,6 +1307,8 @@
       "labelScribe": "Scribe:",
       "labelItemPart": "Item Part:",
       "labelDate": "Date",
+      "labelProbableDates": "Probable dates",
+      "labelDatingNotes": "Dating notes",
       "viewPublicPage": "View Public Page",
       "goToScribe": "Go to Scribe",
       "labelName": "Name",
@@ -2176,10 +2180,12 @@
       "featuresTitle": "Features",
       "featuresDescription": "Turn optional site features on or off. Disabling a feature only hides it — no data is deleted, and switching it back on restores everything.",
       "features": {
-        "manuscriptDescriptions": "Manuscript descriptions (TEI msDesc)"
+        "manuscriptDescriptions": "Manuscript descriptions (TEI msDesc)",
+        "handScribeDating": "Show probable dates and dating notes on public hand and scribe pages"
       },
       "featureDescriptions": {
-        "manuscriptDescriptions": "Structured TEI descriptions: the description section on public manuscript pages and the msDesc editor in the manuscript workspace. Nothing is deleted — turning this back on restores everything. Search facets are configured separately under Search Categories."
+        "manuscriptDescriptions": "Structured TEI descriptions: the description section on public manuscript pages and the msDesc editor in the manuscript workspace. Nothing is deleted — turning this back on restores everything. Search facets are configured separately under Search Categories.",
+        "handScribeDating": "Off by default. Editors always see these fields in the backoffice; visitors see them only while this is on. Imported dating notes may hold working notes, so review them before turning this on."
       },
       "theme": {
         "title": "UI Customization",
@@ -3161,6 +3167,8 @@
       "script": "Script",
       "scribe": "Scribe",
       "date": "Date",
+      "probableDates": "Probable dates",
+      "datingNotes": "Dating notes",
       "place": "Place"
     },
     "emptyStates": {
@@ -3197,6 +3205,8 @@
     "fields": {
       "name": "Name",
       "date": "Date",
+      "probableDates": "Probable dates",
+      "datingNotes": "Dating notes",
       "scriptorium": "Scriptorium",
       "description": "Description",
       "itemPart": "Item Part",

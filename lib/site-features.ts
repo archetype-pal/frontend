@@ -50,7 +50,7 @@ export function headingSlugFromNavKey(key: HeadingNavKey): string {
  * `ALL_FEATURE_KEYS` and the two metadata maps below) as more surfaces become
  * optional.
  */
-export type FeatureKey = 'manuscriptDescriptions';
+export type FeatureKey = 'manuscriptDescriptions' | 'handScribeDating';
 
 export type SearchCategoryConfig = {
   enabled: boolean;
@@ -111,7 +111,12 @@ export const ALL_SECTION_KEYS: SectionKey[] = [
   'events',
 ];
 
-export const ALL_FEATURE_KEYS: FeatureKey[] = ['manuscriptDescriptions'];
+export const ALL_FEATURE_KEYS: FeatureKey[] = ['manuscriptDescriptions', 'handScribeDating'];
+
+const FEATURE_DEFAULTS: Record<FeatureKey, boolean> = {
+  manuscriptDescriptions: true,
+  handScribeDating: false,
+};
 
 /**
  * Fold an untrusted `features` object (parsed config file, or a PUT payload)
@@ -142,7 +147,7 @@ export function mergeFeatureFlags(
  * disappears when an admin deliberately turns it off.
  */
 export function getDefaultFeatures(): Record<FeatureKey, boolean> {
-  return Object.fromEntries(ALL_FEATURE_KEYS.map((k) => [k, true])) as Record<FeatureKey, boolean>;
+  return { ...FEATURE_DEFAULTS };
 }
 
 const THEME_COLOR_KEYS: (keyof ThemeColors)[] = [

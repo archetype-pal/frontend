@@ -145,4 +145,28 @@ describe('<SiteFeaturesPage>', () => {
       description: 'searchCategories: At least one search category must stay enabled.',
     });
   });
+
+  it('keeps the hand and scribe dating switch off until an admin turns it on', async () => {
+    responseConfig = {
+      ...getDefaultConfig(),
+      features: { manuscriptDescriptions: true },
+    } as SiteFeaturesConfig;
+    renderPage();
+
+    const dating = await screen.findByRole('switch', {
+      name: /Show probable dates and dating notes on public hand and scribe pages/,
+    });
+    expect(dating.getAttribute('aria-checked')).toBe('false');
+    fireEvent.click(dating);
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+
+    await waitFor(() =>
+      expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'PUT')).toBe(true)
+    );
+    const put = fetchMock.mock.calls.find(([, init]) => init?.method === 'PUT');
+    expect(JSON.parse(put?.[1].body).features).toEqual({
+      manuscriptDescriptions: true,
+      handScribeDating: true,
+    });
+  });
 });

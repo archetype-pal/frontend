@@ -12,6 +12,13 @@ const { SCRIPTS, useScripts } = vi.hoisted(() => ({
   ],
   useScripts: vi.fn(),
 }));
+const { DATES } = vi.hoisted(() => ({
+  DATES: [
+    { id: 1, date: '1150', min_weight: 1150, max_weight: 1150 },
+    { id: 2, date: 's. xii med.', min_weight: 1133, max_weight: 1166 },
+    { id: 3, date: 's. xii ex.', min_weight: 1170, max_weight: 1200 },
+  ],
+}));
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }),
@@ -19,7 +26,7 @@ vi.mock('next/navigation', () => ({
 vi.mock('@/contexts/auth-context', () => import('@/test/mocks/auth-context'));
 vi.mock('@/services/backoffice/scribes', () => ({ getHand, updateHand, deleteHand: vi.fn() }));
 vi.mock('@/hooks/backoffice/use-lookups', () => ({
-  useDates: () => ({ data: [] }),
+  useDates: () => ({ data: DATES }),
   useScripts,
 }));
 vi.mock('@/lib/backoffice/walk-paginated', () => ({ walkPaginated: async () => [] }));
@@ -42,6 +49,8 @@ const HAND = {
   display_order: 2,
   date: null,
   date_display: null,
+  probable_dates: [],
+  dating_notes: '',
   place: null,
   place_display: null,
   descriptions: [],
@@ -111,6 +120,24 @@ describe('<HandDetailPage>', () => {
 
     await waitFor(() =>
       expect(updateHand).toHaveBeenCalledWith(3, expect.objectContaining({ script: 2 }))
+    );
+  });
+
+  it('saves the probable dates and the dating notes', async () => {
+    getHand.mockResolvedValue({ ...HAND, probable_dates: [2, 3] });
+    renderPage();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Remove s. xii med.' }));
+    fireEvent.keyDown(screen.getByRole('combobox', { name: 'Probable dates' }), { key: 'Enter' });
+    fireEvent.click(await screen.findByRole('option', { name: '1150' }));
+    fireEvent.change(screen.getByLabelText('Dating notes'), { target: { value: 'Witness list.' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() =>
+      expect(updateHand).toHaveBeenCalledWith(
+        3,
+        expect.objectContaining({ probable_dates: [3, 1], dating_notes: 'Witness list.' })
+      )
     );
   });
 

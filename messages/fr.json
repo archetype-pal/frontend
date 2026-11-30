@@ -1288,6 +1288,8 @@
       "deleteDescription": "Cela peut échouer si le scribe a des mains associées.",
       "deleteConfirm": "Supprimer",
       "labelPeriod": "Période",
+      "labelProbableDates": "Dates probables",
+      "labelDatingNotes": "Notes de datation",
       "selectNoPeriod": "Aucune"
     },
     "hands": {
@@ -1305,6 +1307,8 @@
       "labelScribe": "Scribe :",
       "labelItemPart": "Partie de l'élément :",
       "labelDate": "Date",
+      "labelProbableDates": "Dates probables",
+      "labelDatingNotes": "Notes de datation",
       "viewPublicPage": "Voir la page publique",
       "goToScribe": "Aller au scribe",
       "labelName": "Nom",
@@ -2176,10 +2180,12 @@
       "featuresTitle": "Fonctionnalités",
       "featuresDescription": "Activez ou désactivez les fonctionnalités optionnelles du site. Désactiver une fonctionnalité ne fait que la masquer : aucune donnée n'est supprimée et la réactiver restaure tout.",
       "features": {
-        "manuscriptDescriptions": "Descriptions de manuscrits (TEI msDesc)"
+        "manuscriptDescriptions": "Descriptions de manuscrits (TEI msDesc)",
+        "handScribeDating": "Afficher les dates probables et les notes de datation sur les pages publiques des mains et des scribes"
       },
       "featureDescriptions": {
-        "manuscriptDescriptions": "Descriptions TEI structurées : la section de description sur les pages publiques de manuscrits et l'éditeur msDesc dans l'espace de travail des manuscrits. Rien n'est supprimé — la réactiver restaure tout. Les facettes de recherche se configurent séparément sous Catégories de recherche."
+        "manuscriptDescriptions": "Descriptions TEI structurées : la section de description sur les pages publiques de manuscrits et l'éditeur msDesc dans l'espace de travail des manuscrits. Rien n'est supprimé — la réactiver restaure tout. Les facettes de recherche se configurent séparément sous Catégories de recherche.",
+        "handScribeDating": "Désactivé par défaut. Les éditeurs voient toujours ces champs dans l'administration ; les visiteurs ne les voient que lorsque cette option est activée. Les notes de datation importées peuvent contenir des notes de travail : relisez-les avant de l'activer."
       },
       "theme": {
         "title": "Personnalisation de l'interface",
@@ -3161,6 +3167,8 @@
       "script": "Écriture",
       "scribe": "Scribe",
       "date": "Date",
+      "probableDates": "Dates probables",
+      "datingNotes": "Notes de datation",
       "place": "Lieu"
     },
     "emptyStates": {
@@ -3197,6 +3205,8 @@
     "fields": {
       "name": "Nom",
       "date": "Date",
+      "probableDates": "Dates probables",
+      "datingNotes": "Notes de datation",
       "scriptorium": "Scriptorium",
       "description": "Description",
       "itemPart": "Partie de l'élément",
