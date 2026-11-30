@@ -1,0 +1,48 @@
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+import { DateListField } from './date-list-field';
+
+const DATES = [
+  { id: 1, date: 's. xi1', min_weight: 1000, max_weight: 1050 },
+  { id: 2, date: 's. xi med.', min_weight: 1033, max_weight: 1066 },
+  { id: 3, date: '1038', min_weight: 1038, max_weight: 1038 },
+];
+
+describe('DateListField', () => {
+  it('removes a chosen date with the button named after it', () => {
+    const onChange = vi.fn();
+    render(<DateListField id="probable" value={[2, 3]} dates={DATES} onChange={onChange} />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Remove 1038' }));
+
+    expect(screen.getByText('s. xi med.')).toBeTruthy();
+    expect(onChange).toHaveBeenCalledWith([2]);
+  });
+
+  it('offers a control to add another date', () => {
+    render(<DateListField id="probable" value={[]} dates={DATES} onChange={() => {}} />);
+
+    expect(screen.getByRole('combobox')).toBeTruthy();
+    expect(screen.getByText('Add a probable date…')).toBeTruthy();
+  });
+
+  it('adds a date, offering neither the attributed date nor a listed one', async () => {
+    const onChange = vi.fn();
+    render(
+      <DateListField id="probable" value={[2]} dates={DATES} attributed={1} onChange={onChange} />
+    );
+
+    fireEvent.keyDown(screen.getByRole('combobox'), { key: 'Enter' });
+    const option = await screen.findByRole('option', { name: '1038' });
+
+    expect(screen.getAllByRole('option').map((item) => item.textContent)).toEqual(['1038']);
+    fireEvent.click(option);
+    expect(onChange).toHaveBeenCalledWith([2, 3]);
+  });
+
+  it('keeps a chosen date it cannot name visible by its id', () => {
+    render(<DateListField id="probable" value={[99]} dates={DATES} onChange={() => {}} />);
+
+    expect(screen.getByRole('button', { name: 'Remove #99' })).toBeTruthy();
+  });
+});

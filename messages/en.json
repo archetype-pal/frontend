@@ -294,6 +294,7 @@
   },
   "manuscript": {
     "origin": "Origin",
+    "probableDates": "Probable dates",
     "tabs": {
       "selectedImage": "Selected Image",
       "annotations": "Annotations",
@@ -1373,9 +1374,9 @@
       "languagePlaceholder": "e.g. Latin",
       "fieldDate": "(optional)",
       "datePlaceholder": "Select date...",
-      "fieldProbableDate": "Probable date",
-      "probableDateOptional": "(optional)",
-      "probableDatePlaceholder": "e.g. Probably early 13th century",
+      "fieldAttributedDate": "Attributed date",
+      "fieldProbableDates": "Probable dates",
+      "probableDatesOptional": "(optional)",
       "fieldDatingNotes": "Dating notes",
       "datingNotesOptional": "(optional)",
       "datingNotesPlaceholder": "Evidence and reasoning for this historical item's date",
@@ -2996,8 +2997,9 @@
       "fieldType": "Type",
       "fieldFormat": "Format",
       "selectNone": "None",
-      "fieldProbableDate": "Probable date",
-      "probableDatePlaceholder": "e.g. Probably early 13th century",
+      "fieldAttributedDate": "Attributed date",
+      "fieldProbableDates": "Probable dates",
+      "fieldOldProbableDate": "Probable date (old free text)",
       "fieldLanguage": "Language",
       "languagePlaceholder": "e.g. Latin",
       "fieldDatingNotes": "Dating notes",
@@ -3123,6 +3125,10 @@
       "signOutTitle": "{count, plural, =1 {1 upload is still running} other {{count} uploads are still running}}",
       "signOutDescription": "Signing out stops them. Files that finished uploading will still be processed by the server and appear shortly; anything still transferring is discarded and will need uploading again.",
       "signOutConfirm": "Sign out anyway"
+    },
+    "datingFields": {
+      "add": "Add a probable date…",
+      "remove": "Remove {date}"
     }
   },
   "login": {

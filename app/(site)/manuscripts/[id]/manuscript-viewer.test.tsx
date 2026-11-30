@@ -163,3 +163,39 @@ describe('ManuscriptViewer — origins', () => {
     expect(term?.nextElementSibling?.textContent).toBe('Exeter, Canterbury (?)');
   });
 });
+
+describe('ManuscriptViewer — dating', () => {
+  const row = (container: HTMLElement, term: string) =>
+    Array.from(container.querySelectorAll('dt')).find((dt) => dt.textContent === term)
+      ?.nextElementSibling?.textContent ?? null;
+  const withDating = (dating: Partial<Manuscript['historical_item']>) =>
+    ({
+      ...MANUSCRIPT,
+      historical_item: { ...MANUSCRIPT.historical_item, ...dating },
+    }) as Manuscript;
+
+  it('lists the probable dates', () => {
+    const manuscript = withDating({ probable_dates: ['1150 × 1152', 's. xii med.'] });
+
+    const { container } = renderViewer(false, [], manuscript);
+
+    expect(row(container, 'Probable dates')).toBe('1150 × 1152; s. xii med.');
+  });
+
+  it('shows no probable dates row when there are none', () => {
+    const { container } = renderViewer(false, [], withDating({ probable_dates: [] }));
+
+    expect(row(container, 'Probable dates')).toBeNull();
+  });
+
+  it.each([
+    ['hides the old probable date once a listed date holds it', ' S. XII  Med. ', null],
+    ['shows the old probable date while no listed date holds it', 'c. 1150', 'c. 1150'],
+  ])('%s', (_, probable_text_date, shown) => {
+    const manuscript = withDating({ probable_dates: ['s. xii med.'], probable_text_date });
+
+    const { container } = renderViewer(false, [], manuscript);
+
+    expect(row(container, 'Probable date')).toBe(shown);
+  });
+});
