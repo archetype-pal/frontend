@@ -1309,6 +1309,8 @@
       "labelDate": "Date",
       "labelProbableDates": "Dates probables",
       "labelDatingNotes": "Notes de datation",
+      "labelInternalNote": "Note interne (personnel uniquement)",
+      "internalNoteHint": "Jamais affichée sur le site public ni dans les résultats de recherche.",
       "viewPublicPage": "Voir la page publique",
       "goToScribe": "Aller au scribe",
       "labelName": "Nom",

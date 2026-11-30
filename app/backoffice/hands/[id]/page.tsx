@@ -54,6 +54,7 @@ export default function HandDetailPage({ params }: { params: Promise<{ id: strin
       date: h.date,
       probable_dates: h.probable_dates ?? [],
       dating_notes: h.dating_notes ?? '',
+      internal_note: h.internal_note ?? '',
       script: h.script,
       display_order: h.display_order,
       item_part_images: h.item_part_images ?? [],
@@ -280,6 +281,19 @@ export default function HandDetailPage({ params }: { params: Promise<{ id: strin
             onChange={(e) => setForm({ dating_notes: e.target.value })}
             className="min-h-24 w-full rounded-md border border-input bg-background px-3 py-2 text-sm shadow-sm outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
           />
+        </div>
+        <div className="col-span-2 space-y-1.5">
+          <Label htmlFor="hand-internal-note">{t('handsDetail.labelInternalNote')}</Label>
+          <textarea
+            id="hand-internal-note"
+            value={form.internal_note}
+            aria-describedby="hand-internal-note-hint"
+            onChange={(e) => setForm({ internal_note: e.target.value })}
+            className="min-h-24 w-full rounded-md border border-input bg-background px-3 py-2 text-sm shadow-sm outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+          />
+          <p id="hand-internal-note-hint" className="text-xs text-muted-foreground">
+            {t('handsDetail.internalNoteHint')}
+          </p>
         </div>
       </div>
 
