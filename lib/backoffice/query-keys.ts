@@ -58,6 +58,12 @@ export const backofficeKeys = {
   places: {
     all: () => [...backofficeKeys.all, 'places'] as const,
   },
+  texts: {
+    all: () => [...backofficeKeys.all, 'texts'] as const,
+    list: (filters?: Record<string, unknown>) =>
+      [...backofficeKeys.texts.all(), 'list', filters] as const,
+    detail: (id: number) => [...backofficeKeys.texts.all(), 'detail', id] as const,
+  },
 
   // ── Publications ───────────────────────────────────────────
   publications: {

@@ -182,6 +182,31 @@ export interface ItemPartNested {
   images: ItemPartImage[];
   /** TEI msDesc areas (0–4 rows; unpublished included — management payload). */
   msdesc_areas: MsDescArea[];
+  texts?: TextItemPart[];
+}
+
+export interface BackofficeText {
+  id: number;
+  name: string;
+  date: number | null;
+  date_display: string | null;
+  probable_dates?: number[];
+  dating_notes?: string;
+  item_part_count: number;
+}
+
+export interface TextItemPart {
+  id: number;
+  item_part: number;
+  text: number;
+  text_name: string;
+  text_date: number | null;
+  text_date_display: string | null;
+  text_probable_dates?: number[];
+  text_dating_notes?: string;
+  copy_date: number | null;
+  copy_date_display: string | null;
+  locus: string;
 }
 
 export interface CurrentItemOption {
