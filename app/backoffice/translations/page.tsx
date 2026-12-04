@@ -116,6 +116,11 @@ const fieldMeta: LabelFieldMeta[] = [
     title: 'Field: Date Maximum Weight',
     description: 'Display label for date upper-bound weight fields.',
   },
+  {
+    key: 'fieldItemDate',
+    title: 'Field: Item Date',
+    description: "Display label for the item's date in search result columns and date filters.",
+  },
 ];
 
 // Search result-category tab labels. "Manuscripts" is intentionally absent — it
