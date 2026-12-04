@@ -31,13 +31,13 @@ vi.mock('@/contexts/search-context', () => ({
 }));
 vi.mock('@/contexts/site-features-context', () => ({
   useSiteFeatures: () => ({
-    enabledCategories: ['manuscripts'],
+    enabledCategories: ['manuscripts', 'graphs'],
     getCategoryConfig: (type: ResultType) => hoisted.config!.searchCategories[type],
     isSectionEnabled: () => false,
   }),
 }));
 
-const isBoundsRequest = (url: string) => url.includes('facets=date_min%2Cdate_max');
+const isBoundsRequest = (url: string) => /facets=(hand_)?date_min%2C/.test(url);
 
 beforeEach(() => {
   hoisted.config = getDefaultConfig();
@@ -67,7 +67,7 @@ describe('SearchPage date filter', () => {
   it('shows the full date range of the tab with the handles on the date window in the URL', async () => {
     renderWithQueryClient(<SearchPage resultType="manuscripts" />);
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Expand panel' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Text Date' }));
 
     expect(await screen.findByText('1093')).toBeTruthy();
     expect(screen.getByText('1309')).toBeTruthy();
@@ -84,6 +84,29 @@ describe('SearchPage date filter', () => {
     await waitFor(() => expect(fetch).toHaveBeenCalled());
     expect(vi.mocked(fetch).mock.calls.some(([input]) => isBoundsRequest(String(input)))).toBe(
       false
+    );
+  });
+
+  it('sends no hand date range request on Graphs while the Hand Date filter is off', async () => {
+    renderWithQueryClient(<SearchPage resultType="graphs" />);
+
+    await waitFor(() => expect(fetch).toHaveBeenCalled());
+    expect(vi.mocked(fetch).mock.calls.some(([input]) => isBoundsRequest(String(input)))).toBe(
+      false
+    );
+  });
+
+  it('reads the hand date range on Graphs once the Hand Date filter is on', async () => {
+    hoisted.config!.searchCategories.graphs.visibleFacets = ['hand_date'];
+
+    renderWithQueryClient(<SearchPage resultType="graphs" />);
+
+    await waitFor(() =>
+      expect(
+        vi
+          .mocked(fetch)
+          .mock.calls.some(([input]) => String(input).includes('facets=hand_date_min%2C'))
+      ).toBe(true)
     );
   });
 });
