@@ -329,7 +329,7 @@ export default function ImageTextEditorPage({ params }: { params: Promise<{ text
         {image && (
           <>
             <Link
-              href={`/manuscripts/${image.item_part}/images/${text.item_image}/texts`}
+              href={`/manuscripts/${image.item_part}/images/${text.item_image}`}
               className="inline-flex items-center gap-1 hover:underline"
               target="_blank"
             >
