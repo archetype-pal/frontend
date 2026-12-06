@@ -114,8 +114,8 @@ export async function ImageHeader({ id, imageId, image }: ImageHeaderProps) {
         />
       ) : null}
 
-      <div className="mt-3 flex items-center gap-4">
-        <div className="min-w-0 flex-1">
+      <div className="mt-3 flex flex-col-reverse items-end gap-2 sm:flex-row sm:items-center sm:gap-4">
+        <div className="w-full min-w-0 sm:flex-1">
           <ManuscriptTabs
             manuscriptId={id}
             imageId={imageId}
