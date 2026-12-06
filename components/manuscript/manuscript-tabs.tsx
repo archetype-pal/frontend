@@ -3,7 +3,7 @@
 import * as React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Book, FileText, ImageIcon, Info } from 'lucide-react';
+import { FileText, ImageIcon, Info } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { cn } from '@/lib/utils';
 
@@ -12,7 +12,6 @@ interface ManuscriptTabsProps {
   imageId: string;
   counts?: {
     annotations?: number;
-    texts?: number;
     otherImages?: number;
   };
 }
@@ -30,7 +29,6 @@ export function ManuscriptTabs({ manuscriptId, imageId, counts }: ManuscriptTabs
       icon: FileText,
       countKey: 'annotations' as const,
     },
-    { segment: 'texts', label: t('tabs.texts'), icon: Book, countKey: 'texts' as const },
     {
       segment: 'other-images',
       label: t('tabs.otherImages'),

@@ -4,9 +4,7 @@ import { ManuscriptTabs } from '@/components/manuscript/manuscript-tabs';
 import { BackofficeLink } from '@/components/common/backoffice-link';
 import { Skeleton } from '@/components/ui/skeleton';
 import { fetchManuscript } from '@/services/manuscripts';
-import { getServerAuthToken } from '@/lib/auth-token-server';
 import { fetchOtherImages } from '@/services/manuscript-image-tabs';
-import { loadImageTexts } from './image-texts';
 import { renderPublicDescription } from '@/lib/description-public';
 import { readSiteFeatures } from '@/lib/site-features-server';
 import { isSearchCategoryEnabled } from '@/lib/site-features';
@@ -30,16 +28,13 @@ interface ImageHeaderProps {
 
 /** The breadcrumb, title, description and tabs above every image tab. */
 export async function ImageHeader({ id, imageId, image }: ImageHeaderProps) {
-  const token = await getServerAuthToken();
-  const [manuscript, otherImages, visibleTexts, siteFeatures, locale, modelLabels] =
-    await Promise.all([
-      fetchManuscript(image.item_part).catch(() => null),
-      fetchOtherImages(image.item_part, image.id).catch(() => []),
-      loadImageTexts(imageId, token).catch(() => []),
-      readSiteFeatures(),
-      getLocale(),
-      readModelLabels(),
-    ]);
+  const [manuscript, otherImages, siteFeatures, locale, modelLabels] = await Promise.all([
+    fetchManuscript(image.item_part).catch(() => null),
+    fetchOtherImages(image.item_part, image.id).catch(() => []),
+    readSiteFeatures(),
+    getLocale(),
+    readModelLabels(),
+  ]);
 
   const label = manuscript?.display_label?.trim() || 'Unknown manuscript';
   const locus = image.locus?.trim() || '';
@@ -124,7 +119,6 @@ export async function ImageHeader({ id, imageId, image }: ImageHeaderProps) {
           imageId={imageId}
           counts={{
             annotations: image.number_of_annotations ?? 0,
-            texts: visibleTexts.length,
             otherImages: otherImages.length,
           }}
         />
@@ -133,7 +127,7 @@ export async function ImageHeader({ id, imageId, image }: ImageHeaderProps) {
   );
 }
 
-/** The header's shape while its manuscript, texts and other images load. */
+/** The header's shape while its manuscript and other images load. */
 export function ImageHeaderSkeleton() {
   return (
     <header className="border-b border-border bg-card px-4 pt-4 sm:px-6">
@@ -141,7 +135,7 @@ export function ImageHeaderSkeleton() {
       <Skeleton className="mt-3 h-9 w-80" />
       <Skeleton className="mt-2 h-4 w-full max-w-3xl" />
       <div className="mt-4 flex gap-4 pb-3">
-        {[...Array(5)].map((_, i) => (
+        {[...Array(4)].map((_, i) => (
           <Skeleton key={i} className="h-5 w-24" />
         ))}
       </div>
