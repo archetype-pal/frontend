@@ -55,11 +55,17 @@ export function ImagePager({ manuscriptId, imageId, images }: ImagePagerProps) {
             variant="ghost"
             size="sm"
             className="gap-2 tabular-nums"
-            aria-label={t('showAll', { total: images.length })}
+            aria-label={t('showAll', { current: index + 1, total: images.length })}
             data-testid="image-pager-all"
           >
             <LayoutGrid className="h-4 w-4 text-muted-foreground" />
-            {t('position', { current: index + 1, total: images.length })}
+            {/* A fixed width, so the Previous button never shifts as the count grows a digit. */}
+            <span
+              className="text-center"
+              style={{ minWidth: `${String(images.length).length * 2 + 3}ch` }}
+            >
+              {t('position', { current: index + 1, total: images.length })}
+            </span>
           </Button>
         </DialogTrigger>
         <DialogContent className="max-w-5xl">

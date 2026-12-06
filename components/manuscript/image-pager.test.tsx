@@ -48,7 +48,7 @@ describe('ImagePager', () => {
   it('opens a dialog of every image, the current one marked', () => {
     render(<ImagePager manuscriptId="5" imageId="2" images={images} />);
 
-    fireEvent.click(screen.getByLabelText('Show all 3 images'));
+    fireEvent.click(screen.getByLabelText('2 / 3: show all images'));
 
     const dialog = screen.getByRole('dialog');
     const links = within(dialog).getAllByRole('link');

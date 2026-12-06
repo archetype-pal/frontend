@@ -503,7 +503,7 @@
       "previous": "Previous image",
       "next": "Next image",
       "position": "{current} / {total}",
-      "showAll": "Show all {total} images",
+      "showAll": "{current} / {total}: show all images",
       "dialogTitle": "All images",
       "dialogDescription": "{total, plural, one {# image} other {# images}} of this manuscript. Choose one to open it.",
       "imageAlt": "Manuscript image {locus}",

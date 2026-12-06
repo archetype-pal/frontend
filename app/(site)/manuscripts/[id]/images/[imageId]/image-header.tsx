@@ -143,6 +143,7 @@ export function ImageHeaderSkeleton() {
         {[...Array(3)].map((_, i) => (
           <Skeleton key={i} className="h-5 w-24" />
         ))}
+        <Skeleton className="ml-auto h-5 w-40" />
       </div>
     </header>
   );

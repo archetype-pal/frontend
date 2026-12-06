@@ -503,7 +503,7 @@
       "previous": "Vorheriges Bild",
       "next": "Nächstes Bild",
       "position": "{current} / {total}",
-      "showAll": "Alle {total} Bilder anzeigen",
+      "showAll": "{current} / {total}: alle Bilder anzeigen",
       "dialogTitle": "Alle Bilder",
       "dialogDescription": "{total, plural, one {# Bild} other {# Bilder}} dieser Handschrift. Wählen Sie eines zum Öffnen.",
       "imageAlt": "Handschriftenbild {locus}",
