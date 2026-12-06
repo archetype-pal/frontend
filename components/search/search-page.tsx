@@ -295,7 +295,7 @@ export function SearchPage({ resultType: initialType }: { resultType?: ResultTyp
                 onSubmit={s.setSubmittedKeyword}
                 exactPhrase={s.exactPhraseKeyword}
                 onExactPhraseChange={s.setExactPhraseKeyword}
-                className="hidden md:block md:max-w-xl"
+                className="hidden md:block md:max-w-lg"
                 inputClassName="h-9 bg-background"
               />
             )}
