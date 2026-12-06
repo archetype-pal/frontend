@@ -30,7 +30,7 @@ import { walkPaginated } from '@/lib/backoffice/walk-paginated';
 import { toast } from 'sonner';
 import type { CurrentItemOption, Repository } from '@/types/backoffice';
 import { useModelLabels } from '@/contexts/model-labels-context';
-import { useDates, useRepositories } from '@/hooks/backoffice/use-lookups';
+import { useDates, useItemTypes, useRepositories } from '@/hooks/backoffice/use-lookups';
 
 export default function NewManuscriptPage() {
   const t = useTranslations('backoffice');
@@ -38,11 +38,7 @@ export default function NewManuscriptPage() {
   const router = useRouter();
   const { getLabel } = useModelLabels();
 
-  const ITEM_TYPES = [
-    { value: 'agreement', label: t('manuscriptsNew.typeAgreement') },
-    { value: 'charter', label: t('manuscriptsNew.typeCharter') },
-    { value: 'letter', label: t('manuscriptsNew.typeLetter') },
-  ];
+  const { data: itemTypes } = useItemTypes();
   const historicalItemLabel = getLabel('historicalItem');
   const shelfmarkLabel = getLabel('fieldShelfmark');
   const dateLabel = getLabel('date');
@@ -53,7 +49,8 @@ export default function NewManuscriptPage() {
   const [locus, setLocus] = useState('');
 
   // Historical identity fields
-  const [type, setType] = useState('agreement');
+  const [pickedType, setType] = useState('');
+  const type = pickedType || itemTypes?.[0]?.value || '';
   const [language, setLanguage] = useState('');
   const [date, setDate] = useState('');
   const [probableTextDate, setProbableTextDate] = useState('');
@@ -271,7 +268,7 @@ export default function NewManuscriptPage() {
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {ITEM_TYPES.map((it) => (
+                {itemTypes?.map((it) => (
                   <SelectItem key={it.value} value={it.value}>
                     {it.label}
                   </SelectItem>

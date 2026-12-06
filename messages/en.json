@@ -1380,9 +1380,6 @@
       "datingNotesOptional": "(optional)",
       "datingNotesPlaceholder": "Evidence and reasoning for this historical item's date",
       "createButton": "Create & Edit",
-      "typeAgreement": "Agreement",
-      "typeCharter": "Charter",
-      "typeLetter": "Letter",
       "toastCreated": "{label} created",
       "toastFailedCreate": "Failed to create {label}"
     },
@@ -2970,9 +2967,6 @@
       }
     },
     "manuscriptWorkspace": {
-      "typeAgreement": "Agreement",
-      "typeCharter": "Charter",
-      "typeLetter": "Letter",
       "toastSaved": "{label} saved",
       "toastFailedSave": "Failed to save {label}",
       "failedLoad": "Failed to load {label}",

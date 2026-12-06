@@ -1380,9 +1380,6 @@
       "datingNotesOptional": "(facultatif)",
       "datingNotesPlaceholder": "Éléments et raisonnement pour la datation de ce document historique",
       "createButton": "Créer et modifier",
-      "typeAgreement": "Accord",
-      "typeCharter": "Charte",
-      "typeLetter": "Lettre",
       "toastCreated": "{label} créé(e)",
       "toastFailedCreate": "Échec de la création de {label}"
     },
@@ -2970,9 +2967,6 @@
       }
     },
     "manuscriptWorkspace": {
-      "typeAgreement": "Accord",
-      "typeCharter": "Charte",
-      "typeLetter": "Lettre",
       "toastSaved": "{label} enregistré",
       "toastFailedSave": "Échec de l'enregistrement : {label}",
       "failedLoad": "Échec du chargement : {label}",
