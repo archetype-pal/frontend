@@ -132,13 +132,12 @@ export function SearchActionsMenu({
         <Button
           id={triggerId}
           variant="outline"
-          size="sm"
-          className="h-11 min-h-11 min-w-11 shrink-0 gap-1.5 px-2.5 sm:h-9 sm:min-h-9 sm:min-w-0 sm:px-3"
+          size="icon"
+          className="h-11 w-11 shrink-0 sm:h-9 sm:w-9"
           title={t('actionsTitle')}
           aria-label={t('actionsLabel')}
         >
           <MoreVertical className="h-4 w-4 shrink-0" />
-          <span className="hidden text-sm sm:inline">{t('actions')}</span>
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-56">

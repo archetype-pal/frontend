@@ -57,7 +57,7 @@ export function FieldVisibilityMenu({
           type="button"
           variant="outline"
           size="icon"
-          className="h-9 w-9 shrink-0"
+          className="h-8 w-8 shrink-0"
           aria-label="Configure visible fields"
           title="Configure visible fields"
         >

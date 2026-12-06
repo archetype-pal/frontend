@@ -85,7 +85,7 @@ export function SortControl({ ordering, value, onChange, className }: SortContro
         }
       >
         <SelectTrigger
-          className="h-8 w-[150px] border-border/80 bg-background text-xs"
+          className="h-8 w-auto max-w-[150px] gap-1.5 border-border/80 bg-background text-xs"
           aria-label={t('sortByLabel')}
           title={t('sortByLabel')}
         >

@@ -271,15 +271,13 @@ export function SearchPage({ resultType: initialType }: { resultType?: ResultTyp
               {/* Same number as the active tab's badge, which stays known
                   through a type switch while the new results load. */}
               {activeCount === undefined ? (
-                <Skeleton className="h-7 w-[7ch] font-display text-[1.65rem] font-semibold sm:h-9 sm:text-[2.4rem]" />
+                <Skeleton className="h-7 w-[6.3ch] font-display text-[1.65rem] font-semibold sm:h-9 sm:text-[2.4rem]" />
               ) : (
-                <span className="inline-block min-w-[7ch] text-right font-display text-[1.65rem] font-semibold leading-none tracking-tight tabular-nums text-primary sm:text-[2.4rem]">
+                <span className="inline-block min-w-[6.3ch] text-right font-display text-[1.65rem] font-semibold leading-none tracking-tight tabular-nums text-primary sm:text-[2.4rem]">
                   {activeCount.toLocaleString()}
                 </span>
               )}
-              <span className="font-serif text-xs tracking-tight text-muted-foreground sm:text-sm">
-                {t('results')}
-              </span>
+              <span className="sr-only">{t('results')}</span>
             </div>
           </div>
           <div className="min-w-0 flex-1">
@@ -297,7 +295,7 @@ export function SearchPage({ resultType: initialType }: { resultType?: ResultTyp
                 onSubmit={s.setSubmittedKeyword}
                 exactPhrase={s.exactPhraseKeyword}
                 onExactPhraseChange={s.setExactPhraseKeyword}
-                className="hidden md:block md:max-w-2xl"
+                className="hidden md:block md:max-w-xl"
                 inputClassName="h-9 bg-background"
               />
             )}
@@ -321,21 +319,6 @@ export function SearchPage({ resultType: initialType }: { resultType?: ResultTyp
               distributionEnabled={s.distributionEnabled}
               className="hidden sm:inline-flex"
             />
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              className="hidden h-9 w-9 shrink-0 text-muted-foreground hover:bg-muted hover:text-foreground md:inline-flex"
-              aria-label={s.filtersSidebarCollapsed ? t('filtersShow') : t('filtersHide')}
-              title={s.filtersSidebarCollapsed ? t('filtersShowHint') : t('filtersHideHint')}
-              onClick={s.toggleFiltersSidebar}
-            >
-              {s.filtersSidebarCollapsed ? (
-                <PanelLeftOpen className="h-4 w-4" />
-              ) : (
-                <PanelLeftClose className="h-4 w-4" />
-              )}
-            </Button>
             <div className="md:hidden">
               <MobileFilterSheet
                 activeFilterCount={s.activeFilterCount}
@@ -413,18 +396,6 @@ export function SearchPage({ resultType: initialType }: { resultType?: ResultTyp
                 {t('compareAction.button', { count: manuscriptSelection.count })}
               </Button>
             )}
-            {s.visibility.isResearcher && (
-              <FieldVisibilityMenu
-                resultType={s.resultType}
-                visibleColumns={s.visibility.visibleColumns}
-                visibleFacets={s.visibility.visibleFacets}
-                availableColumns={s.visibility.availableColumns}
-                availableFacets={s.visibility.availableFacets}
-                onColumnsChange={s.visibility.setVisibleColumns}
-                onFacetsChange={s.visibility.setVisibleFacets}
-                onReset={s.visibility.resetToDefault}
-              />
-            )}
             <SearchActionsMenu
               triggerId="search-actions-trigger"
               keyword={s.submittedKeyword}
@@ -452,10 +423,25 @@ export function SearchPage({ resultType: initialType }: { resultType?: ResultTyp
             />
           </div>
         </div>
-        {/* Row 2: the result-type tabs, with the annotating-mode switch and
-            the thumbnail-size/visibility controls right-aligned on the same
-            line. */}
+        {/* Row 2: the filters-panel toggle and the result-type tabs, with the
+            annotating-mode switch, thumbnail controls and field configuration
+            right-aligned on the same line. */}
         <div className="flex min-w-0 items-center gap-3">
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="hidden h-8 w-8 shrink-0 text-muted-foreground hover:bg-muted hover:text-foreground md:inline-flex"
+            aria-label={s.filtersSidebarCollapsed ? t('filtersShow') : t('filtersHide')}
+            title={s.filtersSidebarCollapsed ? t('filtersShowHint') : t('filtersHideHint')}
+            onClick={s.toggleFiltersSidebar}
+          >
+            {s.filtersSidebarCollapsed ? (
+              <PanelLeftOpen className="h-4 w-4" />
+            ) : (
+              <PanelLeftClose className="h-4 w-4" />
+            )}
+          </Button>
           <div className="min-w-0 flex-1">
             <ResultTypeToggle
               selectedType={s.resultType}
@@ -500,6 +486,18 @@ export function SearchPage({ resultType: initialType }: { resultType?: ResultTyp
                 showThumbnails={showThumbnails}
                 onChange={setShowThumbnails}
                 className="hidden shrink-0 sm:inline-flex"
+              />
+            )}
+            {s.visibility.isResearcher && (
+              <FieldVisibilityMenu
+                resultType={s.resultType}
+                visibleColumns={s.visibility.visibleColumns}
+                visibleFacets={s.visibility.visibleFacets}
+                availableColumns={s.visibility.availableColumns}
+                availableFacets={s.visibility.availableFacets}
+                onColumnsChange={s.visibility.setVisibleColumns}
+                onFacetsChange={s.visibility.setVisibleFacets}
+                onReset={s.visibility.resetToDefault}
               />
             )}
           </div>
