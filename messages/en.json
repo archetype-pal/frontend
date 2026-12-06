@@ -297,7 +297,6 @@
     "tabs": {
       "selectedImage": "Selected Image",
       "annotations": "Annotations",
-      "otherImages": "Other Images",
       "imageCopyright": "Image Copyright",
       "ariaLabel": "Image tabs"
     },
@@ -499,6 +498,16 @@
       "person": "Person",
       "loading": "Loading…",
       "idiographs": "{count} recorded letter-forms"
+    },
+    "pager": {
+      "previous": "Previous image",
+      "next": "Next image",
+      "position": "{current} / {total}",
+      "showAll": "Show all {total} images",
+      "dialogTitle": "All images",
+      "dialogDescription": "{total, plural, one {# image} other {# images}} of this manuscript. Choose one to open it.",
+      "imageAlt": "Manuscript image {locus}",
+      "untitled": "Image {id}"
     }
   },
   "annotation": {

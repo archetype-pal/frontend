@@ -1,10 +1,11 @@
 import Link from 'next/link';
 import { getLocale } from 'next-intl/server';
 import { ManuscriptTabs } from '@/components/manuscript/manuscript-tabs';
+import { ImagePager } from '@/components/manuscript/image-pager';
 import { BackofficeLink } from '@/components/common/backoffice-link';
 import { Skeleton } from '@/components/ui/skeleton';
 import { fetchManuscript } from '@/services/manuscripts';
-import { fetchOtherImages } from '@/services/manuscript-image-tabs';
+import { fetchItemPartImages } from '@/services/manuscript-image-tabs';
 import { renderPublicDescription } from '@/lib/description-public';
 import { readSiteFeatures } from '@/lib/site-features-server';
 import { isSearchCategoryEnabled } from '@/lib/site-features';
@@ -28,9 +29,9 @@ interface ImageHeaderProps {
 
 /** The breadcrumb, title, description and tabs above every image tab. */
 export async function ImageHeader({ id, imageId, image }: ImageHeaderProps) {
-  const [manuscript, otherImages, siteFeatures, locale, modelLabels] = await Promise.all([
+  const [manuscript, images, siteFeatures, locale, modelLabels] = await Promise.all([
     fetchManuscript(image.item_part).catch(() => null),
-    fetchOtherImages(image.item_part, image.id).catch(() => []),
+    fetchItemPartImages(image.item_part).catch(() => []),
     readSiteFeatures(),
     getLocale(),
     readModelLabels(),
@@ -113,21 +114,25 @@ export async function ImageHeader({ id, imageId, image }: ImageHeaderProps) {
         />
       ) : null}
 
-      <div className="mt-3">
-        <ManuscriptTabs
+      <div className="mt-3 flex items-center gap-4">
+        <div className="min-w-0 flex-1">
+          <ManuscriptTabs
+            manuscriptId={id}
+            imageId={imageId}
+            counts={{ annotations: image.number_of_annotations ?? 0 }}
+          />
+        </div>
+        <ImagePager
           manuscriptId={id}
           imageId={imageId}
-          counts={{
-            annotations: image.number_of_annotations ?? 0,
-            otherImages: otherImages.length,
-          }}
+          images={images.map(({ id, locus, iiif_image }) => ({ id, locus, iiif_image }))}
         />
       </div>
     </header>
   );
 }
 
-/** The header's shape while its manuscript and other images load. */
+/** The header's shape while its manuscript and images load. */
 export function ImageHeaderSkeleton() {
   return (
     <header className="border-b border-border bg-card px-4 pt-4 sm:px-6">
@@ -135,7 +140,7 @@ export function ImageHeaderSkeleton() {
       <Skeleton className="mt-3 h-9 w-80" />
       <Skeleton className="mt-2 h-4 w-full max-w-3xl" />
       <div className="mt-4 flex gap-4 pb-3">
-        {[...Array(4)].map((_, i) => (
+        {[...Array(3)].map((_, i) => (
           <Skeleton key={i} className="h-5 w-24" />
         ))}
       </div>

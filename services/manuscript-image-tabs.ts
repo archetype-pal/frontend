@@ -5,15 +5,13 @@ interface PaginatedItemImages {
   results?: ManuscriptImage[];
 }
 
-export async function fetchOtherImages(
-  itemPartId: number,
-  excludeImageId: number
-): Promise<ManuscriptImage[]> {
-  const response = await apiFetch(`/api/v1/manuscripts/item-images/?item_part=${itemPartId}`, {
-    cache: 'no-store',
-  });
+/** Every image of an item part, in the API's order (locus, then id). */
+export async function fetchItemPartImages(itemPartId: number): Promise<ManuscriptImage[]> {
+  const response = await apiFetch(
+    `/api/v1/manuscripts/item-images/?item_part=${itemPartId}&limit=100`,
+    { cache: 'no-store' }
+  );
   if (!response.ok) return [];
   const data: PaginatedItemImages | ManuscriptImage[] = await response.json();
-  const images = Array.isArray(data) ? data : (data.results ?? []);
-  return images.filter((img) => img.id !== excludeImageId);
+  return Array.isArray(data) ? data : (data.results ?? []);
 }

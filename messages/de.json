@@ -297,7 +297,6 @@
     "tabs": {
       "selectedImage": "Ausgewähltes Bild",
       "annotations": "Annotationen",
-      "otherImages": "Weitere Bilder",
       "imageCopyright": "Bildrechte",
       "ariaLabel": "Bild-Tabs"
     },
@@ -499,6 +498,16 @@
       "person": "Person",
       "loading": "Wird geladen…",
       "idiographs": "{count} erfasste Buchstabenformen"
+    },
+    "pager": {
+      "previous": "Vorheriges Bild",
+      "next": "Nächstes Bild",
+      "position": "{current} / {total}",
+      "showAll": "Alle {total} Bilder anzeigen",
+      "dialogTitle": "Alle Bilder",
+      "dialogDescription": "{total, plural, one {# Bild} other {# Bilder}} dieser Handschrift. Wählen Sie eines zum Öffnen.",
+      "imageAlt": "Handschriftenbild {locus}",
+      "untitled": "Bild {id}"
     }
   },
   "annotation": {
