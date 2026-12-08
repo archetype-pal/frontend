@@ -367,7 +367,7 @@ export default function ManuscriptViewer({
     hasTranscription,
     hasTranslation,
     showTextDisplay,
-    setSearchForcesText,
+    clearUrlTextView,
     effectiveViewMode,
     effectiveTextDisplayMode,
     textLinkingActive,
@@ -675,12 +675,12 @@ export default function ManuscriptViewer({
   // surfaced the "clicking a region opens the glyph popup" bug.
   const handleSetViewModeAndResetTool = React.useCallback(
     (mode: Parameters<typeof handleSetViewMode>[0]) => {
-      // A deliberate mode choice wins over the search deep-link's transient view.
-      setSearchForcesText(false);
+      // A deliberate mode choice wins over a deep link's transient text view.
+      clearUrlTextView();
       handleSetViewMode(mode);
       handleMoveTool();
     },
-    [handleSetViewMode, handleMoveTool, setSearchForcesText]
+    [handleSetViewMode, handleMoveTool, clearUrlTextView]
   );
 
   const handleModifyTool = React.useCallback(() => {

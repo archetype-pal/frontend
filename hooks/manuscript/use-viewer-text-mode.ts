@@ -4,12 +4,30 @@ import * as React from 'react';
 
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { useResizableTextPanel } from '@/hooks/use-resizable-text-panel';
-import type { AnnotationViewerSettings } from '@/types/annotation-viewer';
+import type { AnnotationViewerSettings, TextDisplayMode } from '@/types/annotation-viewer';
 
 interface UseViewerTextModeArgs {
   imageId: string;
   imageTexts: Array<{ type: string }>;
   viewerSettings: AnnotationViewerSettings;
+}
+
+/**
+ * A text view the URL asks for, for this visit only: a text search hit
+ * (`?q=william`) shows both texts, a backoffice "open in viewer" link
+ * (`#mode=text&panel=translation`) shows the one it names. `display: null`
+ * keeps the saved text display.
+ */
+interface UrlTextView {
+  display: TextDisplayMode | null;
+}
+
+function textViewFromUrl(): UrlTextView | null {
+  if (new URLSearchParams(window.location.search).get('q')) return { display: 'both' };
+  const hash = new URLSearchParams(window.location.hash.slice(1));
+  if (hash.get('mode') !== 'text') return null;
+  const panel = hash.get('panel');
+  return { display: panel === 'transcription' || panel === 'translation' ? panel : null };
 }
 
 /**
@@ -33,39 +51,34 @@ export function useViewerTextMode({ imageId, imageTexts, viewerSettings }: UseVi
   );
   const showTextDisplay = hasTranscription && hasTranslation;
 
-  // Arriving from a text search hit (…/images/{id}?q=william) should reveal the
-  // transcription so the highlighted passage is visible — but transiently, never
-  // persisting a view-mode preference (that lives in localStorage). Re-evaluated
-  // per image; cleared the moment the reader uses the mode toggle themselves.
-  const [searchForcesText, setSearchForcesText] = React.useState(false);
-  // Re-derive from the URL whenever the image (or its has-texts status) changes,
-  // using the React "store info from previous renders" pattern instead of an
-  // effect. The window guard keeps the first (SSR/hydration) render at `false`,
-  // so there is no hydration mismatch; the re-derive fires only on client-side
-  // image transitions, exactly when the old effect did. Handlers may still set
-  // this to `false` directly (a deliberate mode toggle), which sticks until the
-  // next image change re-arms the previous-key tracker below.
-  const prevSearchForcesKeyRef = React.useRef<string | null>(null);
-  const searchForcesKey = `${imageId}|${hasTexts}`;
-  if (prevSearchForcesKeyRef.current !== searchForcesKey) {
-    prevSearchForcesKeyRef.current = searchForcesKey;
-    if (typeof window !== 'undefined') {
-      setSearchForcesText(
-        hasTexts && Boolean(new URLSearchParams(window.location.search).get('q'))
-      );
-    }
+  // A URL's text view (see `UrlTextView`) is transient: it never persists a
+  // view-mode preference (that lives in localStorage). Re-derived per image
+  // with the React "store info from previous renders" pattern instead of an
+  // effect. The window guard keeps the first (SSR/hydration) render at `null`,
+  // so there is no hydration mismatch. A deliberate mode toggle clears it
+  // (`clearUrlTextView`), and picking a text display in Settings drops its
+  // display, both until the next image.
+  const [urlTextView, setUrlTextView] = React.useState<UrlTextView | null>(null);
+  const prevUrlKeyRef = React.useRef<string | null>(null);
+  const urlKey = `${imageId}|${hasTexts}`;
+  if (prevUrlKeyRef.current !== urlKey) {
+    prevUrlKeyRef.current = urlKey;
+    if (typeof window !== 'undefined') setUrlTextView(hasTexts ? textViewFromUrl() : null);
   }
+  const prevTextDisplayRef = React.useRef(viewerSettings.textDisplayMode);
+  if (prevTextDisplayRef.current !== viewerSettings.textDisplayMode) {
+    prevTextDisplayRef.current = viewerSettings.textDisplayMode;
+    if (urlTextView?.display) setUrlTextView({ display: null });
+  }
+  const clearUrlTextView = React.useCallback(() => setUrlTextView(null), []);
 
   const effectiveViewMode = !hasTexts
     ? 'allograph'
-    : searchForcesText && viewerSettings.viewMode === 'allograph'
+    : urlTextView && viewerSettings.viewMode === 'allograph'
       ? 'text'
       : viewerSettings.viewMode;
-  // The search term may live in either the Latin transcription or the English
-  // translation, so a deep-link shows both (when both exist) so the match is
-  // visible to highlight. Transient — does not change the saved preference.
   const effectiveTextDisplayMode =
-    searchForcesText && showTextDisplay ? 'both' : viewerSettings.textDisplayMode;
+    urlTextView?.display && showTextDisplay ? urlTextView.display : viewerSettings.textDisplayMode;
   // Pure text view: drawing a region links it to a phrase (no glyph/allograph).
   const textLinkingActive = effectiveViewMode === 'text';
   const showTextPanel = effectiveViewMode !== 'allograph' && hasTexts;
@@ -89,7 +102,7 @@ export function useViewerTextMode({ imageId, imageTexts, viewerSettings }: UseVi
     hasTranscription,
     hasTranslation,
     showTextDisplay,
-    setSearchForcesText,
+    clearUrlTextView,
     effectiveViewMode,
     effectiveTextDisplayMode,
     textLinkingActive,
