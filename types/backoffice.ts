@@ -196,6 +196,8 @@ export interface CurrentItemOption {
 export interface HistoricalItemListItem {
   id: number;
   type: string;
+  /** The type as shown ("Papal letter"); absent before backend#334. */
+  type_display?: string;
   format: number | null;
   format_display: string | null;
   language: string | null;
