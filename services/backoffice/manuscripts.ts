@@ -1,4 +1,4 @@
-import { backofficeGet } from './api-client';
+import { backofficeGet, backofficeOptions } from './api-client';
 import { createCrudService } from './crud-factory';
 import { walkPaginated } from '@/lib/backoffice/walk-paginated';
 import type {
@@ -33,6 +33,14 @@ export function getHistoricalItems(params?: {
   ordering?: string;
 }) {
   return historicalItemsCrud.list(params);
+}
+
+/** The item types the API accepts, from the endpoint's metadata (they are configured in its settings). */
+export async function getHistoricalItemTypes(): Promise<{ value: string; label: string }[]> {
+  const metadata = await backofficeOptions<{
+    actions: { POST: { type: { choices: { value: string; display_name: string }[] } } };
+  }>('/api/v1/manuscripts/management/historical-items/');
+  return metadata.actions.POST.type.choices.map((c) => ({ value: c.value, label: c.display_name }));
 }
 
 export const getHistoricalItem = historicalItemsCrud.get;

@@ -42,7 +42,7 @@ import { useKeyboardShortcut } from '@/hooks/backoffice/use-keyboard-shortcut';
 import { useRecentEntities } from '@/hooks/backoffice/use-recent-entities';
 import type { HistoricalItemDetail } from '@/types/backoffice';
 import { useModelLabels } from '@/contexts/model-labels-context';
-import { useDates, useFormats } from '@/hooks/backoffice/use-lookups';
+import { useDates, useFormats, useItemTypes } from '@/hooks/backoffice/use-lookups';
 
 interface ManuscriptWorkspaceProps {
   itemId: number;
@@ -65,11 +65,6 @@ export function ManuscriptWorkspace({ itemId }: ManuscriptWorkspaceProps) {
   const queryClient = useQueryClient();
   const { getLabel, getPluralLabel } = useModelLabels();
 
-  const ITEM_TYPES = [
-    { value: 'agreement', label: t('manuscriptWorkspace.typeAgreement') },
-    { value: 'charter', label: t('manuscriptWorkspace.typeCharter') },
-    { value: 'letter', label: t('manuscriptWorkspace.typeLetter') },
-  ];
   const historicalItemLabel = getLabel('historicalItem');
   const catalogueLabelPlural = getPluralLabel('catalogueNumber');
   const dateLabel = getLabel('date');
@@ -87,6 +82,8 @@ export function ManuscriptWorkspace({ itemId }: ManuscriptWorkspaceProps) {
   });
 
   const { data: formats } = useFormats();
+
+  const { data: itemTypes } = useItemTypes();
 
   const { data: dates } = useDates();
 
@@ -356,9 +353,9 @@ export function ManuscriptWorkspace({ itemId }: ManuscriptWorkspaceProps) {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {ITEM_TYPES.map((t) => (
-                    <SelectItem key={t.value} value={t.value}>
-                      {t.label}
+                  {itemTypes?.map((it) => (
+                    <SelectItem key={it.value} value={it.value}>
+                      {it.label}
                     </SelectItem>
                   ))}
                 </SelectContent>

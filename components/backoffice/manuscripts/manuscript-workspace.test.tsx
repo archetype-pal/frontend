@@ -7,16 +7,23 @@ import { renderWithQueryClient } from '@/test/render';
 import type { ItemPartNested } from '@/types/backoffice';
 
 const getHistoricalItem = vi.fn();
+const updateHistoricalItem = vi.fn();
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock('@/contexts/auth-context', () => import('@/test/mocks/auth-context'));
 vi.mock('sonner', () => import('@/test/mocks/sonner'));
 vi.mock('@/hooks/backoffice/use-lookups', () => ({
   useDates: () => ({ data: [] }),
   useFormats: () => ({ data: [] }),
+  useItemTypes: () => ({
+    data: [
+      { value: 'Agreement', label: 'Agreement' },
+      { value: 'Charter', label: 'Charter' },
+    ],
+  }),
 }));
 vi.mock('@/services/backoffice/manuscripts', () => ({
   getHistoricalItem: (...args: unknown[]) => getHistoricalItem(...args),
-  updateHistoricalItem: vi.fn(),
+  updateHistoricalItem: (...args: unknown[]) => updateHistoricalItem(...args),
   deleteHistoricalItem: vi.fn(),
 }));
 vi.mock('./catalogue-numbers-section', () => ({ CatalogueNumbersSection: () => null }));
@@ -61,6 +68,8 @@ function part(id: number, currentItem: number | null): ItemPartNested {
 beforeEach(() => {
   getHistoricalItem.mockReset();
   getHistoricalItem.mockResolvedValue(ITEM);
+  updateHistoricalItem.mockReset();
+  updateHistoricalItem.mockResolvedValue(ITEM);
 });
 
 describe('<ManuscriptWorkspace>', () => {
@@ -77,6 +86,22 @@ describe('<ManuscriptWorkspace>', () => {
     await waitFor(() => expect(getHistoricalItem).toHaveBeenCalledTimes(2));
 
     expect(language.value).toBe('Scots');
+  });
+
+  it('shows the stored type and saves it back unchanged', async () => {
+    renderWithQueryClient(<ManuscriptWorkspace itemId={3} />, { modelLabels: true, tooltip: true });
+    const language = await screen.findByDisplayValue('Latin');
+    expect(screen.getAllByRole('combobox')[0].textContent).toBe('Charter');
+
+    fireEvent.change(language, { target: { value: 'Scots' } });
+    fireEvent.click(screen.getAllByRole('button', { name: /save/i })[0]);
+
+    await waitFor(() =>
+      expect(updateHistoricalItem).toHaveBeenCalledWith(
+        3,
+        expect.objectContaining({ type: 'Charter', language: 'Scots' })
+      )
+    );
   });
 
   it.each([

@@ -52,6 +52,9 @@ export const backofficeKeys = {
   formats: {
     all: () => [...backofficeKeys.all, 'formats'] as const,
   },
+  itemTypes: {
+    all: () => [...backofficeKeys.all, 'item-types'] as const,
+  },
   dates: {
     all: () => [...backofficeKeys.all, 'dates'] as const,
   },

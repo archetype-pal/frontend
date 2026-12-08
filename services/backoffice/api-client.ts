@@ -96,6 +96,11 @@ export function backofficePatch<T>(path: string, data: unknown): Promise<T> {
   });
 }
 
+/** OPTIONS with auth: DRF's metadata for an endpoint, e.g. a field's choices. */
+export function backofficeOptions<T>(path: string): Promise<T> {
+  return apiRequest<T>(path, { method: 'OPTIONS' });
+}
+
 /** DELETE with auth */
 export function backofficeDelete(path: string): Promise<void> {
   return apiRequest<void>(path, { method: 'DELETE' });
