@@ -294,6 +294,7 @@
   },
   "manuscript": {
     "origin": "Herkunft",
+    "probableDates": "Wahrscheinliche Datierungen",
     "tabs": {
       "selectedImage": "Ausgewähltes Bild",
       "annotations": "Annotationen",
@@ -1373,9 +1374,9 @@
       "languagePlaceholder": "z. B. Latein",
       "fieldDate": "(optional)",
       "datePlaceholder": "Datum auswählen...",
-      "fieldProbableDate": "Wahrscheinliches Datum",
-      "probableDateOptional": "(optional)",
-      "probableDatePlaceholder": "z. B. wahrscheinlich frühes 13. Jahrhundert",
+      "fieldAttributedDate": "Zugeschriebene Datierung",
+      "fieldProbableDates": "Wahrscheinliche Datierungen",
+      "probableDatesOptional": "(optional)",
       "fieldDatingNotes": "Datierungshinweise",
       "datingNotesOptional": "(optional)",
       "datingNotesPlaceholder": "Belege und Begründung für die Datierung dieses historischen Objekts",
@@ -2996,8 +2997,9 @@
       "fieldType": "Typ",
       "fieldFormat": "Format",
       "selectNone": "Keine",
-      "fieldProbableDate": "Voraussichtliches Datum",
-      "probableDatePlaceholder": "z. B. Vermutlich frühes 13. Jahrhundert",
+      "fieldAttributedDate": "Zugeschriebene Datierung",
+      "fieldProbableDates": "Wahrscheinliche Datierungen",
+      "fieldOldProbableDate": "Wahrscheinliches Datum (alter Freitext)",
       "fieldLanguage": "Sprache",
       "languagePlaceholder": "z. B. Latein",
       "fieldDatingNotes": "Datierungshinweise",
@@ -3123,6 +3125,10 @@
       "signOutTitle": "{count, plural, =1 {1 Hochladevorgang läuft noch} other {{count} Hochladevorgänge laufen noch}}",
       "signOutDescription": "Durch das Abmelden werden sie gestoppt. Dateien, deren Hochladen abgeschlossen ist, werden vom Server dennoch verarbeitet und erscheinen in Kürze; alles, was noch übertragen wird, wird verworfen und muss erneut hochgeladen werden.",
       "signOutConfirm": "Trotzdem abmelden"
+    },
+    "datingFields": {
+      "add": "Wahrscheinliche Datierung hinzufügen…",
+      "remove": "{date} entfernen"
     }
   },
   "login": {

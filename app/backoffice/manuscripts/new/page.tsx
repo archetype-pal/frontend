@@ -17,6 +17,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { FieldLabel } from '@/components/backoffice/common/help-tooltip';
+import { DateListField } from '@/components/backoffice/common/date-list-field';
 import { BackofficeInlineError } from '@/components/backoffice/common/query-state';
 import {
   createHistoricalItem,
@@ -45,7 +46,6 @@ export default function NewManuscriptPage() {
   ];
   const historicalItemLabel = getLabel('historicalItem');
   const shelfmarkLabel = getLabel('fieldShelfmark');
-  const dateLabel = getLabel('date');
 
   // Location fields
   const [repository, setRepository] = useState('');
@@ -56,7 +56,7 @@ export default function NewManuscriptPage() {
   const [type, setType] = useState('agreement');
   const [language, setLanguage] = useState('');
   const [date, setDate] = useState('');
-  const [probableTextDate, setProbableTextDate] = useState('');
+  const [probableDates, setProbableDates] = useState<number[]>([]);
   const [datingNotes, setDatingNotes] = useState('');
 
   const {
@@ -106,13 +106,12 @@ export default function NewManuscriptPage() {
         }
 
         // Step 2: Create HistoricalItem
-        const normalizedProbableTextDate = probableTextDate.trim();
         const normalizedDatingNotes = datingNotes.trim();
         const historicalItem = await createHistoricalItem({
           type,
           language: language || undefined,
           date: date ? Number(date) : undefined,
-          probable_text_date: normalizedProbableTextDate || undefined,
+          probable_dates: probableDates,
           dating_notes: normalizedDatingNotes || undefined,
         });
         createdHistoricalItemId = historicalItem.id;
@@ -296,7 +295,7 @@ export default function NewManuscriptPage() {
 
           <div className="space-y-1.5">
             <FieldLabel helpField="manuscript.date">
-              {dateLabel}{' '}
+              {t('manuscriptsNew.fieldAttributedDate')}{' '}
               <span className="text-muted-foreground font-normal">
                 {t('manuscriptsNew.fieldDate')}
               </span>
@@ -316,16 +315,18 @@ export default function NewManuscriptPage() {
           </div>
 
           <div className="space-y-1.5">
-            <FieldLabel helpField="manuscript.probableTextDate">
-              {t('manuscriptsNew.fieldProbableDate')}{' '}
+            <FieldLabel helpField="manuscript.probableDates" htmlFor="new-item-probable-dates">
+              {t('manuscriptsNew.fieldProbableDates')}{' '}
               <span className="text-muted-foreground font-normal">
-                {t('manuscriptsNew.probableDateOptional')}
+                {t('manuscriptsNew.probableDatesOptional')}
               </span>
             </FieldLabel>
-            <Input
-              value={probableTextDate}
-              onChange={(e) => setProbableTextDate(e.target.value)}
-              placeholder={t('manuscriptsNew.probableDatePlaceholder')}
+            <DateListField
+              id="new-item-probable-dates"
+              value={probableDates}
+              dates={dates}
+              attributed={date ? Number(date) : null}
+              onChange={setProbableDates}
             />
           </div>
 

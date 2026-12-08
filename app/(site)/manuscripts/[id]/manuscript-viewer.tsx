@@ -27,6 +27,7 @@ import {
   BreadcrumbSeparator,
 } from '@/components/ui/breadcrumb';
 import { cn } from '@/lib/utils';
+import { showsOldProbableDate } from '@/lib/probable-dates';
 import { MsDescSection, MSDESC_SECTION_ID } from './msdesc-section';
 import { SectionHeading } from './section-heading';
 import { useSiteFeatures } from '@/contexts/site-features-context';
@@ -228,6 +229,7 @@ export function ManuscriptViewer({
   );
   const catalogueNumbers = historical.catalogue_numbers ?? [];
   const origins = historical.origins ?? [];
+  const probableDates = historical.probable_dates ?? [];
   const totalAnnotations = orderedImages.reduce((sum, img) => sum + annotationCount(img), 0);
 
   // Structured TEI description (roadmap 5.2). The API only ever serves
@@ -584,7 +586,10 @@ export function ManuscriptViewer({
             {nonEmpty(historical.format) ? (
               <DetailRow term="Format">{historical.format}</DetailRow>
             ) : null}
-            {nonEmpty(historical.probable_text_date) ? (
+            {probableDates.length > 0 ? (
+              <DetailRow term={t('probableDates')}>{probableDates.join('; ')}</DetailRow>
+            ) : null}
+            {showsOldProbableDate(historical.probable_text_date, probableDates) ? (
               <DetailRow term="Probable date">{historical.probable_text_date}</DetailRow>
             ) : null}
             {nonEmpty(historical.dating_notes) ? (
