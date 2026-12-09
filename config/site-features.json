@@ -74,7 +74,7 @@
     "scribes": {
       "enabled": true,
       "visibleColumns": ["Scribe Name", "Date", "Scriptorium"],
-      "visibleFacets": ["text_date", "scriptorium"]
+      "visibleFacets": ["scriptorium"]
     },
     "hands": {
       "enabled": true,
