@@ -170,6 +170,22 @@ describe('parseModelLabels', () => {
     expect(config?.labels.appManuscripts).toEqual(DEFAULT_MODEL_LABELS.appManuscripts);
   });
 
+  it('names the item date Text Date while the site has stored no name for it', () => {
+    const config = parseModelLabels({ labels: { siteTitle: { en: 'MoA', fr: 'MoA', de: 'MoA' } } });
+    expect(config?.labels.fieldItemDate).toEqual({
+      en: 'Text Date',
+      fr: 'Date du texte',
+      de: 'Datum des Textes',
+    });
+  });
+
+  it("reads the site's own name for the item date", () => {
+    const name = { en: 'Manuscript Date', fr: 'Date du manuscrit', de: 'Datum der Handschrift' };
+    expect(parseModelLabels({ labels: { fieldItemDate: name } })?.labels.fieldItemDate).toEqual(
+      name
+    );
+  });
+
   it('is null when nothing is stored, so defaults are never passed off as stored labels', () => {
     for (const body of [{ labels: {} }, { labels: [] }, {}, null]) {
       expect(parseModelLabels(body)).toBeNull();
