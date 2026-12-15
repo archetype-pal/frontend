@@ -2349,7 +2349,7 @@
       "sectionGeneralTitle": "Allgemeine Konfiguration",
       "sectionGeneralDesc": "Website-weites Branding, das in Kopf- und Fußzeile angezeigt wird, z. B. Website-Titel, Slogan und Fußzeilentext.",
       "sectionHomeTitle": "Startseite",
-      "sectionHomeDesc": "Die projektspezifischen Texte und Links der Startseite. Links akzeptieren einen Website-Pfad (z. B. /about/mein-projekt) oder eine http(s)-URL; lassen Sie einen Link leer, um die Schaltfläche, Karte oder den Link, die ihn verwenden, auszublenden.",
+      "sectionHomeDesc": "Die projektspezifischen Texte und Links der Startseite. Lassen Sie einen Text leer, um ihn in dieser Sprache auszublenden. Links akzeptieren einen Website-Pfad (z. B. /about/mein-projekt) oder eine http(s)-URL; lassen Sie einen Link leer, um die Schaltfläche, Karte oder den Link, die ihn verwenden, auszublenden.",
       "sectionLabelsTitle": "App-, Modell- und Feldbezeichnungen",
       "sectionLabelsDesc": "Diese Bezeichnungen befinden sich nun im Frontend und ersetzen die Backend-Anzeigeeinstellungen für App/Modell/Feld.",
       "sectionSearchTitle": "Suchergebniskategorien",

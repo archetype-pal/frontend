@@ -3,8 +3,8 @@
 import { createContext, useCallback, useContext, useMemo, type ReactNode } from 'react';
 import {
   getDefaultModelLabelsConfig,
+  getModelLabel,
   pluralizeLabel,
-  resolveModelLabel,
   type ModelLabelKey,
   type ModelLabelLocale,
   type ModelLabelsConfig,
@@ -33,7 +33,8 @@ export function ModelLabelsProvider({
   const config = initialConfig ?? defaults;
 
   const getLabel = useCallback(
-    (key: ModelLabelKey) => resolveModelLabel(config.labels[key] ?? defaults.labels[key], locale),
+    (key: ModelLabelKey) =>
+      getModelLabel(config.labels[key] ? config.labels : defaults.labels, key, locale),
     [config, defaults, locale]
   );
   const getPluralLabel = useCallback(

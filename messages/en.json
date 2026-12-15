@@ -2349,7 +2349,7 @@
       "sectionGeneralTitle": "General configuration",
       "sectionGeneralDesc": "Site-wide branding shown in the header and footer, such as the site title, tagline, and footer text.",
       "sectionHomeTitle": "Home page",
-      "sectionHomeDesc": "The project-specific copy and links on the home page. Links accept a site path (e.g. /about/my-project) or an http(s) URL; leave a link empty to hide the button, card or link that uses it.",
+      "sectionHomeDesc": "The project-specific copy and links on the home page. Leave a text empty to hide it in that language. Links accept a site path (e.g. /about/my-project) or an http(s) URL; leave a link empty to hide the button, card or link that uses it.",
       "sectionLabelsTitle": "App, model, and field labels",
       "sectionLabelsDesc": "These labels now live in the frontend and replace backend app/model/field display settings.",
       "sectionSearchTitle": "Search result categories",

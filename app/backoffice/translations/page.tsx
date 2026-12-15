@@ -18,6 +18,7 @@ import { useUnsavedGuard } from '@/hooks/backoffice/use-unsaved-guard';
 import { useKeyboardShortcut } from '@/hooks/backoffice/use-keyboard-shortcut';
 import {
   getDefaultModelLabelsConfig,
+  isHideableLabel,
   parseModelLabels,
   SITE_LABELS_PATH,
   type LocalizedLabel,
@@ -279,6 +280,10 @@ function LabelFieldsGrid({
   defaults: ModelLabelsConfig;
   onChange: (key: ModelLabelKey, locale: ModelLabelLocale, value: string) => void;
 }) {
+  // A blank hideable label stays blank, so don't suggest the default will show.
+  const placeholder = (key: ModelLabelKey, locale: ModelLabelLocale) =>
+    isHideableLabel(key) ? undefined : defaults.labels[key][locale];
+
   return (
     <div className="grid gap-4 md:grid-cols-2">
       {fields.map((field) => (
@@ -298,7 +303,7 @@ function LabelFieldsGrid({
                     id={`model-label-${field.key}-${locale}`}
                     value={config.labels[field.key]?.[locale] ?? ''}
                     onChange={(event) => onChange(field.key, locale, event.target.value)}
-                    placeholder={defaults.labels[field.key][locale]}
+                    placeholder={placeholder(field.key, locale)}
                     rows={4}
                     className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm shadow-sm outline-none focus-visible:ring-1 focus-visible:ring-ring"
                   />
@@ -307,7 +312,7 @@ function LabelFieldsGrid({
                     id={`model-label-${field.key}-${locale}`}
                     value={config.labels[field.key]?.[locale] ?? ''}
                     onChange={(event) => onChange(field.key, locale, event.target.value)}
-                    placeholder={defaults.labels[field.key][locale]}
+                    placeholder={placeholder(field.key, locale)}
                   />
                 )}
               </div>
