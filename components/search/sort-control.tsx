@@ -10,6 +10,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { useModelLabels } from '@/contexts/model-labels-context';
 import { cn } from '@/lib/utils';
 import {
   buildSortFields,
@@ -49,16 +50,17 @@ export function SortControl({
   className,
 }: SortControlProps) {
   const t = useTranslations('search');
+  const { getLabel } = useModelLabels();
 
   const labelFor = React.useCallback(
     (attribute: string) => {
       // A site can add a sortable attribute without shipping a translation for
       // it; fall back to a humanized name rather than rendering a raw key.
       const key = `sortFields.${sortLabelKey(attribute, resultType)}`;
-      const translated = t.has(key) ? t(key) : '';
+      const translated = t.has(key) ? t(key, { itemDate: getLabel('fieldItemDate') }) : '';
       return translated || humanizeSortField(attribute);
     },
-    [t, resultType]
+    [t, resultType, getLabel]
   );
 
   const fields = React.useMemo(() => buildSortFields(ordering, labelFor), [ordering, labelFor]);
@@ -93,7 +95,7 @@ export function SortControl({
         }
       >
         <SelectTrigger
-          className="h-8 w-[150px] border-border/80 bg-background text-xs"
+          className="h-8 w-auto max-w-[156px] gap-1.5 border-border/80 bg-background text-xs"
           aria-label={t('sortByLabel')}
           title={t('sortByLabel')}
         >

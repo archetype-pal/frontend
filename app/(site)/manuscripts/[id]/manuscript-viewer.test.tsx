@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { Manuscript, ManuscriptImage } from '@/types/manuscript';
 import type { HandType } from '@/types/hands';
 import { SiteFeaturesProvider } from '@/contexts/site-features-context';
+import { backofficeUrlFor } from '@/lib/backoffice-urls';
 import { getDefaultConfig } from '@/lib/site-features';
 import { renderWithQueryClient } from '@/test/render';
 import { ManuscriptViewer } from './manuscript-viewer';
@@ -12,13 +13,20 @@ import { ManuscriptViewer } from './manuscript-viewer';
 vi.mock('@/contexts/model-labels-context', () => import('@/test/mocks/model-labels-context'));
 
 vi.mock('@/components/common/backoffice-link', () => ({
-  BackofficeLink: () => null,
+  BackofficeLink: ({
+    id,
+    historicalItemId,
+  }: {
+    id: string | number;
+    historicalItemId?: number;
+  }) => <a href={backofficeUrlFor('item-part', id, historicalItemId)}>Backoffice</a>,
 }));
 
 const MANUSCRIPT = {
   id: 7,
   display_label: 'NRS GD 55/1',
   historical_item: {
+    id: 3,
     type: 'Charter',
     format: 'Single sheet',
     date: 1150,
@@ -60,6 +68,15 @@ function renderViewer(
     </SiteFeaturesProvider>
   );
 }
+
+describe('ManuscriptViewer backoffice link', () => {
+  it('opens the historical item on this part', () => {
+    const { getByRole } = renderViewer(false);
+    expect(getByRole('link', { name: 'Backoffice' }).getAttribute('href')).toBe(
+      '/backoffice/manuscripts/3?tab=parts&part=7'
+    );
+  });
+});
 
 describe('ManuscriptViewer — Hands section', () => {
   const HANDS = [

@@ -43,6 +43,13 @@ export function useViewerAnnotationLoader({
   // this: it is `[]` both before the first load and for a genuinely empty image.
   const [annotationsLoadedFor, setAnnotationsLoadedFor] = React.useState<string | null>(null);
 
+  // Read through a ref: refreshed allographs must not re-run the load below,
+  // which would discard unsaved edits.
+  const allographNameByIdRef = React.useRef(allographNameById);
+  React.useEffect(() => {
+    allographNameByIdRef.current = allographNameById;
+  }, [allographNameById]);
+
   const build = React.useCallback(
     (extra: { currentViewerAnnotations: A9sAnnotation[]; currentUrl?: string }) => {
       if (!manuscriptImage || !imageHeight) return null;
@@ -50,7 +57,7 @@ export function useViewerAnnotationLoader({
         itemImageId: String(manuscriptImage.id),
         iiifImage: manuscriptImage.iiif_image,
         imageHeight,
-        allographNameById,
+        allographNameById: allographNameByIdRef.current,
         isPublicDemoMode,
         includeEditorial: canViewEditorialControls,
         includeText: true,
@@ -58,14 +65,7 @@ export function useViewerAnnotationLoader({
         ...extra,
       });
     },
-    [
-      allographNameById,
-      canViewEditorialControls,
-      imageHeight,
-      isPublicDemoMode,
-      manuscriptImage,
-      isAuthenticated,
-    ]
+    [canViewEditorialControls, imageHeight, isPublicDemoMode, manuscriptImage, isAuthenticated]
   );
 
   React.useEffect(() => {

@@ -7,7 +7,9 @@ import { useAuth } from '@/contexts/auth-context';
 import Link from 'next/link';
 import { ArrowLeft, Loader2, Image as ImageIcon, Check, ExternalLink } from 'lucide-react';
 import { IiifThumbnail } from '@/components/backoffice/common/iiif-thumbnail';
+import { DateCombobox } from '@/components/backoffice/common/date-combobox';
 import { PlaceCombobox } from '@/components/backoffice/common/place-combobox';
+import { DateListField } from '@/components/backoffice/common/date-list-field';
 import { HandDescriptionsSection } from '@/components/backoffice/scribes/hand-descriptions-section';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -29,6 +31,7 @@ import {
 } from '@/components/backoffice/common/query-state';
 import { getHand, updateHand, deleteHand } from '@/services/backoffice/scribes';
 import { backofficeKeys } from '@/lib/backoffice/query-keys';
+import { backofficeUrlFor } from '@/lib/backoffice-urls';
 import { useEntityEditor } from '@/hooks/backoffice/use-entity-editor';
 import { walkPaginated } from '@/lib/backoffice/walk-paginated';
 import type { AdminItemImage } from '@/services/backoffice/manuscripts';
@@ -36,6 +39,7 @@ import { useDates, useScripts } from '@/hooks/backoffice/use-lookups';
 
 export default function HandDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const t = useTranslations('backoffice');
+  const { data: dates } = useDates();
   const { id: rawId } = use(params);
   const id = Number(rawId);
   const { isAuthenticated } = useAuth();
@@ -51,6 +55,9 @@ export default function HandDetailPage({ params }: { params: Promise<{ id: strin
       name: h.name,
       place: h.place,
       date: h.date,
+      probable_dates: h.probable_dates ?? [],
+      dating_notes: h.dating_notes ?? '',
+      internal_note: h.internal_note ?? '',
       script: h.script,
       display_order: h.display_order,
       item_part_images: h.item_part_images ?? [],
@@ -83,7 +90,6 @@ export default function HandDetailPage({ params }: { params: Promise<{ id: strin
 
   const availableImages = useMemo(() => imagesData ?? [], [imagesData]);
 
-  const { data: dates } = useDates();
   const {
     data: scripts,
     isError: scriptsFailed,
@@ -150,7 +156,7 @@ export default function HandDetailPage({ params }: { params: Promise<{ id: strin
         <p>
           <span className="text-muted-foreground">{t('handsDetail.labelItemPart')}</span>{' '}
           <Link
-            href={`/backoffice/manuscripts/${hand.item_part}`}
+            href={backofficeUrlFor('item-part', hand.item_part)}
             className="text-primary hover:underline"
           >
             {hand.item_part_display}
@@ -194,22 +200,27 @@ export default function HandDetailPage({ params }: { params: Promise<{ id: strin
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="hand-date">{t('handsDetail.labelDate')}</Label>
-          <Select
-            value={String(form.date ?? '__none')}
-            onValueChange={(val) => setForm({ date: val === '__none' ? null : Number(val) })}
-          >
-            <SelectTrigger id="hand-date">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="__none">{t('handsDetail.selectNoDate')}</SelectItem>
-              {(dates ?? []).map((d) => (
-                <SelectItem key={d.id} value={String(d.id)}>
-                  {d.date}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <DateCombobox
+            id="hand-date"
+            value={form.date}
+            selectedLabel={form.date === hand.date ? hand.date_display : undefined}
+            onChange={(next) =>
+              setForm({
+                date: next,
+                probable_dates: form.probable_dates.filter((dateId) => dateId !== next),
+              })
+            }
+          />
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="hand-probable-dates">{t('handsDetail.labelProbableDates')}</Label>
+          <DateListField
+            id="hand-probable-dates"
+            value={form.probable_dates}
+            dates={dates}
+            attributed={form.date}
+            onChange={(value) => setForm({ probable_dates: value })}
+          />
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="hand-script">{t('handsDetail.labelScript')}</Label>
@@ -257,6 +268,28 @@ export default function HandDetailPage({ params }: { params: Promise<{ id: strin
           />
           <p id="hand-display-order-hint" className="text-xs text-muted-foreground">
             {t('handsDetail.displayOrderHint')}
+          </p>
+        </div>
+        <div className="col-span-2 space-y-1.5">
+          <Label htmlFor="hand-dating-notes">{t('handsDetail.labelDatingNotes')}</Label>
+          <textarea
+            id="hand-dating-notes"
+            value={form.dating_notes}
+            onChange={(e) => setForm({ dating_notes: e.target.value })}
+            className="min-h-24 w-full rounded-md border border-input bg-background px-3 py-2 text-sm shadow-sm outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+          />
+        </div>
+        <div className="col-span-2 space-y-1.5">
+          <Label htmlFor="hand-internal-note">{t('handsDetail.labelInternalNote')}</Label>
+          <textarea
+            id="hand-internal-note"
+            value={form.internal_note}
+            aria-describedby="hand-internal-note-hint"
+            onChange={(e) => setForm({ internal_note: e.target.value })}
+            className="min-h-24 w-full rounded-md border border-input bg-background px-3 py-2 text-sm shadow-sm outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+          />
+          <p id="hand-internal-note-hint" className="text-xs text-muted-foreground">
+            {t('handsDetail.internalNoteHint')}
           </p>
         </div>
       </div>

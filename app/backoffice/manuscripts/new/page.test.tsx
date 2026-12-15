@@ -34,8 +34,8 @@ describe('NewManuscriptPage', () => {
     renderWithQueryClient(<NewManuscriptPage />, { modelLabels: true, tooltip: true });
 
     expect(screen.getByText('Attributed date')).toBeTruthy();
-    fireEvent.keyDown(screen.getByRole('combobox', { name: /Probable dates/ }), { key: 'Enter' });
-    fireEvent.click(await screen.findByRole('option', { name: 's. xii med.' }));
+    fireEvent.click(screen.getByRole('combobox', { name: /Probable dates/ }));
+    fireEvent.click(await screen.findByRole('option', { name: /^s\. xii med\./ }));
     fireEvent.click(screen.getByRole('button', { name: 'Create & Edit' }));
 
     await waitFor(() => expect(createHistoricalItem).toHaveBeenCalledTimes(1));
@@ -49,12 +49,10 @@ describe('NewManuscriptPage', () => {
     createHistoricalItem.mockResolvedValue({ id: 9 });
     renderWithQueryClient(<NewManuscriptPage />, { modelLabels: true, tooltip: true });
 
-    fireEvent.keyDown(screen.getByRole('combobox', { name: /Probable dates/ }), { key: 'Enter' });
-    fireEvent.click(await screen.findByRole('option', { name: 's. xii med.' }));
-    fireEvent.keyDown(screen.getByRole('combobox', { name: /Attributed date/ }), {
-      key: 'Enter',
-    });
-    fireEvent.click(await screen.findByRole('option', { name: 's. xii med.' }));
+    fireEvent.click(screen.getByRole('combobox', { name: /Probable dates/ }));
+    fireEvent.click(await screen.findByRole('option', { name: /^s\. xii med\./ }));
+    fireEvent.click(screen.getByRole('combobox', { name: /Attributed date/ }));
+    fireEvent.click(await screen.findByRole('option', { name: /^s\. xii med\./ }));
 
     expect(screen.queryByRole('button', { name: 'Remove s. xii med.' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Create & Edit' }));

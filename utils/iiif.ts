@@ -2,6 +2,8 @@
  * IIIF Image API 3.0 helpers: resolve info URLs, build image URLs, clamp regions.
  */
 
+import { env } from '@/lib/env';
+
 /** Region coordinates: x,y (top-left), w,h (width, height). */
 export type IIIFCoordinates = { x: number; y: number; w: number; h: number };
 
@@ -61,11 +63,7 @@ function resolveInfoUrl(infoUrl: string): string {
     }
   }
 
-  const apiBase =
-    typeof process !== 'undefined'
-      ? process.env?.NEXT_PUBLIC_API_URL?.trim()?.replace(/\/$/, '')
-      : '';
-  if (!apiBase) throw new Error('Missing required environment variable: NEXT_PUBLIC_API_URL');
+  const apiBase = env.apiUrl.replace(/\/$/, '');
   return `${apiBase}${trimmed.startsWith('/') ? '' : '/'}${trimmed}`;
 }
 

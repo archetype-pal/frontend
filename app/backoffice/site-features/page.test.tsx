@@ -56,6 +56,15 @@ describe('<SiteFeaturesPage>', () => {
     expect(await screen.findByText('Site Sections')).toBeTruthy();
   });
 
+  it('offers the text choice on the clauses category, both by default', async () => {
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: /Clauses/ }));
+
+    expect((await screen.findByRole('combobox', { name: 'Clause text' })).textContent).toBe(
+      'Transcription and translation'
+    );
+  });
+
   it('renders the UI customization section with the default colours', async () => {
     renderPage();
     expect(await screen.findByText('UI Customization')).toBeTruthy();
@@ -160,6 +169,30 @@ describe('<SiteFeaturesPage>', () => {
     await waitFor(() => expect(toast.error).toHaveBeenCalled());
     expect(vi.mocked(toast.error).mock.calls[0][1]).toEqual({
       description: 'searchCategories: At least one search category must stay enabled.',
+    });
+  });
+
+  it('keeps the hand and scribe dating switch off until an admin turns it on', async () => {
+    responseConfig = {
+      ...getDefaultConfig(),
+      features: { manuscriptDescriptions: true },
+    } as SiteFeaturesConfig;
+    renderPage();
+
+    const dating = await screen.findByRole('switch', {
+      name: /Show probable dates and dating notes on public hand and scribe pages/,
+    });
+    expect(dating.getAttribute('aria-checked')).toBe('false');
+    fireEvent.click(dating);
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+
+    await waitFor(() =>
+      expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'PUT')).toBe(true)
+    );
+    const put = fetchMock.mock.calls.find(([, init]) => init?.method === 'PUT');
+    expect(JSON.parse(put?.[1].body).features).toEqual({
+      manuscriptDescriptions: true,
+      handScribeDating: true,
     });
   });
 });

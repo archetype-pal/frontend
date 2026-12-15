@@ -13,7 +13,8 @@ import {
 import Link from 'next/link';
 import { useTabNavigation } from '@/hooks/use-tab-navigation';
 import type { ScribeDetail, ScribeHand } from '@/types/scribe-detail';
-import { Calendar, Building2, User, PenTool, Pen } from 'lucide-react';
+import { Calendar, CalendarClock, Building2, NotebookPen, User, PenTool, Pen } from 'lucide-react';
+import { formatAllographLabel } from '@/lib/allograph-labels';
 import { sanitizeHtml } from '@/lib/sanitize-html';
 import { BackofficeLink } from '@/components/common/backoffice-link';
 import { useSiteFeatures } from '@/contexts/site-features-context';
@@ -30,11 +31,20 @@ interface ScribeViewerProps {
 export function ScribeViewer({ scribe, hands }: ScribeViewerProps) {
   const { activeTab, handleTabChange } = useTabNavigation(TAB_VALUES, DEFAULT_TAB);
   const t = useTranslations('scribe');
-  const { config: siteFeatures, isSectionEnabled } = useSiteFeatures();
+  const { config: siteFeatures, isSectionEnabled, isFeatureEnabled } = useSiteFeatures();
   const scribesSearchEnabled =
     isSectionEnabled('search') && isSearchCategoryEnabled(siteFeatures, 'scribes');
+  const datingShown = isFeatureEnabled('handScribeDating');
+  const probableDates = datingShown ? (scribe.probable_dates ?? []) : [];
+  const datingNotes = datingShown ? (scribe.dating_notes?.trim() ?? '') : '';
 
   const period = scribe.period ?? scribe.date ?? null;
+  const idiographs = (scribe.idiographs ?? [])
+    .map(({ id, name, character }) => ({
+      id,
+      label: formatAllographLabel({ name, character_name: character }),
+    }))
+    .sort((a, b) => a.label.localeCompare(b.label));
 
   return (
     <main className="container mx-auto p-4 max-w-6xl">
@@ -65,7 +75,7 @@ export function ScribeViewer({ scribe, hands }: ScribeViewerProps) {
             {t('tabs.hands')} ({hands.length})
           </TabsTrigger>
           <TabsTrigger value="idiographs">
-            {t('tabs.idiographs')} ({scribe.idiographs?.length ?? 0})
+            {t('tabs.idiographs')} ({idiographs.length})
           </TabsTrigger>
         </TabsList>
 
@@ -88,6 +98,26 @@ export function ScribeViewer({ scribe, hands }: ScribeViewerProps) {
                     {t('fields.date')}
                   </dt>
                   <dd className="text-sm">{period}</dd>
+                </>
+              )}
+
+              {probableDates.length > 0 && (
+                <>
+                  <dt className="text-sm font-medium text-muted-foreground flex items-center gap-2">
+                    <CalendarClock className="h-4 w-4" />
+                    {t('fields.probableDates')}
+                  </dt>
+                  <dd className="text-sm">{probableDates.join('; ')}</dd>
+                </>
+              )}
+
+              {datingNotes && (
+                <>
+                  <dt className="text-sm font-medium text-muted-foreground flex items-center gap-2">
+                    <NotebookPen className="h-4 w-4" />
+                    {t('fields.datingNotes')}
+                  </dt>
+                  <dd className="text-sm whitespace-pre-line">{datingNotes}</dd>
                 </>
               )}
 
@@ -179,15 +209,15 @@ export function ScribeViewer({ scribe, hands }: ScribeViewerProps) {
 
         {/* Idiographs Tab */}
         <TabsContent value="idiographs">
-          {scribe.idiographs && scribe.idiographs.length > 0 ? (
+          {idiographs.length > 0 ? (
             <div className="rounded-lg border bg-card p-6">
               <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
-                {scribe.idiographs.map((idiograph) => (
+                {idiographs.map((idiograph) => (
                   <div
                     key={idiograph.id}
                     className="rounded-md border bg-muted/30 px-3 py-2 text-sm font-medium"
                   >
-                    {idiograph.name}
+                    {idiograph.label}
                   </div>
                 ))}
               </div>

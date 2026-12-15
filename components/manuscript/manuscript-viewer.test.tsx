@@ -96,7 +96,10 @@ vi.mock('@/lib/manuscript-viewer-annotations', () => ({
   buildInitialViewerAnnotations: vi.fn(async () => []),
 }));
 
+const fetchAllographs = vi.fn(async () => [] as Allograph[]);
+
 vi.mock('@/services/manuscripts', () => ({
+  fetchAllographs: () => fetchAllographs(),
   // fetchHands returns a paginated envelope; the viewer reads `.results`.
   fetchHands: vi.fn(async () => ({ results: [] })),
 }));
@@ -282,6 +285,40 @@ describe('ManuscriptViewer smoke test', () => {
 
     const saveAfter = await screen.findByRole('button', { name: 'Save (s)' });
     expect(saveAfter).toHaveProperty('disabled', false);
+  });
+
+  it('picks up backoffice allograph edits on window focus without losing unsaved work', async () => {
+    fetchBaseData.mockResolvedValueOnce({
+      image: fakeImage,
+      manuscript: fakeManuscript,
+      allographs: [allographA],
+      imageHeight: 2000,
+    });
+    fetchAllographs.mockResolvedValueOnce([{ ...allographA, name: 'Renamed' }, allographB]);
+
+    render(<ManuscriptViewer imageId="4432" mode="editor" capabilities={EDITING_CAPS} />);
+    await screen.findByRole('button', { name: 'Image tools' });
+    await act(async () => {
+      annotoriousPropsRef.current!.exposeApi?.(mockViewerApi);
+      annotoriousPropsRef.current!.onCreate?.(draftAnnotation('draft-created-1'));
+    });
+    const loads = vi.mocked(buildInitialViewerAnnotations).mock.calls.length;
+
+    await act(async () => {
+      window.dispatchEvent(new Event('focus'));
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Filter annotations' }));
+    expect(screen.getByRole('checkbox', { name: 'Show a, Renamed' })).toBeTruthy();
+    expect(screen.getByRole('checkbox', { name: 'Show b, Anglicana' })).toBeTruthy();
+    expect(vi.mocked(buildInitialViewerAnnotations).mock.calls.length).toBe(loads);
+    expect(screen.getByRole('button', { name: 'Save (s)' })).toHaveProperty('disabled', false);
+    // An annotation given the new allograph stays on the image.
+    expect(
+      annotoriousPropsRef.current!.annotationFilter?.(
+        savedImageAnnotation('db:7', allographB.id) as unknown as A9sAnnotation
+      )
+    ).toBe(true);
   });
 
   it('saves a reshaped text region once, after the reshape stops', async () => {
@@ -707,6 +744,35 @@ describe('ManuscriptViewer smoke test', () => {
     afterEach(() => {
       localStorage.clear();
       vi.mocked(fetchImageTextsForImage).mockResolvedValue([]);
+    });
+
+    it('opens a clause hit on the text, with its region and phrase selected', async () => {
+      window.history.replaceState(null, '', '/m/1/images/4432?graph=9#mode=text&panel=both');
+      vi.mocked(fetchImageTextsForImage).mockResolvedValue([
+        {
+          ...transcription,
+          content: '<p><seg type="address" corresp="#gid-9">Omnibus hominibus</seg> rex</p>',
+        },
+      ]);
+      vi.mocked(buildInitialViewerAnnotations).mockResolvedValueOnce([
+        { id: 'db:9', target: {}, _meta: { annotationType: 'text' } },
+      ] as never);
+      render(<ManuscriptViewer imageId="4432" mode="public" />);
+      const phrase = await screen.findByText('Omnibus hominibus');
+
+      const spies = { selectAnnotationById: vi.fn(), centerOnAnnotation: vi.fn() };
+      act(() => {
+        annotoriousPropsRef.current!.exposeApi!(
+          new Proxy<Record<string, () => void>>(spies, {
+            get: (target, prop) => target[prop as string] ?? (() => undefined),
+          })
+        );
+      });
+
+      await waitFor(() => expect(spies.selectAnnotationById).toHaveBeenCalledWith('db:9'));
+      expect(spies.centerOnAnnotation).toHaveBeenCalledWith('db:9');
+      await waitFor(() => expect(phrase.getAttribute('data-graph-linked')).toBe('true'));
+      window.history.replaceState(null, '', '/');
     });
 
     it('shows the text read only to a user who may annotate but not manage', async () => {

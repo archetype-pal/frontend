@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
@@ -28,15 +28,19 @@ import { ItemPartHandsSection } from './item-part-hands-section';
 import { ItemPartContentsSection } from './item-part-contents-section';
 import { createItemPart, deleteItemPart } from '@/services/backoffice/manuscripts';
 import { backofficeKeys } from '@/lib/backoffice/query-keys';
+import { hasPublicPage } from '@/lib/backoffice-urls';
 import { toastApiError } from '@/lib/backoffice/format-api-error';
+import { scrollBehavior } from '@/lib/scroll-utils';
 import type { ItemPartImage, ItemPartNested } from '@/types/backoffice';
 
 interface ItemPartsTabProps {
   historicalItemId: number;
   itemParts: ItemPartNested[];
+  /** The part to expand and scroll to when the tab opens. */
+  openPartId?: number;
 }
 
-export function ItemPartsTab({ historicalItemId, itemParts }: ItemPartsTabProps) {
+export function ItemPartsTab({ historicalItemId, itemParts, openPartId }: ItemPartsTabProps) {
   const t = useTranslations('backoffice');
   const queryClient = useQueryClient();
 
@@ -82,7 +86,12 @@ export function ItemPartsTab({ historicalItemId, itemParts }: ItemPartsTabProps)
       ) : (
         <div className="space-y-2">
           {itemParts.map((part) => (
-            <ItemPartCard key={part.id} part={part} historicalItemId={historicalItemId} />
+            <ItemPartCard
+              key={part.id}
+              part={part}
+              historicalItemId={historicalItemId}
+              initiallyOpen={part.id === openPartId}
+            />
           ))}
         </div>
       )}
@@ -93,9 +102,11 @@ export function ItemPartsTab({ historicalItemId, itemParts }: ItemPartsTabProps)
 function ItemPartCard({
   part,
   historicalItemId,
+  initiallyOpen,
 }: {
   part: ItemPartNested;
   historicalItemId: number;
+  initiallyOpen: boolean;
 }) {
   const t = useTranslations('backoffice');
   const tCommon = useTranslations('common');
@@ -107,6 +118,13 @@ function ItemPartCard({
   });
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [uploadOpen, setUploadOpen] = useState(false);
+
+  const cardRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (initiallyOpen) {
+      cardRef.current?.scrollIntoView({ block: 'start', behavior: scrollBehavior() });
+    }
+  }, [initiallyOpen]);
 
   const invalidate = () =>
     queryClient.invalidateQueries({
@@ -125,7 +143,7 @@ function ItemPartCard({
   });
 
   return (
-    <Collapsible className="rounded-md border">
+    <Collapsible ref={cardRef} defaultOpen={initiallyOpen} className="rounded-md border">
       <div className="flex items-center hover:bg-accent/30 transition-colors">
         <CollapsibleTrigger className="flex flex-1 items-center gap-3 px-4 py-3">
           <ChevronDown className="h-4 w-4 shrink-0 transition-transform [[data-state=closed]>&]:rotate-[-90deg]" />
@@ -150,7 +168,7 @@ function ItemPartCard({
             </Badge>
           </div>
         </CollapsibleTrigger>
-        {part.current_item !== null ? (
+        {hasPublicPage(part) ? (
           <Link
             href={`/manuscripts/${part.id}`}
             target="_blank"

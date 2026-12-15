@@ -80,7 +80,8 @@
       "logIn": "Anmelden",
       "partners": "Partner",
       "githubLabel": "GitHub",
-      "projectWebsiteLabel": "Projektwebsite"
+      "projectWebsiteLabel": "Projektwebsite",
+      "poweredBy": "Betrieben mit Archetype 3"
     }
   },
   "search": {
@@ -95,6 +96,7 @@
     "noFilters": "Keine Filter für diesen Typ",
     "activeFiltersCount": "Aktive Filter ({count})",
     "loadingTimeline": "Zeitleiste wird geladen…",
+    "timelineNoYear": "Nicht angezeigt (kein Jahr erfasst): {count}",
     "loadingCharts": "Diagramme werden geladen…",
     "distributionError": "Verteilungsstatistiken konnten nicht geladen werden. Bitte versuchen Sie es erneut, indem Sie die Diagrammansicht umschalten.",
     "noResults": "Nichts im Archiv entspricht der Suche",
@@ -109,7 +111,6 @@
       "atCapTitle": "Vergleich ist voll",
       "atCapDescription": "Sie können bis zu {max} Handschriften gleichzeitig vergleichen. Entfernen Sie zuerst eine auf der Vergleichsseite."
     },
-    "actions": "Aktionen",
     "actionsTitle": "Suchaktionen — gespeicherte Suchen, Ansicht und Export",
     "actionsLabel": "Suchaktionen",
     "savedSearches": "Gespeicherte Suchen",
@@ -138,6 +139,8 @@
       "date_max": "Datum (späteste)",
       "hand_date_min": "Datum der Hand (früheste)",
       "hand_date_max": "Datum der Hand (späteste)",
+      "manuscript_date_min": "{itemDate} (früheste)",
+      "manuscript_date_max": "{itemDate} (späteste)",
       "type": "Dokumenttyp",
       "catalogue_numbers": "Katalognummern",
       "name": "Name",
@@ -301,9 +304,13 @@
     "tabs": {
       "selectedImage": "Ausgewähltes Bild",
       "annotations": "Annotationen",
-      "otherImages": "Weitere Bilder",
       "imageCopyright": "Bildrechte",
       "ariaLabel": "Bild-Tabs"
+    },
+    "copyright": {
+      "notice": "Urheberrechtshinweis",
+      "rightsStatement": "Rechteangabe",
+      "none": "Für dieses Bild sind keine Urheberrechtsangaben erfasst."
     },
     "shortcuts": {
       "title": "Tastenkombinationen",
@@ -507,6 +514,15 @@
       "person": "Person",
       "loading": "Wird geladen…",
       "idiographs": "{count} erfasste Buchstabenformen"
+    },
+    "pager": {
+      "previous": "Vorheriges Bild",
+      "next": "Nächstes Bild",
+      "position": "{current} / {total}",
+      "showAll": "{current} / {total}: alle Bilder anzeigen",
+      "dialogTitle": "Alle Bilder",
+      "dialogDescription": "{total, plural, one {# Bild} other {# Bilder}} dieser Handschrift. Wählen Sie eines zum Öffnen.",
+      "untitled": "Bild {id}"
     }
   },
   "annotation": {
@@ -667,7 +683,8 @@
     },
     "publicationsList": {
       "noPostsFound": "Keine Beiträge gefunden.",
-      "recentPosts": "Neueste Beiträge"
+      "recentPosts": "Neueste Beiträge",
+      "taggedTitle": "Beiträge mit dem Schlagwort „{tag}“"
     }
   },
   "collection": {
@@ -1291,7 +1308,8 @@
       "deleteDescription": "Dies kann fehlschlagen, wenn dem Schreiber Hände zugeordnet sind.",
       "deleteConfirm": "Löschen",
       "labelPeriod": "Zeitraum",
-      "selectNoPeriod": "Keine"
+      "labelProbableDates": "Wahrscheinliche Datierungen",
+      "labelDatingNotes": "Datierungshinweise"
     },
     "hands": {
       "title": "Hände",
@@ -1308,11 +1326,14 @@
       "labelScribe": "Schreiber:",
       "labelItemPart": "Objektteil:",
       "labelDate": "Datum",
+      "labelProbableDates": "Wahrscheinliche Datierungen",
+      "labelDatingNotes": "Datierungshinweise",
+      "labelInternalNote": "Interne Notiz (nur für Mitarbeitende)",
+      "internalNoteHint": "Wird nie auf der öffentlichen Website oder in Suchergebnissen angezeigt.",
       "viewPublicPage": "Öffentliche Seite anzeigen",
       "goToScribe": "Zum Schreiber",
       "labelName": "Name",
       "labelPlace": "Ort",
-      "selectNoDate": "Keines",
       "labelScript": "Schrift",
       "selectNoScript": "Keine",
       "scriptsLoadFailed": "Die Schriften konnten nicht geladen werden.",
@@ -1376,7 +1397,6 @@
       "languageOptional": "(optional)",
       "languagePlaceholder": "z. B. Latein",
       "fieldDate": "(optional)",
-      "datePlaceholder": "Datum auswählen...",
       "fieldAttributedDate": "Zugeschriebene Datierung",
       "fieldProbableDates": "Wahrscheinliche Datierungen",
       "probableDatesOptional": "(optional)",
@@ -2176,10 +2196,12 @@
       "featuresTitle": "Funktionen",
       "featuresDescription": "Optionale Funktionen der Website ein- oder ausschalten. Das Deaktivieren einer Funktion blendet sie nur aus — es werden keine Daten gelöscht, und beim erneuten Aktivieren wird alles wiederhergestellt.",
       "features": {
-        "manuscriptDescriptions": "Handschriftenbeschreibungen (TEI msDesc)"
+        "manuscriptDescriptions": "Handschriftenbeschreibungen (TEI msDesc)",
+        "handScribeDating": "Wahrscheinliche Datierungen und Datierungshinweise auf den öffentlichen Seiten der Hände und Schreiber anzeigen"
       },
       "featureDescriptions": {
-        "manuscriptDescriptions": "Strukturierte TEI-Beschreibungen: der Beschreibungsabschnitt auf öffentlichen Handschriftenseiten sowie der msDesc-Editor im Handschriften-Arbeitsbereich. Es wird nichts gelöscht — das erneute Aktivieren stellt alles wieder her. Suchfacetten werden separat unter „Suchkategorien“ konfiguriert."
+        "manuscriptDescriptions": "Strukturierte TEI-Beschreibungen: der Beschreibungsabschnitt auf öffentlichen Handschriftenseiten sowie der msDesc-Editor im Handschriften-Arbeitsbereich. Es wird nichts gelöscht — das erneute Aktivieren stellt alles wieder her. Suchfacetten werden separat unter „Suchkategorien“ konfiguriert.",
+        "handScribeDating": "Standardmäßig aus. Redakteure sehen diese Felder im Backoffice immer, Besucher nur, solange diese Option aktiv ist. Importierte Datierungshinweise können Arbeitsnotizen enthalten, daher vor dem Einschalten prüfen."
       },
       "theme": {
         "title": "Oberflächenanpassung",
@@ -2219,6 +2241,12 @@
       "categorySummary": "{columns} Sp. · {facets} Facetten",
       "columnsHeading": "Spalten",
       "facetsHeading": "Facetten",
+      "textDisplay": {
+        "heading": "Klauseltext",
+        "both": "Transkription und Übersetzung",
+        "transcription": "Nur Transkription",
+        "translation": "Nur Übersetzung"
+      },
       "headingHint": "Eigener Menüpunkt — sichtbar, sobald er eine veröffentlichte Seite enthält. Menüpunkte werden unter „Seiten“ verwaltet."
     },
     "users": {
@@ -2273,6 +2301,10 @@
       "permStaffDesc": "Kann auf das Backoffice zugreifen",
       "permSuperuserLabel": "Superuser",
       "permSuperuserDesc": "Vollzugriff auf alles, einschließlich des Django-Admin",
+      "permCommentEmailsLabel": "E-Mail zu Kommentaren, die auf Freigabe warten",
+      "permCommentEmailsTo": "Gesendet an {email}",
+      "permCommentEmailsNoAddress": "Fügen Sie eine E-Mail-Adresse hinzu, um diese E-Mails zu erhalten.",
+      "permCommentEmailsUnavailable": "Diese Einstellung konnte nicht geladen werden: {reason}",
       "permActiveLabel": "Aktiv",
       "permActiveDesc": "Kann sich auf der Website anmelden",
       "changePasswordSection": "Passwort ändern",
@@ -2294,6 +2326,7 @@
       "toastFailedCreate": "Benutzer konnte nicht erstellt werden",
       "toastUserUpdated": "Benutzer aktualisiert",
       "toastFailedUpdate": "Benutzer konnte nicht aktualisiert werden",
+      "toastFailedCommentEmails": "Benutzer gespeichert, aber die Einstellung für Kommentar-E-Mails konnte nicht gespeichert werden",
       "toastUserDeleted": "Benutzer gelöscht",
       "toastFailedDelete": "Benutzer konnte nicht gelöscht werden",
       "failedLoad": "Benutzer konnten nicht geladen werden",
@@ -2355,7 +2388,7 @@
       "sectionGeneralTitle": "Allgemeine Konfiguration",
       "sectionGeneralDesc": "Website-weites Branding, das in Kopf- und Fußzeile angezeigt wird, z. B. Website-Titel, Slogan und Fußzeilentext.",
       "sectionHomeTitle": "Startseite",
-      "sectionHomeDesc": "Die projektspezifischen Texte und Links der Startseite. Links akzeptieren einen Website-Pfad (z. B. /about/mein-projekt) oder eine http(s)-URL; lassen Sie einen Link leer, um die Schaltfläche, Karte oder den Link, die ihn verwenden, auszublenden.",
+      "sectionHomeDesc": "Die projektspezifischen Texte und Links der Startseite. Lassen Sie einen Text leer, um ihn in dieser Sprache auszublenden. Links akzeptieren einen Website-Pfad (z. B. /about/mein-projekt) oder eine http(s)-URL; lassen Sie einen Link leer, um die Schaltfläche, Karte oder den Link, die ihn verwenden, auszublenden.",
       "sectionLabelsTitle": "App-, Modell- und Feldbezeichnungen",
       "sectionLabelsDesc": "Diese Bezeichnungen befinden sich nun im Frontend und ersetzen die Backend-Anzeigeeinstellungen für App/Modell/Feld.",
       "sectionSearchTitle": "Suchergebniskategorien",
@@ -2500,6 +2533,12 @@
       "fieldLabelPlaceholder": "BL",
       "fieldPlace": "Ort",
       "placeOf": "Ort von {name}",
+      "fieldAttribution": "Urheberrechtshinweis",
+      "fieldAttributionPlaceholder": "© British Library Board",
+      "fieldRightsStatement": "URL der Rechteangabe",
+      "fieldRightsStatementPlaceholder": "https://creativecommons.org/…",
+      "fieldRightsNotes": "Notizen zu Rechten (nur intern)",
+      "fieldRightsNotesPlaceholder": "Wer angefragt wurde und was die Antwort war",
       "deleteDescription": "Dieser Verwahrort enthält keine Elemente.",
       "deleteBlocked": "Löschen nicht möglich: Dieser Verwahrort hat {count, plural, one {# verknüpftes Element} other {# verknüpfte Elemente}}. Verschieben oder löschen Sie diese zuerst."
     },
@@ -2784,10 +2823,13 @@
       "imageRemoved": "Bild entfernt",
       "imageRemoveFailed": "Bild konnte nicht entfernt werden",
       "editImage": "Bild bearbeiten",
-      "editImageDescription": "Aktualisieren Sie den Locus oder die Tags für dieses Bild.",
+      "editImageDescription": "Aktualisieren Sie den Locus, die Tags oder den Urheberrechtshinweis für dieses Bild.",
       "iiifImagePath": "IIIF-Bildpfad",
       "tags": "Tags",
       "tagsPlaceholder": "z. B. beschädigt, illuminiert",
+      "attribution": "Urheberrechtshinweis",
+      "rightsStatement": "URL der Rechteangabe",
+      "rightsInherited": "Leer lassen, um die Angabe des Verwahrorts zu übernehmen.",
       "deleteImageConfirmTitle": "Dieses Bild löschen?",
       "deleteImageConfirmDescription": "Dadurch werden das Bild sowie alle zugehörigen Texte oder Annotationen entfernt.",
       "partAdded": "Teil hinzugefügt",
@@ -2877,6 +2919,26 @@
       "fieldDateString": "{dateLabel}-Zeichenfolge",
       "fieldDatePlaceholder": "z. B. s.xii",
       "deleteDescription": "Dies kann sich auf {historicalItemPlural} auswirken, die auf {dateLabel} verweisen."
+    },
+    "dateCombobox": {
+      "selectPlaceholder": "Datum auswählen...",
+      "searchPlaceholder": "Nach Bezeichnung oder Jahr suchen...",
+      "none": "Keines",
+      "noResults": "Keine Daten gefunden.",
+      "loadFailed": "Die Daten konnten nicht geladen werden.",
+      "overlapping": "Daten der gemeinsamen Liste, die sich mit {years} überschneiden",
+      "sameYears": "gleiche Jahre",
+      "createNew": "Neues Datum anlegen",
+      "createNamed": "Datum „{label}“ anlegen",
+      "fieldLabel": "Datum",
+      "fieldMinYear": "Min. Jahr",
+      "fieldMaxYear": "Max. Jahr",
+      "createHint": "Die Jahre werden aus der Bezeichnung gelesen; bitte vor dem Speichern prüfen. Das Datum wird der gemeinsamen Liste hinzugefügt und hier ausgewählt.",
+      "alreadyListed": "Dieses Datum steht bereits in der Liste. Wählen Sie es oben aus.",
+      "yearsReversed": "Das Min. Jahr darf nicht nach dem Max. Jahr liegen.",
+      "createAndSelect": "Anlegen und auswählen",
+      "created": "Datum angelegt.",
+      "createFailed": "Datum konnte nicht angelegt werden."
     },
     "places": {
       "title": "Orte",
@@ -3186,6 +3248,8 @@
       "script": "Schrift",
       "scribe": "Schreiber",
       "date": "Datum",
+      "probableDates": "Wahrscheinliche Datierungen",
+      "datingNotes": "Datierungshinweise",
       "place": "Ort"
     },
     "emptyStates": {
@@ -3222,6 +3286,8 @@
     "fields": {
       "name": "Name",
       "date": "Datum",
+      "probableDates": "Wahrscheinliche Datierungen",
+      "datingNotes": "Datierungshinweise",
       "scriptorium": "Scriptorium",
       "description": "Beschreibung",
       "itemPart": "Objektteil",
