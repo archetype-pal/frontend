@@ -25,6 +25,26 @@ function GithubIcon({ className }: { className?: string }) {
   );
 }
 
+/** Footer copy with `[text](url)` links. A link whose URL isn't safe keeps only its text. */
+function LinkedText({ text }: { text: string }) {
+  // The capture groups make `split` yield: plain, text, url, plain, text, url, ..., plain.
+  const parts = text.split(/\[([^[\]]+)\]\(([^\s()]+)\)/);
+  return parts.map((part, index) => {
+    if (index % 3 === 2) return null;
+    const href = index % 3 === 1 ? safeLinkHref(parts[index + 1]) : null;
+    if (!href) return part;
+    return (
+      <Link
+        key={index}
+        href={href}
+        className="underline underline-offset-2 hover:text-white transition-colors"
+      >
+        {part}
+      </Link>
+    );
+  });
+}
+
 export default async function Footer() {
   const [t, rawLocale, modelLabels, pages, menuHeadings, siteFeatures, partners] =
     await Promise.all([
@@ -62,8 +82,12 @@ export default async function Footer() {
             <h2 className="font-serif text-lg font-semibold tracking-tight">
               {getLabel('siteTitle')}
             </h2>
-            <p className="text-sm text-primary-foreground/85">{getLabel('footerLine1')}</p>
-            <p className="text-sm text-primary-foreground/85">{getLabel('footerLine2')}</p>
+            <p className="text-sm text-primary-foreground/85">
+              <LinkedText text={getLabel('footerLine1')} />
+            </p>
+            <p className="text-sm text-primary-foreground/85">
+              <LinkedText text={getLabel('footerLine2')} />
+            </p>
           </div>
 
           {/* Links column */}
@@ -134,9 +158,15 @@ export default async function Footer() {
         {/* Bottom bar */}
         <div className="border-t border-primary-foreground/20 pt-6 flex flex-col md:flex-row items-center justify-between gap-4">
           <p className="text-xs text-primary-foreground/85 text-center md:text-left max-w-2xl">
-            {getLabel('footerBottomLine')}
+            <LinkedText text={getLabel('footerBottomLine')} />
           </p>
           <div className="flex items-center gap-3">
+            <Link
+              href="https://archetype-pal.ink"
+              className="text-xs whitespace-nowrap text-primary-foreground/85 hover:text-white transition-colors"
+            >
+              {t('poweredBy')}
+            </Link>
             <Link
               href="https://github.com/archetype-pal"
               className="text-primary-foreground/85 hover:text-white transition-colors"

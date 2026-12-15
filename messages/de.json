@@ -80,7 +80,8 @@
       "logIn": "Anmelden",
       "partners": "Partner",
       "githubLabel": "GitHub",
-      "projectWebsiteLabel": "Projektwebsite"
+      "projectWebsiteLabel": "Projektwebsite",
+      "poweredBy": "Betrieben mit Archetype 3"
     }
   },
   "search": {
