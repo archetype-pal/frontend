@@ -74,6 +74,13 @@ describe('<HandDetailPage>', () => {
     expect(screen.getByText('Could not load the scripts.')).toBeDefined();
   });
 
+  it('links the item part through its resolver, not as a manuscript id', async () => {
+    renderPage();
+
+    const link = await screen.findByRole('link', { name: 'Part' });
+    expect(link.getAttribute('href')).toBe('/backoffice/item-parts/7');
+  });
+
   it("shows the hand's display order and saves a new one", async () => {
     renderPage();
 
