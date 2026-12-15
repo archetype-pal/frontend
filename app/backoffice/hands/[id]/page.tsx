@@ -7,6 +7,7 @@ import { useAuth } from '@/contexts/auth-context';
 import Link from 'next/link';
 import { ArrowLeft, Loader2, Image as ImageIcon, Check, ExternalLink } from 'lucide-react';
 import { IiifThumbnail } from '@/components/backoffice/common/iiif-thumbnail';
+import { DateCombobox } from '@/components/backoffice/common/date-combobox';
 import { PlaceCombobox } from '@/components/backoffice/common/place-combobox';
 import { HandDescriptionsSection } from '@/components/backoffice/scribes/hand-descriptions-section';
 import { Button } from '@/components/ui/button';
@@ -29,10 +30,11 @@ import {
 } from '@/components/backoffice/common/query-state';
 import { getHand, updateHand, deleteHand } from '@/services/backoffice/scribes';
 import { backofficeKeys } from '@/lib/backoffice/query-keys';
+import { backofficeUrlFor } from '@/lib/backoffice-urls';
 import { useEntityEditor } from '@/hooks/backoffice/use-entity-editor';
 import { walkPaginated } from '@/lib/backoffice/walk-paginated';
 import type { AdminItemImage } from '@/services/backoffice/manuscripts';
-import { useDates, useScripts } from '@/hooks/backoffice/use-lookups';
+import { useScripts } from '@/hooks/backoffice/use-lookups';
 
 export default function HandDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const t = useTranslations('backoffice');
@@ -83,7 +85,6 @@ export default function HandDetailPage({ params }: { params: Promise<{ id: strin
 
   const availableImages = useMemo(() => imagesData ?? [], [imagesData]);
 
-  const { data: dates } = useDates();
   const {
     data: scripts,
     isError: scriptsFailed,
@@ -150,7 +151,7 @@ export default function HandDetailPage({ params }: { params: Promise<{ id: strin
         <p>
           <span className="text-muted-foreground">{t('handsDetail.labelItemPart')}</span>{' '}
           <Link
-            href={`/backoffice/manuscripts/${hand.item_part}`}
+            href={backofficeUrlFor('item-part', hand.item_part)}
             className="text-primary hover:underline"
           >
             {hand.item_part_display}
@@ -194,22 +195,12 @@ export default function HandDetailPage({ params }: { params: Promise<{ id: strin
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="hand-date">{t('handsDetail.labelDate')}</Label>
-          <Select
-            value={String(form.date ?? '__none')}
-            onValueChange={(val) => setForm({ date: val === '__none' ? null : Number(val) })}
-          >
-            <SelectTrigger id="hand-date">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="__none">{t('handsDetail.selectNoDate')}</SelectItem>
-              {(dates ?? []).map((d) => (
-                <SelectItem key={d.id} value={String(d.id)}>
-                  {d.date}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <DateCombobox
+            id="hand-date"
+            value={form.date}
+            selectedLabel={form.date === hand.date ? hand.date_display : undefined}
+            onChange={(dateId) => setForm({ date: dateId })}
+          />
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="hand-script">{t('handsDetail.labelScript')}</Label>

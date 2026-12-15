@@ -183,3 +183,20 @@ describe('ViewerTextPanel — text status', () => {
     expect(queryByText(status)).toBeNull();
   });
 });
+
+describe('ViewerTextPanel — TEI download', () => {
+  // A link straight to Django carries no token, so a draft would 404 for staff.
+  it('goes through the same-origin proxy', () => {
+    const { getByRole } = render(
+      <ViewerTextPanel
+        texts={[makeText({ id: 7, status: 'Draft' })]}
+        hoveredGraphId={null}
+        {...baseProps}
+      />
+    );
+
+    expect(getByRole('link', { name: /TEI/ }).getAttribute('href')).toBe(
+      '/api/proxy/api/v1/manuscripts/image-texts/7/tei'
+    );
+  });
+});

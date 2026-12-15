@@ -31,6 +31,10 @@ export default function IntroSection() {
   const { getLabel } = useModelLabels();
   const aboutHref = safeLinkHref(getLabel('homeAboutUrl'));
   const contextHref = safeLinkHref(getLabel('homeContextUrl'));
+  const heroEyebrow = getLabel('homeHeroEyebrow');
+  const heroTitle = getLabel('homeHeroTitle');
+  const heroTitleEmphasis = getLabel('homeHeroTitleEmphasis');
+  const heroSubtitle = getLabel('homeHeroSubtitle');
   const { enabledCategories, isSectionEnabled } = useSiteFeatures();
   const defaultSearchType = enabledCategories[0] ?? null;
   const defaultSearchHref = defaultSearchType ? searchHref(defaultSearchType) : '/not-found';
@@ -112,6 +116,7 @@ export default function IntroSection() {
     delay: string;
     accent: string;
   }>;
+  const visibleCards = exploreCards.filter((card) => card.title || card.desc);
 
   return (
     <div>
@@ -123,27 +128,37 @@ export default function IntroSection() {
             <div className="container mx-auto px-6 md:px-8 lg:pr-0">
               <div className="max-w-xl lg:max-w-lg">
                 {/* Eyebrow */}
-                <p className="animate-fade-up text-xs uppercase tracking-[0.3em] text-primary-foreground/45 mb-5 font-medium">
-                  {getLabel('homeHeroEyebrow')}
-                </p>
+                {heroEyebrow && (
+                  <p className="animate-fade-up text-xs uppercase tracking-[0.3em] text-primary-foreground/45 mb-5 font-medium">
+                    {heroEyebrow}
+                  </p>
+                )}
 
                 {/* Headline */}
-                <h1
-                  className="animate-fade-up delay-100 text-4xl sm:text-5xl lg:text-6xl leading-[0.9] tracking-tight text-white mb-6"
-                  style={{ fontFamily: 'var(--font-display)' }}
-                >
-                  <span className="font-light">{getLabel('homeHeroTitle')}</span>
-                  <br />
-                  <span className="font-semibold italic">{getLabel('homeHeroTitleEmphasis')}</span>
-                </h1>
+                {(heroTitle || heroTitleEmphasis) && (
+                  <>
+                    <h1
+                      className="animate-fade-up delay-100 text-4xl sm:text-5xl lg:text-6xl leading-[0.9] tracking-tight text-white mb-6"
+                      style={{ fontFamily: 'var(--font-display)' }}
+                    >
+                      {heroTitle && <span className="font-light">{heroTitle}</span>}
+                      {heroTitle && heroTitleEmphasis && <br />}
+                      {heroTitleEmphasis && (
+                        <span className="font-semibold italic">{heroTitleEmphasis}</span>
+                      )}
+                    </h1>
 
-                {/* Ornamental line */}
-                <div className="animate-draw-line delay-200 w-16 h-px bg-gradient-to-r from-accent to-transparent mb-6" />
+                    {/* Ornamental line */}
+                    <div className="animate-draw-line delay-200 w-16 h-px bg-gradient-to-r from-accent to-transparent mb-6" />
+                  </>
+                )}
 
                 {/* Subtitle */}
-                <p className="animate-fade-up delay-200 text-base text-white/70 leading-relaxed max-w-md font-serif">
-                  {getLabel('homeHeroSubtitle')}
-                </p>
+                {heroSubtitle && (
+                  <p className="animate-fade-up delay-200 text-base text-white/70 leading-relaxed max-w-md font-serif">
+                    {heroSubtitle}
+                  </p>
+                )}
 
                 {/* CTAs */}
                 <div className="animate-fade-up delay-400 flex flex-col sm:flex-row gap-3 mt-8">
@@ -337,36 +352,44 @@ export default function IntroSection() {
       </section>
 
       {/* ── Explore strip ─────────────────────────────────────────────── */}
-      <section id="explore" className="py-14 md:py-16">
-        <div className="container mx-auto px-6 md:px-8">
-          <p className="text-xs uppercase tracking-[0.3em] text-muted-foreground mb-8 text-center">
-            {t('intro.discoverCollection')}
-          </p>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {exploreCards.map((card) => (
-              <Link
-                key={card.href}
-                href={card.href}
-                className={`animate-fade-up ${card.delay} group relative bg-card rounded-xl border border-border overflow-hidden shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-300`}
-              >
-                <span className="block h-1" style={{ background: card.accent }} />
-                <div className="p-6">
-                  <h3
-                    className="text-lg font-semibold text-foreground mb-2 group-hover:text-primary transition-colors"
-                    style={{ fontFamily: 'var(--font-display)' }}
-                  >
-                    {card.title}
-                  </h3>
-                  <p className="text-sm text-muted-foreground leading-relaxed mb-4">{card.desc}</p>
-                  <span className="inline-flex items-center text-sm font-medium text-primary group-hover:gap-2 gap-1 transition-all">
-                    {t('intro.explore')} <ChevronRight className="h-3.5 w-3.5" />
-                  </span>
-                </div>
-              </Link>
-            ))}
+      {visibleCards.length > 0 && (
+        <section id="explore" className="py-14 md:py-16">
+          <div className="container mx-auto px-6 md:px-8">
+            <p className="text-xs uppercase tracking-[0.3em] text-muted-foreground mb-8 text-center">
+              {t('intro.discoverCollection')}
+            </p>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              {visibleCards.map((card) => (
+                <Link
+                  key={card.href}
+                  href={card.href}
+                  className={`animate-fade-up ${card.delay} group relative bg-card rounded-xl border border-border overflow-hidden shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-300`}
+                >
+                  <span className="block h-1" style={{ background: card.accent }} />
+                  <div className="p-6">
+                    {card.title && (
+                      <h3
+                        className="text-lg font-semibold text-foreground mb-2 group-hover:text-primary transition-colors"
+                        style={{ fontFamily: 'var(--font-display)' }}
+                      >
+                        {card.title}
+                      </h3>
+                    )}
+                    {card.desc && (
+                      <p className="text-sm text-muted-foreground leading-relaxed mb-4">
+                        {card.desc}
+                      </p>
+                    )}
+                    <span className="inline-flex items-center text-sm font-medium text-primary group-hover:gap-2 gap-1 transition-all">
+                      {t('intro.explore')} <ChevronRight className="h-3.5 w-3.5" />
+                    </span>
+                  </div>
+                </Link>
+              ))}
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
     </div>
   );
 }
