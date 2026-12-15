@@ -1,8 +1,10 @@
 'use client';
 
+import { useRef, useState } from 'react';
 import Link from 'next/link';
-import { LogOut, Shield, User } from 'lucide-react';
+import { LogOut, Shield, User, UserCog } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { AccountDialog } from '@/components/auth/account-dialog';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -23,6 +25,8 @@ export function UserMenu() {
   const tNav = useTranslations('nav');
   const tCommon = useTranslations('common');
   const { user, logout } = useAuth();
+  const [accountOpen, setAccountOpen] = useState(false);
+  const triggerRef = useRef<HTMLButtonElement>(null);
 
   if (!user) return null;
   const fullName = [user.first_name, user.last_name].filter(Boolean).join(' ');
@@ -40,6 +44,7 @@ export function UserMenu() {
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button
+            ref={triggerRef}
             variant="ghost"
             size="icon"
             className={cn('h-8 w-8', NAV_BUTTON_CLASS)}
@@ -56,12 +61,18 @@ export function UserMenu() {
             {user.email && <p className="truncate text-xs text-muted-foreground">{user.email}</p>}
           </DropdownMenuLabel>
           <DropdownMenuSeparator />
+          <DropdownMenuItem onSelect={() => setAccountOpen(true)}>
+            <UserCog className="mr-2 h-4 w-4" />
+            {t('settings')}
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
           <DropdownMenuItem onSelect={logout} className="text-destructive">
             <LogOut className="mr-2 h-4 w-4" />
             {tCommon('signOut')}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
+      <AccountDialog open={accountOpen} onOpenChange={setAccountOpen} returnFocusRef={triggerRef} />
     </>
   );
 }

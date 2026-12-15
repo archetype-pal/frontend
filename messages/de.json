@@ -3230,7 +3230,13 @@
     "signingIn": "Anmeldung läuft…"
   },
   "account": {
-    "menuLabel": "Kontomenü: {name}"
+    "menuLabel": "Kontomenü: {name}",
+    "settings": "Kontoeinstellungen",
+    "firstName": "Vorname",
+    "lastName": "Nachname",
+    "email": "E-Mail",
+    "saveFailed": "Speichern fehlgeschlagen. Bitte erneut versuchen.",
+    "profileSaved": "Profil gespeichert."
   },
   "hand": {
     "breadcrumb": "Hände",

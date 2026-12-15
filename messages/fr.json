@@ -3230,7 +3230,13 @@
     "signingIn": "Connexion en cours…"
   },
   "account": {
-    "menuLabel": "Menu du compte : {name}"
+    "menuLabel": "Menu du compte : {name}",
+    "settings": "Paramètres du compte",
+    "firstName": "Prénom",
+    "lastName": "Nom",
+    "email": "E-mail",
+    "saveFailed": "Échec de l'enregistrement. Réessayez.",
+    "profileSaved": "Profil enregistré."
   },
   "hand": {
     "breadcrumb": "Mains",

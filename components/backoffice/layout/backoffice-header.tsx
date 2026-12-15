@@ -3,10 +3,19 @@
 import React from 'react';
 import { usePathname } from 'next/navigation';
 import Link from 'next/link';
-import { PanelLeftClose, PanelLeft, LogOut, User, Keyboard, ExternalLink } from 'lucide-react';
+import {
+  PanelLeftClose,
+  PanelLeft,
+  LogOut,
+  User,
+  UserCog,
+  Keyboard,
+  ExternalLink,
+} from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useAuth } from '@/contexts/auth-context';
 import { useUploadManager } from '@/contexts/upload-manager-context';
+import { AccountDialog } from '@/components/auth/account-dialog';
 import { ConfirmDialog } from '@/components/backoffice/common/confirm-dialog';
 import { Button } from '@/components/ui/button';
 import {
@@ -97,6 +106,8 @@ export function BackofficeHeader({
   const { activeCount, cancelAll } = useUploadManager();
   const [confirmSignOut, setConfirmSignOut] = React.useState(false);
   const [signingOut, setSigningOut] = React.useState(false);
+  const [accountOpen, setAccountOpen] = React.useState(false);
+  const accountTriggerRef = React.useRef<HTMLButtonElement>(null);
   const fullName = [user?.first_name, user?.last_name].filter(Boolean).join(' ');
   const displayName = fullName || user?.username || t('header.userFallback');
   const requestSignOut = React.useCallback(() => {
@@ -226,6 +237,7 @@ export function BackofficeHeader({
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button
+            ref={accountTriggerRef}
             variant="ghost"
             size="sm"
             className="gap-2 text-xs"
@@ -246,12 +258,23 @@ export function BackofficeHeader({
             {user?.email && <p className="truncate text-xs text-muted-foreground">{user.email}</p>}
           </DropdownMenuLabel>
           <DropdownMenuSeparator />
+          <DropdownMenuItem onClick={() => setAccountOpen(true)}>
+            <UserCog className="mr-2 h-4 w-4" />
+            {tAccount('settings')}
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
           <DropdownMenuItem onClick={requestSignOut} className="text-destructive">
             <LogOut className="mr-2 h-4 w-4" />
             {t('header.signOut')}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
+
+      <AccountDialog
+        open={accountOpen}
+        onOpenChange={setAccountOpen}
+        returnFocusRef={accountTriggerRef}
+      />
 
       <ConfirmDialog
         open={confirmSignOut}

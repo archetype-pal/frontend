@@ -3230,7 +3230,13 @@
     "signingIn": "Signing in…"
   },
   "account": {
-    "menuLabel": "Account menu: {name}"
+    "menuLabel": "Account menu: {name}",
+    "settings": "Account settings",
+    "firstName": "First name",
+    "lastName": "Last name",
+    "email": "Email",
+    "saveFailed": "Could not save. Try again.",
+    "profileSaved": "Profile saved."
   },
   "hand": {
     "breadcrumb": "Hands",
