@@ -92,6 +92,38 @@ describe('ResultsTable thumbnail row (frontend#74)', () => {
   });
 });
 
+describe('ResultsTable clause row (frontend#136)', () => {
+  const paired: ClauseListItem = {
+    ...clause,
+    text_type: ['Transcription', 'Translation'],
+    translation: 'Let those present and future know...',
+  };
+
+  it('shows the region once, above both texts', () => {
+    render(<ResultsTable resultType="clauses" results={[paired]} />);
+
+    expect(screen.getAllByRole('img')).toHaveLength(1);
+    expect(screen.getByText(paired.content)).toBeTruthy();
+    expect(screen.getByText(paired.translation!)).toBeTruthy();
+    expect(screen.getByText('Transcription, Translation')).toBeTruthy();
+  });
+
+  it('shows only the text the site setting names', () => {
+    render(<ResultsTable resultType="clauses" results={[paired]} textDisplay="translation" />);
+
+    expect(screen.queryByText(paired.content)).toBeNull();
+    expect(screen.getByText(paired.translation!)).toBeTruthy();
+  });
+
+  it('links to the clause in the text viewer, keeping the search term', () => {
+    render(<ResultsTable resultType="clauses" results={[paired]} highlightKeyword="future" />);
+
+    expect(screen.getByRole('link', { name: 'View' }).getAttribute('href')).toBe(
+      '/manuscripts/227/images/1576?graph=42&q=future#mode=text&panel=both'
+    );
+  });
+});
+
 describe('ResultsTable hands description', () => {
   it('shows legacy DigiPal description markup as a plain-text preview', () => {
     render(<ResultsTable resultType="hands" results={[hand]} visibleColumns={['Description']} />);

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/contexts/auth-context';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
 import { Save, Trash2, Loader2, ArrowLeft, ExternalLink } from 'lucide-react';
 import Link from 'next/link';
@@ -20,6 +20,7 @@ import {
 } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ConfirmDialog } from '@/components/backoffice/common/confirm-dialog';
+import { DateCombobox } from '@/components/backoffice/common/date-combobox';
 import { FieldLabel } from '@/components/backoffice/common/help-tooltip';
 import { DateListField } from '@/components/backoffice/common/date-list-field';
 import { CompletenessChecklist } from '@/components/backoffice/common/completeness-checklist';
@@ -37,6 +38,7 @@ import {
   deleteHistoricalItem,
 } from '@/services/backoffice/manuscripts';
 import { backofficeKeys } from '@/lib/backoffice/query-keys';
+import { hasPublicPage } from '@/lib/backoffice-urls';
 import { toastApiError } from '@/lib/backoffice/format-api-error';
 import { showsOldProbableDate } from '@/lib/probable-dates';
 import { useUnsavedGuard } from '@/hooks/backoffice/use-unsaved-guard';
@@ -64,6 +66,7 @@ export function ManuscriptWorkspace({ itemId }: ManuscriptWorkspaceProps) {
   const t = useTranslations('backoffice');
   const { isAuthenticated } = useAuth();
   const router = useRouter();
+  const searchParams = useSearchParams();
   const queryClient = useQueryClient();
   const { getLabel, getPluralLabel } = useModelLabels();
 
@@ -94,7 +97,12 @@ export function ManuscriptWorkspace({ itemId }: ManuscriptWorkspaceProps) {
   const [draft, setDraft] = useState<Partial<HistoricalItemDetail>>({});
   const [dirty, setDirty] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
-  const [activeTab, setActiveTab] = useState('details');
+  const [activeTab, setActiveTab] = useState(
+    searchParams.get('tab') === 'parts' ? 'parts' : 'details'
+  );
+  const [openPartId, setOpenPartId] = useState<number | undefined>(
+    Number(searchParams.get('part'))
+  );
   const dirtyRef = useRef(dirty);
   dirtyRef.current = dirty;
 
@@ -213,7 +221,7 @@ export function ManuscriptWorkspace({ itemId }: ManuscriptWorkspaceProps) {
   })();
 
   const publicPartId =
-    item.item_parts.length === 1 && item.item_parts[0].current_item !== null
+    item.item_parts.length === 1 && hasPublicPage(item.item_parts[0])
       ? item.item_parts[0].id
       : undefined;
 
@@ -345,7 +353,14 @@ export function ManuscriptWorkspace({ itemId }: ManuscriptWorkspaceProps) {
       />
 
       {/* Tabs */}
-      <Tabs value={activeTab} onValueChange={setActiveTab}>
+      <Tabs
+        value={activeTab}
+        onValueChange={(tab) => {
+          setActiveTab(tab);
+          // Only the first opening of the tab lands on the linked part.
+          setOpenPartId(undefined);
+        }}
+      >
         <TabsList>
           <TabsTrigger value="details">{t('manuscriptWorkspace.tabDetails')}</TabsTrigger>
           <TabsTrigger value="parts">
@@ -399,32 +414,21 @@ export function ManuscriptWorkspace({ itemId }: ManuscriptWorkspaceProps) {
             </div>
 
             <div className="space-y-1.5">
-              <FieldLabel helpField="manuscript.date" htmlFor="manuscript-attributed-date">
+              <FieldLabel helpField="manuscript.date" htmlFor="item-date">
                 {t('manuscriptWorkspace.fieldAttributedDate')}
               </FieldLabel>
-              <Select
-                value={String(draft.date ?? '__none')}
-                onValueChange={(val) => {
-                  const next = val === '__none' ? null : Number(val);
+              <DateCombobox
+                id="item-date"
+                value={draft.date ?? null}
+                selectedLabel={draft.date === item.date ? item.date_display : undefined}
+                onChange={(next) => {
                   updateField('date', next);
                   updateField(
                     'probable_dates',
                     (draft.probable_dates ?? []).filter((dateId) => dateId !== next)
                   );
                 }}
-              >
-                <SelectTrigger id="manuscript-attributed-date">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="__none">{t('manuscriptWorkspace.selectNone')}</SelectItem>
-                  {(dates ?? []).map((d) => (
-                    <SelectItem key={d.id} value={String(d.id)}>
-                      {d.date}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              />
             </div>
 
             <div className="space-y-1.5">
@@ -523,7 +527,11 @@ export function ManuscriptWorkspace({ itemId }: ManuscriptWorkspaceProps) {
         </TabsContent>
 
         <TabsContent value="parts" className="mt-4">
-          <ItemPartsTab historicalItemId={itemId} itemParts={item.item_parts} />
+          <ItemPartsTab
+            historicalItemId={itemId}
+            itemParts={item.item_parts}
+            openPartId={openPartId}
+          />
         </TabsContent>
       </Tabs>
 

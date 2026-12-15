@@ -40,6 +40,13 @@ describe('useViewerTextMode', () => {
     expect(result.current.effectiveTextDisplayMode).toBe('translation');
   });
 
+  it('opens a clause hit in Text mode with both texts', () => {
+    const { result } = open('/manuscripts/1/images/56?graph=9#mode=text&panel=both');
+
+    expect(result.current.effectiveViewMode).toBe('text');
+    expect(result.current.effectiveTextDisplayMode).toBe('both');
+  });
+
   it('keeps the saved text display when the link names no text', () => {
     const { result } = open('/manuscripts/1/images/56#mode=text');
 
