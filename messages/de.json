@@ -1286,8 +1286,7 @@
       "deleteTitle": "„{name}“ löschen?",
       "deleteDescription": "Dies kann fehlschlagen, wenn dem Schreiber Hände zugeordnet sind.",
       "deleteConfirm": "Löschen",
-      "labelPeriod": "Zeitraum",
-      "selectNoPeriod": "Keine"
+      "labelPeriod": "Zeitraum"
     },
     "hands": {
       "title": "Hände",
@@ -1308,7 +1307,6 @@
       "goToScribe": "Zum Schreiber",
       "labelName": "Name",
       "labelPlace": "Ort",
-      "selectNoDate": "Keines",
       "labelScript": "Schrift",
       "selectNoScript": "Keine",
       "scriptsLoadFailed": "Die Schriften konnten nicht geladen werden.",
@@ -1372,7 +1370,6 @@
       "languageOptional": "(optional)",
       "languagePlaceholder": "z. B. Latein",
       "fieldDate": "(optional)",
-      "datePlaceholder": "Datum auswählen...",
       "fieldProbableDate": "Wahrscheinliches Datum",
       "probableDateOptional": "(optional)",
       "probableDatePlaceholder": "z. B. wahrscheinlich frühes 13. Jahrhundert",
@@ -2845,6 +2842,26 @@
       "fieldDateString": "{dateLabel}-Zeichenfolge",
       "fieldDatePlaceholder": "z. B. s.xii",
       "deleteDescription": "Dies kann sich auf {historicalItemPlural} auswirken, die auf {dateLabel} verweisen."
+    },
+    "dateCombobox": {
+      "selectPlaceholder": "Datum auswählen...",
+      "searchPlaceholder": "Nach Bezeichnung oder Jahr suchen...",
+      "none": "Keines",
+      "noResults": "Keine Daten gefunden.",
+      "loadFailed": "Die Daten konnten nicht geladen werden.",
+      "overlapping": "Daten der gemeinsamen Liste, die sich mit {years} überschneiden",
+      "sameYears": "gleiche Jahre",
+      "createNew": "Neues Datum anlegen",
+      "createNamed": "Datum „{label}“ anlegen",
+      "fieldLabel": "Datum",
+      "fieldMinYear": "Min. Jahr",
+      "fieldMaxYear": "Max. Jahr",
+      "createHint": "Die Jahre werden aus der Bezeichnung gelesen; bitte vor dem Speichern prüfen. Das Datum wird der gemeinsamen Liste hinzugefügt und hier ausgewählt.",
+      "alreadyListed": "Dieses Datum steht bereits in der Liste. Wählen Sie es oben aus.",
+      "yearsReversed": "Das Min. Jahr darf nicht nach dem Max. Jahr liegen.",
+      "createAndSelect": "Anlegen und auswählen",
+      "created": "Datum angelegt.",
+      "createFailed": "Datum konnte nicht angelegt werden."
     },
     "places": {
       "title": "Orte",
