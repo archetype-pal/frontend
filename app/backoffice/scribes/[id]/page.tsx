@@ -22,11 +22,14 @@ import { backofficeKeys } from '@/lib/backoffice/query-keys';
 import { useEntityEditor } from '@/hooks/backoffice/use-entity-editor';
 import { walkPaginated } from '@/lib/backoffice/walk-paginated';
 import type { AdminHandListItem } from '@/types/backoffice';
+import { useDates } from '@/hooks/backoffice/use-lookups';
 import { DateCombobox } from '@/components/backoffice/common/date-combobox';
 import { PlaceCombobox } from '@/components/backoffice/common/place-combobox';
+import { DateListField } from '@/components/backoffice/common/date-list-field';
 
 export default function ScribeDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const t = useTranslations('backoffice');
+  const { data: dates } = useDates();
   const { id: rawId } = use(params);
   const id = Number(rawId);
   const { isAuthenticated } = useAuth();
@@ -37,7 +40,13 @@ export default function ScribeDetailPage({ params }: { params: Promise<{ id: str
     queryKey: backofficeKeys.scribes.detail(id),
     invalidateKeys: [backofficeKeys.scribes.detail(id), backofficeKeys.scribes.all()],
     fetchFn: getScribe,
-    toForm: (s) => ({ name: s.name, scriptorium: s.scriptorium, period: s.period }),
+    toForm: (s) => ({
+      name: s.name,
+      scriptorium: s.scriptorium,
+      period: s.period,
+      probable_dates: s.probable_dates ?? [],
+      dating_notes: s.dating_notes ?? '',
+    }),
     saveFn: (sid, form) => updateScribe(sid, form),
     deleteFn: deleteScribe,
     listRoute: '/backoffice/scribes',
@@ -119,7 +128,31 @@ export default function ScribeDetailPage({ params }: { params: Promise<{ id: str
             id="scribe-period"
             value={form.period}
             selectedLabel={form.period === scribe.period ? scribe.period_display : undefined}
-            onChange={(dateId) => setForm({ period: dateId })}
+            onChange={(next) =>
+              setForm({
+                period: next,
+                probable_dates: form.probable_dates.filter((dateId) => dateId !== next),
+              })
+            }
+          />
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="scribe-probable-dates">{t('scribesDetail.labelProbableDates')}</Label>
+          <DateListField
+            id="scribe-probable-dates"
+            value={form.probable_dates}
+            dates={dates}
+            attributed={form.period}
+            onChange={(value) => setForm({ probable_dates: value })}
+          />
+        </div>
+        <div className="col-span-2 space-y-1.5">
+          <Label htmlFor="scribe-dating-notes">{t('scribesDetail.labelDatingNotes')}</Label>
+          <textarea
+            id="scribe-dating-notes"
+            value={form.dating_notes}
+            onChange={(e) => setForm({ dating_notes: e.target.value })}
+            className="min-h-24 w-full rounded-md border border-input bg-background px-3 py-2 text-sm shadow-sm outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
           />
         </div>
       </div>
