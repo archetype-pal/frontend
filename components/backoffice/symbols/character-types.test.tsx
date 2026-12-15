@@ -14,7 +14,12 @@ vi.mock('@/hooks/backoffice/use-lookups', () => ({
   }),
 }));
 vi.mock('@/services/backoffice/symbols', () => ({
-  getCharacter: async () => ({ id: 1, name: 'a', type: 'Accent', allographs: [] }),
+  getCharacter: async (id: number) => ({
+    id,
+    name: 'a',
+    type: id === 2 ? 'character-sequence' : 'Accent',
+    allographs: [],
+  }),
   updateCharacterStructure: vi.fn(),
   deleteCharacter: vi.fn(),
 }));
@@ -40,6 +45,15 @@ it('offers the configured types for a character', async () => {
   );
 
   expect((await openedOptions()).slice(1)).toEqual(['Accent', 'Rune']);
+});
+
+it('still shows and offers a stored type that is not configured', async () => {
+  renderWithQueryClient(
+    <CharacterDetail characterId={2} allComponents={[]} allFeatures={[]} onDeleted={vi.fn()} />
+  );
+
+  expect((await screen.findByRole('combobox')).textContent).toBe('character-sequence');
+  expect((await openedOptions()).slice(1)).toEqual(['Accent', 'Rune', 'character-sequence']);
 });
 
 it('offers the configured types as a filter', async () => {

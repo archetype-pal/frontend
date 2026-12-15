@@ -86,6 +86,15 @@ export function CharacterDetail({
     enabled: isAuthenticated,
   });
 
+  const storedType = character?.type;
+  // An imported type may not be configured; list it too, or the field would look empty.
+  const typeValues = [
+    ...new Set([
+      ...(characterTypes ?? []).map(({ value }) => value),
+      ...(storedType ? [storedType] : []),
+    ]),
+  ];
+
   // Local draft state for editing
   const [draft, setDraft] = useState<CharacterDetailType | null>(null);
   const [dirty, setDirty] = useState(false);
@@ -293,9 +302,9 @@ export function CharacterDetail({
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="__none">{t('symbols.typeNone')}</SelectItem>
-              {characterTypes?.map((charType) => (
-                <SelectItem key={charType.value} value={charType.value}>
-                  {characterTypeLabel(charType.value)}
+              {typeValues.map((type) => (
+                <SelectItem key={type} value={type}>
+                  {characterTypeLabel(type)}
                 </SelectItem>
               ))}
             </SelectContent>
