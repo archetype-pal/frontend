@@ -57,17 +57,23 @@ const generalConfigFieldMeta: LabelFieldMeta[] = [
   {
     key: 'footerLine1',
     title: 'Footer: Line 1',
-    description: 'The first line of footer text.',
+    description:
+      'The first line of footer text. Write links as [text](https://example.org). Leave empty to hide it.',
+    multiline: true,
   },
   {
     key: 'footerLine2',
     title: 'Footer: Line 2',
-    description: 'The second line of footer text.',
+    description:
+      'The second line of footer text. Write links as [text](https://example.org). Leave empty to hide it.',
+    multiline: true,
   },
   {
     key: 'footerBottomLine',
     title: 'Footer: Bottom Line',
-    description: 'The copyright/attribution notice shown at the bottom of the footer.',
+    description:
+      'The copyright/attribution notice shown at the bottom of the footer. Write links as [text](https://example.org). Leave empty to hide it.',
+    multiline: true,
   },
 ];
 

@@ -67,6 +67,11 @@ describe('normalizeModelLabels', () => {
     expect(result.historicalItem).toEqual(DEFAULT_MODEL_LABELS.historicalItem);
   });
 
+  it('keeps a cleared footer line blank', () => {
+    const blank = { en: '', fr: '', de: '' };
+    expect(normalizeModelLabels({ footerLine2: blank }).footerLine2).toEqual(blank);
+  });
+
   it('keeps home page text the admin emptied, and defaults only its missing locales', () => {
     const result = normalizeModelLabels({ homeQuote: { en: '', fr: '  ' } });
     expect(result.homeQuote).toEqual({ en: '', fr: '', de: DEFAULT_MODEL_LABELS.homeQuote.de });

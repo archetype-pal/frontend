@@ -80,7 +80,8 @@
       "logIn": "Log in",
       "partners": "Partners",
       "githubLabel": "GitHub",
-      "projectWebsiteLabel": "Project website"
+      "projectWebsiteLabel": "Project website",
+      "poweredBy": "Powered by Archetype 3"
     }
   },
   "search": {
