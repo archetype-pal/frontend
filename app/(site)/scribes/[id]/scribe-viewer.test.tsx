@@ -43,7 +43,7 @@ describe('ScribeViewer Hands tab', () => {
 });
 
 describe('ScribeViewer Idiographs tab', () => {
-  it('names the character with the allograph, once when they match', () => {
+  it('names the character with the allograph, once when they match, in label order', () => {
     search = 'tab=idiographs';
     render(
       <SiteFeaturesProvider initialConfig={getDefaultConfig()}>
@@ -54,6 +54,7 @@ describe('ScribeViewer Idiographs tab', () => {
             idiographs: [
               { id: 58, name: '2-shaped', character: 'r' },
               { id: 16, name: 'b', character: 'b' },
+              { id: 40, name: 'r', character: 'r' },
             ],
           }}
           hands={[]}
@@ -61,7 +62,7 @@ describe('ScribeViewer Idiographs tab', () => {
       </SiteFeaturesProvider>
     );
 
-    expect(screen.getByText('r, 2-shaped')).toBeTruthy();
-    expect(screen.getByText('b')).toBeTruthy();
+    const labels = screen.getAllByText(/^(b|r|r, 2-shaped)$/).map((node) => node.textContent);
+    expect(labels).toEqual(['b', 'r', 'r, 2-shaped']);
   });
 });
