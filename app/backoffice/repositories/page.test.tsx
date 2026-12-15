@@ -8,6 +8,7 @@ import { renderWithQueryClient } from '@/test/render';
 vi.mock('@/contexts/auth-context', () => import('@/test/mocks/auth-context'));
 vi.mock('sonner', () => import('@/test/mocks/sonner'));
 
+const createRepositoryMock = vi.fn();
 const updateRepositoryMock = vi.fn();
 
 vi.mock('@/services/backoffice/manuscripts', () => ({
@@ -20,6 +21,9 @@ vi.mock('@/services/backoffice/manuscripts', () => ({
       place_display: 'London',
       url: null,
       type: null,
+      rights_statement: '',
+      attribution: '',
+      rights_notes: '',
       current_item_count: 2,
     },
     {
@@ -30,6 +34,9 @@ vi.mock('@/services/backoffice/manuscripts', () => ({
       place_display: 'Paris',
       url: null,
       type: null,
+      rights_statement: '',
+      attribution: '',
+      rights_notes: '',
       current_item_count: 0,
     },
   ],
@@ -38,7 +45,7 @@ vi.mock('@/services/backoffice/manuscripts', () => ({
     { id: 11, name: 'Paris' },
   ],
   createPlace: vi.fn(),
-  createRepository: vi.fn(),
+  createRepository: (...args: unknown[]) => createRepositoryMock(...args),
   updateRepository: (...args: unknown[]) => updateRepositoryMock(...args),
   deleteRepository: vi.fn(),
 }));
@@ -67,5 +74,29 @@ describe('<RepositoriesPage>', () => {
     fireEvent.click(await screen.findByRole('option', { name: 'Paris' }));
 
     await waitFor(() => expect(updateRepositoryMock).toHaveBeenCalledWith(1, { place: 11 }));
+  });
+
+  it('creates a repository with its copyright notice, all of it optional', async () => {
+    createRepositoryMock.mockResolvedValue({});
+    renderWithQueryClient(<RepositoriesPage />, { tooltip: true });
+
+    fireEvent.click(await screen.findByRole('button', { name: /New Repository/ }));
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Durham Cathedral' } });
+    fireEvent.change(screen.getByLabelText('Label'), { target: { value: 'DCL' } });
+    fireEvent.change(screen.getByLabelText('Copyright notice'), {
+      target: { value: '© Durham Cathedral' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Create' }));
+
+    await waitFor(() =>
+      expect(createRepositoryMock).toHaveBeenCalledWith(
+        expect.objectContaining({
+          name: 'Durham Cathedral',
+          attribution: '© Durham Cathedral',
+          rights_statement: '',
+          rights_notes: '',
+        })
+      )
+    );
   });
 });

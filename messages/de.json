@@ -306,6 +306,11 @@
       "imageCopyright": "Bildrechte",
       "ariaLabel": "Bild-Tabs"
     },
+    "copyright": {
+      "notice": "Urheberrechtshinweis",
+      "rightsStatement": "Rechteangabe",
+      "none": "Für dieses Bild sind keine Urheberrechtsangaben erfasst."
+    },
     "shortcuts": {
       "title": "Tastenkombinationen",
       "description": "Bewegen Sie sich schneller im Bild und arbeiten Sie effizienter.",
@@ -2494,6 +2499,12 @@
       "fieldLabelPlaceholder": "BL",
       "fieldPlace": "Ort",
       "placeOf": "Ort von {name}",
+      "fieldAttribution": "Urheberrechtshinweis",
+      "fieldAttributionPlaceholder": "© British Library Board",
+      "fieldRightsStatement": "URL der Rechteangabe",
+      "fieldRightsStatementPlaceholder": "https://creativecommons.org/…",
+      "fieldRightsNotes": "Notizen zu Rechten (nur intern)",
+      "fieldRightsNotesPlaceholder": "Wer angefragt wurde und was die Antwort war",
       "deleteDescription": "Dieser Verwahrort enthält keine Elemente.",
       "deleteBlocked": "Löschen nicht möglich: Dieser Verwahrort hat {count, plural, one {# verknüpftes Element} other {# verknüpfte Elemente}}. Verschieben oder löschen Sie diese zuerst."
     },
@@ -2778,10 +2789,13 @@
       "imageRemoved": "Bild entfernt",
       "imageRemoveFailed": "Bild konnte nicht entfernt werden",
       "editImage": "Bild bearbeiten",
-      "editImageDescription": "Aktualisieren Sie den Locus oder die Tags für dieses Bild.",
+      "editImageDescription": "Aktualisieren Sie den Locus, die Tags oder den Urheberrechtshinweis für dieses Bild.",
       "iiifImagePath": "IIIF-Bildpfad",
       "tags": "Tags",
       "tagsPlaceholder": "z. B. beschädigt, illuminiert",
+      "attribution": "Urheberrechtshinweis",
+      "rightsStatement": "URL der Rechteangabe",
+      "rightsInherited": "Leer lassen, um die Angabe des Verwahrorts zu übernehmen.",
       "deleteImageConfirmTitle": "Dieses Bild löschen?",
       "deleteImageConfirmDescription": "Dadurch werden das Bild sowie alle zugehörigen Texte oder Annotationen entfernt.",
       "partAdded": "Teil hinzugefügt",

@@ -306,6 +306,11 @@
       "imageCopyright": "Image Copyright",
       "ariaLabel": "Image tabs"
     },
+    "copyright": {
+      "notice": "Copyright notice",
+      "rightsStatement": "Rights statement",
+      "none": "No copyright information has been recorded for this image."
+    },
     "shortcuts": {
       "title": "Keyboard shortcuts",
       "description": "Move around and work the image faster.",
@@ -2494,6 +2499,12 @@
       "fieldLabelPlaceholder": "BL",
       "fieldPlace": "Place",
       "placeOf": "Place of {name}",
+      "fieldAttribution": "Copyright notice",
+      "fieldAttributionPlaceholder": "© British Library Board",
+      "fieldRightsStatement": "Rights statement URL",
+      "fieldRightsStatementPlaceholder": "https://creativecommons.org/…",
+      "fieldRightsNotes": "Rights notes (staff only)",
+      "fieldRightsNotesPlaceholder": "Who was asked, and what they answered",
       "deleteDescription": "This repository holds no items.",
       "deleteBlocked": "Can't delete: this repository has {count, plural, one {# linked item} other {# linked items}}. Move or delete them first."
     },
@@ -2778,10 +2789,13 @@
       "imageRemoved": "Image removed",
       "imageRemoveFailed": "Failed to remove image",
       "editImage": "Edit image",
-      "editImageDescription": "Update the locus or tags for this image.",
+      "editImageDescription": "Update the locus, tags or copyright notice for this image.",
       "iiifImagePath": "IIIF image path",
       "tags": "Tags",
       "tagsPlaceholder": "e.g. damaged, illuminated",
+      "attribution": "Copyright notice",
+      "rightsStatement": "Rights statement URL",
+      "rightsInherited": "Leave empty to use the repository's.",
       "deleteImageConfirmTitle": "Delete this image?",
       "deleteImageConfirmDescription": "This will remove the image and any associated texts or annotations.",
       "partAdded": "Part added",
