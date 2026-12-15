@@ -25,6 +25,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/component
 import { ConfirmDialog } from '@/components/backoffice/common/confirm-dialog';
 import { PartLocationFields, usePartLocation } from './part-location-fields';
 import { ItemPartHandsSection } from './item-part-hands-section';
+import { ItemPartContentsSection } from './item-part-contents-section';
 import { createItemPart, deleteItemPart } from '@/services/backoffice/manuscripts';
 import { backofficeKeys } from '@/lib/backoffice/query-keys';
 import { hasPublicPage } from '@/lib/backoffice-urls';
@@ -187,6 +188,13 @@ function ItemPartCard({
           <PartLocationFields location={location} onChange={change} part={part} />
 
           <ItemPartHandsSection itemPartId={part.id} />
+
+          <ItemPartContentsSection
+            historicalItemId={historicalItemId}
+            itemPartId={part.id}
+            itemPartLabel={part.display_label}
+            links={part.texts ?? []}
+          />
 
           {/* Images */}
           <div>
