@@ -508,7 +508,6 @@
       "showAll": "{current} / {total}: alle Bilder anzeigen",
       "dialogTitle": "Alle Bilder",
       "dialogDescription": "{total, plural, one {# Bild} other {# Bilder}} dieser Handschrift. Wählen Sie eines zum Öffnen.",
-      "imageAlt": "Handschriftenbild {locus}",
       "untitled": "Bild {id}"
     }
   },

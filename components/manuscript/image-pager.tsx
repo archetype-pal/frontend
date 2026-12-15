@@ -27,11 +27,25 @@ interface ImagePagerProps {
   images: PagerImage[];
 }
 
+type PagerControl = 'previous' | 'next' | 'all';
+
+// Opening another image remounts the whole header, which would drop keyboard
+// focus; the new pager gives it back to the control that was used.
+let usedControl: PagerControl | null = null;
+
 /** Previous / next through a manuscript's images, and a dialog of all of them. */
 export function ImagePager({ manuscriptId, imageId, images }: ImagePagerProps) {
   const t = useTranslations('manuscript.pager');
   const pathname = usePathname();
   const [open, setOpen] = React.useState(false);
+  const controls = React.useRef<Partial<Record<PagerControl, HTMLElement | null>>>({});
+
+  React.useEffect(() => {
+    if (!usedControl) return;
+    // A step that reached either end left its button disabled.
+    (controls.current[usedControl] ?? controls.current.all)?.focus({ preventScroll: true });
+    usedControl = null;
+  }, [imageId]);
 
   const index = images.findIndex((img) => String(img.id) === imageId);
   if (index < 0) return null;
@@ -45,13 +59,25 @@ export function ImagePager({ manuscriptId, imageId, images }: ImagePagerProps) {
 
   return (
     <div className="flex shrink-0 items-center gap-1">
-      <StepButton href={previous && hrefFor(previous)} label={t('previous')}>
+      <StepButton
+        href={previous && hrefFor(previous)}
+        label={t('previous')}
+        linkRef={(el) => {
+          controls.current.previous = el;
+        }}
+        onNavigate={() => {
+          usedControl = 'previous';
+        }}
+      >
         <ChevronLeft className="h-4 w-4" />
       </StepButton>
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogTrigger asChild>
           <Button
+            ref={(el) => {
+              controls.current.all = el;
+            }}
             variant="ghost"
             size="sm"
             className="gap-2 tabular-nums"
@@ -84,6 +110,9 @@ export function ImagePager({ manuscriptId, imageId, images }: ImagePagerProps) {
                     key={img.id}
                     href={hrefFor(img)}
                     onClick={() => setOpen(false)}
+                    onNavigate={() => {
+                      if (!current) usedControl = 'all';
+                    }}
                     aria-current={current ? 'page' : undefined}
                     className={cn(
                       'group flex flex-col gap-2 rounded-md border bg-card p-2 transition hover:border-primary',
@@ -94,7 +123,7 @@ export function ImagePager({ manuscriptId, imageId, images }: ImagePagerProps) {
                       {/* oxlint-disable-next-line @next/next/no-img-element */}
                       <img
                         src={getIiifImageUrl(img.iiif_image, { thumbnail: true })}
-                        alt={t('imageAlt', { locus: img.locus })}
+                        alt=""
                         className="h-full w-full object-contain"
                         loading="lazy"
                       />
@@ -111,7 +140,16 @@ export function ImagePager({ manuscriptId, imageId, images }: ImagePagerProps) {
         </DialogContent>
       </Dialog>
 
-      <StepButton href={next && hrefFor(next)} label={t('next')}>
+      <StepButton
+        href={next && hrefFor(next)}
+        label={t('next')}
+        linkRef={(el) => {
+          controls.current.next = el;
+        }}
+        onNavigate={() => {
+          usedControl = 'next';
+        }}
+      >
         <ChevronRight className="h-4 w-4" />
       </StepButton>
     </div>
@@ -121,10 +159,14 @@ export function ImagePager({ manuscriptId, imageId, images }: ImagePagerProps) {
 function StepButton({
   href,
   label,
+  linkRef,
+  onNavigate,
   children,
 }: {
   href?: string;
   label: string;
+  linkRef: React.Ref<HTMLAnchorElement>;
+  onNavigate: () => void;
   children: React.ReactNode;
 }) {
   if (!href) {
@@ -136,7 +178,7 @@ function StepButton({
   }
   return (
     <Button variant="ghost" size="icon" asChild>
-      <Link href={href} aria-label={label} title={label}>
+      <Link ref={linkRef} href={href} aria-label={label} title={label} onNavigate={onNavigate}>
         {children}
       </Link>
     </Button>

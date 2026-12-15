@@ -1,8 +1,27 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
+import type * as React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const { nav } = vi.hoisted(() => ({ nav: { pathname: '/manuscripts/5/images/2' } }));
 vi.mock('next/navigation', () => ({ usePathname: () => nav.pathname }));
+
+// The real Link only reports a navigation inside a mounted app router.
+vi.mock('next/link', () => ({
+  default: ({
+    onNavigate,
+    onClick,
+    ...props
+  }: React.ComponentProps<'a'> & { onNavigate?: () => void }) => (
+    <a
+      {...props}
+      onClick={(event) => {
+        event.preventDefault();
+        onClick?.(event);
+        onNavigate?.();
+      }}
+    />
+  ),
+}));
 
 import { ImagePager } from './image-pager';
 
@@ -58,5 +77,21 @@ describe('ImagePager', () => {
       '/manuscripts/5/images/3',
     ]);
     expect(links[1].getAttribute('aria-current')).toBe('page');
+  });
+
+  it('gives keyboard focus back to the button that stepped', () => {
+    const first = render(<ImagePager manuscriptId="5" imageId="1" images={images} />);
+    expect(document.activeElement).toBe(document.body);
+    fireEvent.click(screen.getByLabelText('Next image'));
+    first.unmount();
+
+    const second = render(<ImagePager manuscriptId="5" imageId="2" images={images} />);
+    expect(document.activeElement).toBe(screen.getByLabelText('Next image'));
+    fireEvent.click(screen.getByLabelText('Next image'));
+    second.unmount();
+
+    // The last image has no next one, so its position button takes the focus.
+    render(<ImagePager manuscriptId="5" imageId="3" images={images} />);
+    expect(document.activeElement).toBe(screen.getByLabelText('3 / 3: show all images'));
   });
 });
