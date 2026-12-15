@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/contexts/auth-context';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
 import { Save, Trash2, Loader2, ArrowLeft, ExternalLink } from 'lucide-react';
 import Link from 'next/link';
@@ -37,6 +37,7 @@ import {
   deleteHistoricalItem,
 } from '@/services/backoffice/manuscripts';
 import { backofficeKeys } from '@/lib/backoffice/query-keys';
+import { hasPublicPage } from '@/lib/backoffice-urls';
 import { toastApiError } from '@/lib/backoffice/format-api-error';
 import { useUnsavedGuard } from '@/hooks/backoffice/use-unsaved-guard';
 import { useKeyboardShortcut } from '@/hooks/backoffice/use-keyboard-shortcut';
@@ -63,6 +64,7 @@ export function ManuscriptWorkspace({ itemId }: ManuscriptWorkspaceProps) {
   const t = useTranslations('backoffice');
   const { isAuthenticated } = useAuth();
   const router = useRouter();
+  const searchParams = useSearchParams();
   const queryClient = useQueryClient();
   const { getLabel, getPluralLabel } = useModelLabels();
 
@@ -91,7 +93,12 @@ export function ManuscriptWorkspace({ itemId }: ManuscriptWorkspaceProps) {
   const [draft, setDraft] = useState<Partial<HistoricalItemDetail>>({});
   const [dirty, setDirty] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
-  const [activeTab, setActiveTab] = useState('details');
+  const [activeTab, setActiveTab] = useState(
+    searchParams.get('tab') === 'parts' ? 'parts' : 'details'
+  );
+  const [openPartId, setOpenPartId] = useState<number | undefined>(
+    Number(searchParams.get('part'))
+  );
   const dirtyRef = useRef(dirty);
   dirtyRef.current = dirty;
 
@@ -200,7 +207,7 @@ export function ManuscriptWorkspace({ itemId }: ManuscriptWorkspaceProps) {
   })();
 
   const publicPartId =
-    item.item_parts.length === 1 && item.item_parts[0].current_item !== null
+    item.item_parts.length === 1 && hasPublicPage(item.item_parts[0])
       ? item.item_parts[0].id
       : undefined;
 
@@ -332,7 +339,14 @@ export function ManuscriptWorkspace({ itemId }: ManuscriptWorkspaceProps) {
       />
 
       {/* Tabs */}
-      <Tabs value={activeTab} onValueChange={setActiveTab}>
+      <Tabs
+        value={activeTab}
+        onValueChange={(tab) => {
+          setActiveTab(tab);
+          // Only the first opening of the tab lands on the linked part.
+          setOpenPartId(undefined);
+        }}
+      >
         <TabsList>
           <TabsTrigger value="details">{t('manuscriptWorkspace.tabDetails')}</TabsTrigger>
           <TabsTrigger value="parts">
@@ -475,7 +489,11 @@ export function ManuscriptWorkspace({ itemId }: ManuscriptWorkspaceProps) {
         </TabsContent>
 
         <TabsContent value="parts" className="mt-4">
-          <ItemPartsTab historicalItemId={itemId} itemParts={item.item_parts} />
+          <ItemPartsTab
+            historicalItemId={itemId}
+            itemParts={item.item_parts}
+            openPartId={openPartId}
+          />
         </TabsContent>
       </Tabs>
 
