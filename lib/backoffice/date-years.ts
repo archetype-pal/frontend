@@ -19,15 +19,20 @@ export function formatYears({ min, max }: YearRange): string {
 
 /** Labels compared regardless of case, spacing and the sign between two dates (x, X or ×). */
 export function normalizeDateLabel(label: string): string {
-  return label.trim().toLowerCase().replaceAll('×', 'x').replace(/\s+/g, ' ');
+  return label.toLowerCase().replaceAll('×', 'x').replace(/\s+/g, '');
 }
 
 /**
- * The dates worth reusing for `label`: those overlapping `years`, closest
- * first, and those whose own label holds every word typed.
+ * The dates worth reusing for `label`: those overlapping `years`, and the others
+ * whose own label holds every word typed. The overlapping ones that also hold
+ * the words come first, then the closest.
  */
 export function matchDates(dates: BackofficeDate[], label: string, years: YearRange | null) {
-  const words = normalizeDateLabel(label).split(' ');
+  const words = label.trim().split(/\s+/).map(normalizeDateLabel);
+  const holdsWords = (d: BackofficeDate) => {
+    const own = normalizeDateLabel(d.date);
+    return words.every((word) => own.includes(word));
+  };
   const distance = (d: BackofficeDate) =>
     years ? Math.abs(d.min_weight - years.min) + Math.abs(d.max_weight - years.max) : 0;
 
@@ -36,9 +41,12 @@ export function matchDates(dates: BackofficeDate[], label: string, years: YearRa
   for (const date of dates) {
     if (years && date.min_weight <= years.max && date.max_weight >= years.min) {
       overlapping.push(date);
-    } else if (words.every((word) => normalizeDateLabel(date.date).includes(word))) {
+    } else if (holdsWords(date)) {
       named.push(date);
     }
   }
-  return { overlapping: overlapping.sort((a, b) => distance(a) - distance(b)), named };
+  overlapping.sort(
+    (a, b) => Number(holdsWords(b)) - Number(holdsWords(a)) || distance(a) - distance(b)
+  );
+  return { overlapping, named };
 }

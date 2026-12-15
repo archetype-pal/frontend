@@ -152,7 +152,12 @@ export function DateCombobox({ value, onChange, selectedLabel, id }: DateCombobo
         className="max-h-(--radix-popover-content-available-height) w-[26rem] max-w-[calc(100vw-2rem)] overflow-y-auto p-0"
         align="start"
       >
-        <Command shouldFilter={false} className="h-auto">
+        <Command
+          shouldFilter={false}
+          // Opens on the current date, so Enter keeps it rather than picking "None".
+          defaultValue={value != null ? String(value) : undefined}
+          className="h-auto"
+        >
           <CommandInput value={text} onValueChange={setText} placeholder={t('searchPlaceholder')} />
           {/* The scroll padding keeps the highlighted date clear of the sticky create option. */}
           <CommandList className={cn(creating ? 'max-h-40' : 'scroll-pb-12')}>

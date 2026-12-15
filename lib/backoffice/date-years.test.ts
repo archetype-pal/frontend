@@ -36,6 +36,7 @@ describe('formatYears', () => {
 describe('normalizeDateLabel', () => {
   it('ignores case, spacing and the sign between two dates', () => {
     expect(normalizeDateLabel(' 1162  × 1165 ')).toBe(normalizeDateLabel('1162 X 1165'));
+    expect(normalizeDateLabel('s.xii med.')).toBe(normalizeDateLabel('s. xii med.'));
   });
 });
 
@@ -56,9 +57,14 @@ describe('matchDates', () => {
     expect(match('1162 x 1165')).toEqual({ overlapping: [3, 2, 1, 5], named: [] });
   });
 
+  it('lists the overlapping dates that hold the typed words before closer ones', () => {
+    expect(match('1162')).toEqual({ overlapping: [3, 1, 2, 5], named: [] });
+  });
+
   it('matches the words of a label that names no year', () => {
     expect(match('december')).toEqual({ overlapping: [], named: [3] });
     expect(match('med xii')).toEqual({ overlapping: [], named: [5] });
+    expect(match('s.xii med')).toEqual({ overlapping: [], named: [5] });
   });
 
   it('keeps matching the label while a year is half typed', () => {

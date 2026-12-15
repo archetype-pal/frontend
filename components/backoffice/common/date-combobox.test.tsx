@@ -86,6 +86,16 @@ describe('DateCombobox', () => {
     expect(trigger().textContent).toBe('Select date...');
   });
 
+  it('opens on the current date, so Enter keeps it', async () => {
+    const { onChange } = renderField(3);
+    fireEvent.click(trigger());
+
+    const current = await screen.findByRole('option', { name: /1240/ });
+    expect(current.getAttribute('aria-selected')).toBe('true');
+    fireEvent.keyDown(screen.getByPlaceholderText('Search by label or year...'), { key: 'Enter' });
+    expect(onChange).toHaveBeenCalledWith(3);
+  });
+
   it('lists the dates overlapping the typed years, closest first, marking the same years', async () => {
     renderField();
     await search('1162 x 1165');
