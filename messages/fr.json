@@ -303,6 +303,11 @@
       "imageCopyright": "Droits de l'image",
       "ariaLabel": "Onglets de l'image"
     },
+    "copyright": {
+      "notice": "Mention de droits d'auteur",
+      "rightsStatement": "Déclaration de droits",
+      "none": "Aucune information sur les droits d'auteur n'est enregistrée pour cette image."
+    },
     "shortcuts": {
       "title": "Raccourcis clavier",
       "description": "Naviguez et travaillez l'image plus rapidement.",
@@ -2494,6 +2499,12 @@
       "fieldLabelPlaceholder": "BL",
       "fieldPlace": "Lieu",
       "placeOf": "Lieu de {name}",
+      "fieldAttribution": "Mention de droits d'auteur",
+      "fieldAttributionPlaceholder": "© British Library Board",
+      "fieldRightsStatement": "URL de la déclaration de droits",
+      "fieldRightsStatementPlaceholder": "https://creativecommons.org/…",
+      "fieldRightsNotes": "Notes sur les droits (usage interne)",
+      "fieldRightsNotesPlaceholder": "Qui a été contacté et sa réponse",
       "deleteDescription": "Ce dépôt ne contient aucun élément.",
       "deleteBlocked": "Suppression impossible : ce dépôt a {count, plural, one {# élément lié} other {# éléments liés}}. Déplacez-les ou supprimez-les d'abord."
     },
@@ -2778,10 +2789,13 @@
       "imageRemoved": "Image supprimée",
       "imageRemoveFailed": "Échec de la suppression de l'image",
       "editImage": "Modifier l'image",
-      "editImageDescription": "Mettez à jour le feuillet (locus) ou les étiquettes de cette image.",
+      "editImageDescription": "Mettez à jour le feuillet (locus), les étiquettes ou la mention de droits d'auteur de cette image.",
       "iiifImagePath": "Chemin de l'image IIIF",
       "tags": "Étiquettes",
       "tagsPlaceholder": "p. ex. endommagé, enluminé",
+      "attribution": "Mention de droits d'auteur",
+      "rightsStatement": "URL de la déclaration de droits",
+      "rightsInherited": "Laissez vide pour utiliser la valeur du dépôt.",
       "deleteImageConfirmTitle": "Supprimer cette image ?",
       "deleteImageConfirmDescription": "Cela supprimera l'image ainsi que les textes ou annotations associés.",
       "partAdded": "Partie ajoutée",
