@@ -5,15 +5,18 @@ import { SiteFeaturesProvider } from '@/contexts/site-features-context';
 import { getDefaultConfig } from '@/lib/site-features';
 import { ScribeViewer } from './scribe-viewer';
 
+let search = 'tab=hands';
+
 vi.mock('next/navigation', () => ({
   usePathname: () => '/scribes/1',
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
-  useSearchParams: () => new URLSearchParams('tab=hands'),
+  useSearchParams: () => new URLSearchParams(search),
 }));
 vi.mock('@/components/common/backoffice-link', () => ({ BackofficeLink: () => null }));
 
 describe('ScribeViewer Hands tab', () => {
   it("shows each hand's script, and a dash for a hand without one", () => {
+    search = 'tab=hands';
     render(
       <SiteFeaturesProvider initialConfig={getDefaultConfig()}>
         <ScribeViewer
@@ -36,5 +39,29 @@ describe('ScribeViewer Hands tab', () => {
       .map((row) => within(row).getAllByRole('cell')[column]?.textContent);
 
     expect(scripts).toEqual(['Caroline minuscule', '—']);
+  });
+});
+
+describe('ScribeViewer Idiographs tab', () => {
+  it('names the character with the allograph, once when they match', () => {
+    search = 'tab=idiographs';
+    render(
+      <SiteFeaturesProvider initialConfig={getDefaultConfig()}>
+        <ScribeViewer
+          scribe={{
+            id: 1,
+            name: 'Scribe',
+            idiographs: [
+              { id: 58, name: '2-shaped', character: 'r' },
+              { id: 16, name: 'b', character: 'b' },
+            ],
+          }}
+          hands={[]}
+        />
+      </SiteFeaturesProvider>
+    );
+
+    expect(screen.getByText('r, 2-shaped')).toBeTruthy();
+    expect(screen.getByText('b')).toBeTruthy();
   });
 });

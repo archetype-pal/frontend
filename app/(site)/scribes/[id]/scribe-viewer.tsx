@@ -14,6 +14,7 @@ import Link from 'next/link';
 import { useTabNavigation } from '@/hooks/use-tab-navigation';
 import type { ScribeDetail, ScribeHand } from '@/types/scribe-detail';
 import { Calendar, Building2, User, PenTool, Pen } from 'lucide-react';
+import { formatAllographLabel } from '@/lib/allograph-labels';
 import { sanitizeHtml } from '@/lib/sanitize-html';
 import { BackofficeLink } from '@/components/common/backoffice-link';
 import { useSiteFeatures } from '@/contexts/site-features-context';
@@ -187,7 +188,10 @@ export function ScribeViewer({ scribe, hands }: ScribeViewerProps) {
                     key={idiograph.id}
                     className="rounded-md border bg-muted/30 px-3 py-2 text-sm font-medium"
                   >
-                    {idiograph.name}
+                    {formatAllographLabel({
+                      name: idiograph.name,
+                      character_name: idiograph.character,
+                    })}
                   </div>
                 ))}
               </div>
