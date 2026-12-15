@@ -80,7 +80,8 @@
       "logIn": "Anmelden",
       "partners": "Partner",
       "githubLabel": "GitHub",
-      "projectWebsiteLabel": "Projektwebsite"
+      "projectWebsiteLabel": "Projektwebsite",
+      "poweredBy": "Betrieben mit Archetype 3"
     }
   },
   "search": {
@@ -95,6 +96,7 @@
     "noFilters": "Keine Filter für diesen Typ",
     "activeFiltersCount": "Aktive Filter ({count})",
     "loadingTimeline": "Zeitleiste wird geladen…",
+    "timelineNoYear": "Nicht angezeigt (kein Jahr erfasst): {count}",
     "loadingCharts": "Diagramme werden geladen…",
     "distributionError": "Verteilungsstatistiken konnten nicht geladen werden. Bitte versuchen Sie es erneut, indem Sie die Diagrammansicht umschalten.",
     "noResults": "Nichts im Archiv entspricht der Suche",
@@ -109,7 +111,6 @@
       "atCapTitle": "Vergleich ist voll",
       "atCapDescription": "Sie können bis zu {max} Handschriften gleichzeitig vergleichen. Entfernen Sie zuerst eine auf der Vergleichsseite."
     },
-    "actions": "Aktionen",
     "actionsTitle": "Suchaktionen — gespeicherte Suchen, Ansicht und Export",
     "actionsLabel": "Suchaktionen",
     "savedSearches": "Gespeicherte Suchen",
@@ -138,6 +139,8 @@
       "date_max": "Datum (späteste)",
       "hand_date_min": "Datum der Hand (früheste)",
       "hand_date_max": "Datum der Hand (späteste)",
+      "manuscript_date_min": "{itemDate} (früheste)",
+      "manuscript_date_max": "{itemDate} (späteste)",
       "type": "Dokumenttyp",
       "catalogue_numbers": "Katalognummern",
       "name": "Name",
@@ -1284,8 +1287,7 @@
       "deleteTitle": "„{name}“ löschen?",
       "deleteDescription": "Dies kann fehlschlagen, wenn dem Schreiber Hände zugeordnet sind.",
       "deleteConfirm": "Löschen",
-      "labelPeriod": "Zeitraum",
-      "selectNoPeriod": "Keine"
+      "labelPeriod": "Zeitraum"
     },
     "hands": {
       "title": "Hände",
@@ -1306,7 +1308,6 @@
       "goToScribe": "Zum Schreiber",
       "labelName": "Name",
       "labelPlace": "Ort",
-      "selectNoDate": "Keines",
       "labelScript": "Schrift",
       "selectNoScript": "Keine",
       "scriptsLoadFailed": "Die Schriften konnten nicht geladen werden.",
@@ -1370,7 +1371,6 @@
       "languageOptional": "(optional)",
       "languagePlaceholder": "z. B. Latein",
       "fieldDate": "(optional)",
-      "datePlaceholder": "Datum auswählen...",
       "fieldProbableDate": "Wahrscheinliches Datum",
       "probableDateOptional": "(optional)",
       "probableDatePlaceholder": "z. B. wahrscheinlich frühes 13. Jahrhundert",
@@ -2349,7 +2349,7 @@
       "sectionGeneralTitle": "Allgemeine Konfiguration",
       "sectionGeneralDesc": "Website-weites Branding, das in Kopf- und Fußzeile angezeigt wird, z. B. Website-Titel, Slogan und Fußzeilentext.",
       "sectionHomeTitle": "Startseite",
-      "sectionHomeDesc": "Die projektspezifischen Texte und Links der Startseite. Links akzeptieren einen Website-Pfad (z. B. /about/mein-projekt) oder eine http(s)-URL; lassen Sie einen Link leer, um die Schaltfläche, Karte oder den Link, die ihn verwenden, auszublenden.",
+      "sectionHomeDesc": "Die projektspezifischen Texte und Links der Startseite. Lassen Sie einen Text leer, um ihn in dieser Sprache auszublenden. Links akzeptieren einen Website-Pfad (z. B. /about/mein-projekt) oder eine http(s)-URL; lassen Sie einen Link leer, um die Schaltfläche, Karte oder den Link, die ihn verwenden, auszublenden.",
       "sectionLabelsTitle": "App-, Modell- und Feldbezeichnungen",
       "sectionLabelsDesc": "Diese Bezeichnungen befinden sich nun im Frontend und ersetzen die Backend-Anzeigeeinstellungen für App/Modell/Feld.",
       "sectionSearchTitle": "Suchergebniskategorien",
@@ -2843,6 +2843,26 @@
       "fieldDateString": "{dateLabel}-Zeichenfolge",
       "fieldDatePlaceholder": "z. B. s.xii",
       "deleteDescription": "Dies kann sich auf {historicalItemPlural} auswirken, die auf {dateLabel} verweisen."
+    },
+    "dateCombobox": {
+      "selectPlaceholder": "Datum auswählen...",
+      "searchPlaceholder": "Nach Bezeichnung oder Jahr suchen...",
+      "none": "Keines",
+      "noResults": "Keine Daten gefunden.",
+      "loadFailed": "Die Daten konnten nicht geladen werden.",
+      "overlapping": "Daten der gemeinsamen Liste, die sich mit {years} überschneiden",
+      "sameYears": "gleiche Jahre",
+      "createNew": "Neues Datum anlegen",
+      "createNamed": "Datum „{label}“ anlegen",
+      "fieldLabel": "Datum",
+      "fieldMinYear": "Min. Jahr",
+      "fieldMaxYear": "Max. Jahr",
+      "createHint": "Die Jahre werden aus der Bezeichnung gelesen; bitte vor dem Speichern prüfen. Das Datum wird der gemeinsamen Liste hinzugefügt und hier ausgewählt.",
+      "alreadyListed": "Dieses Datum steht bereits in der Liste. Wählen Sie es oben aus.",
+      "yearsReversed": "Das Min. Jahr darf nicht nach dem Max. Jahr liegen.",
+      "createAndSelect": "Anlegen und auswählen",
+      "created": "Datum angelegt.",
+      "createFailed": "Datum konnte nicht angelegt werden."
     },
     "places": {
       "title": "Orte",

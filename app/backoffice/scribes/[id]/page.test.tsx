@@ -26,7 +26,7 @@ vi.mock('@/services/backoffice/scribes', () => ({
   deleteScribe: vi.fn(),
 }));
 vi.mock('@/services/backoffice/manuscripts', () => ({
-  getDates: async () => [],
+  getDates: async () => [{ id: 20, date: '1162 X 1165', min_weight: 1162, max_weight: 1165 }],
   getPlaces: async () => [
     { id: 10, name: 'Worcester' },
     { id: 11, name: 'Canterbury' },
@@ -53,6 +53,26 @@ describe('<ScribeDetailPage>', () => {
 
     await waitFor(() =>
       expect(updateScribeMock).toHaveBeenCalledWith(4, expect.objectContaining({ scriptorium: 11 }))
+    );
+  });
+
+  it("picks the scribe's period from the date list", async () => {
+    updateScribeMock.mockReset();
+    updateScribeMock.mockResolvedValue({});
+    await act(async () => {
+      renderWithQueryClient(
+        <Suspense fallback={null}>
+          <ScribeDetailPage params={Promise.resolve({ id: '4' })} />
+        </Suspense>
+      );
+    });
+
+    fireEvent.click(await screen.findByRole('combobox', { name: 'Period' }));
+    fireEvent.click(await screen.findByRole('option', { name: /1162 X 1165/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Save/ }));
+
+    await waitFor(() =>
+      expect(updateScribeMock).toHaveBeenCalledWith(4, expect.objectContaining({ period: 20 }))
     );
   });
 

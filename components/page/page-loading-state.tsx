@@ -10,6 +10,17 @@ export function PageLoadingState({ label = 'Loading…' }: { label?: string }) {
   );
 }
 
+/** For routes whose page has no skeleton of its own: shown the moment a link is clicked. */
+export function PageLoadingSkeleton() {
+  return (
+    <main className="container mx-auto min-h-screen space-y-6 px-4 py-8">
+      <Skeleton className="h-10 w-64" />
+      <Skeleton className="h-4 w-full max-w-2xl" />
+      <Skeleton className="h-96 w-full" />
+    </main>
+  );
+}
+
 export function PublicationListLoadingSkeleton() {
   return (
     <main className="container mx-auto p-4 max-w-4xl">

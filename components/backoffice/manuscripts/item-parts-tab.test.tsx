@@ -127,6 +127,26 @@ describe('ItemPartsTab', () => {
     expect(screen.queryByRole('link', { name: 'View the public page of Part B' })).toBeNull();
   });
 
+  it('expands and scrolls to the part it is opened on, and no other', () => {
+    const scrollIntoView = vi.spyOn(Element.prototype, 'scrollIntoView');
+    renderWithQueryClient(
+      <ItemPartsTab
+        historicalItemId={3}
+        itemParts={[part(5, 'Part A', 7, '12092'), part(6, 'Part B', 8, '12093')]}
+        openPartId={6}
+      />,
+      { tooltip: true }
+    );
+
+    const expanded = (name: RegExp) =>
+      screen.getByRole('button', { name }).getAttribute('aria-expanded');
+    expect(expanded(/^Part A/)).toBe('false');
+    expect(expanded(/^Part B/)).toBe('true');
+    expect(scrollIntoView).toHaveBeenCalledOnce();
+    expect((scrollIntoView.mock.contexts[0] as Element).textContent).toContain('Part B');
+    scrollIntoView.mockRestore();
+  });
+
   it('keeps an unsaved pick when another part renames the shared item', async () => {
     const client = createTestQueryClient();
     const ui = (shelfmark: string) => (

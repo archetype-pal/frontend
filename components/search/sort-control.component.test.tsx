@@ -2,8 +2,16 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
+import { ModelLabelsProvider } from '@/contexts/model-labels-context';
+import { parseModelLabels, type ModelLabelsConfig } from '@/lib/model-labels';
 import type { SearchOrdering } from '@/lib/search-sort';
 import { SortControl } from './sort-control';
+
+const SITE_LABELS = parseModelLabels({
+  labels: {
+    fieldItemDate: { en: 'Manuscript Date', fr: 'Date du manuscrit', de: 'Datum der Handschrift' },
+  },
+}) as ModelLabelsConfig;
 
 const ordering: SearchOrdering = {
   current: '-id',
@@ -16,7 +24,9 @@ const ordering: SearchOrdering = {
 describe('<SortControl>', () => {
   it('shows a visible label for the sort dropdown', () => {
     render(
-      <SortControl ordering={ordering} value={null} onChange={vi.fn()} className="inline-flex" />
+      <ModelLabelsProvider>
+        <SortControl ordering={ordering} value={null} onChange={vi.fn()} className="inline-flex" />
+      </ModelLabelsProvider>
     );
 
     expect(screen.getByText('Sort by')).toBeTruthy();
@@ -29,7 +39,16 @@ describe('<SortControl>', () => {
 
   const dateOrdering: SearchOrdering = {
     current: '-id',
-    options: ['date_min', '-date_min', 'date_max', '-date_max'].map((name) => ({
+    options: [
+      'date_min',
+      '-date_min',
+      'date_max',
+      '-date_max',
+      'manuscript_date_min',
+      '-manuscript_date_min',
+      'manuscript_date_max',
+      '-manuscript_date_max',
+    ].map((name) => ({
       name,
       text: name,
       url: `/search?ordering=${name}`,
@@ -42,12 +61,28 @@ describe('<SortControl>', () => {
     ['manuscripts', 'date_min', 'Date (earliest)'],
   ])('names the %s %s sort %s', (resultType, value, label) => {
     render(
-      <SortControl
-        ordering={dateOrdering}
-        value={value}
-        onChange={vi.fn()}
-        resultType={resultType}
-      />
+      <ModelLabelsProvider>
+        <SortControl
+          ordering={dateOrdering}
+          value={value}
+          onChange={vi.fn()}
+          resultType={resultType}
+        />
+      </ModelLabelsProvider>
+    );
+
+    expect(screen.getByText(label)).toBeTruthy();
+  });
+
+  it.each([
+    [undefined, 'manuscript_date_min', 'Text Date (earliest)'],
+    [SITE_LABELS, 'manuscript_date_min', 'Manuscript Date (earliest)'],
+    [SITE_LABELS, '-manuscript_date_max', 'Manuscript Date (latest)'],
+  ])("names the hands manuscript date sort after the site's item date", (labels, value, label) => {
+    render(
+      <ModelLabelsProvider initialConfig={labels}>
+        <SortControl ordering={dateOrdering} value={value} onChange={vi.fn()} resultType="hands" />
+      </ModelLabelsProvider>
     );
 
     expect(screen.getByText(label)).toBeTruthy();

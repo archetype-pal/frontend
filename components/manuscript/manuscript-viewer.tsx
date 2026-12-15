@@ -469,6 +469,7 @@ export default function ManuscriptViewer({
     handleTogglePublicAnnotationsVisibility,
   } = useAnnotationVisibilityFilters({
     imageId,
+    allographs,
     availableAllographFilterIds,
     availableHandFilterIds,
     a9sSnapshotLength: a9sSnapshot.length,
