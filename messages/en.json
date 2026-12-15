@@ -3220,7 +3220,6 @@
   },
   "login": {
     "title": "Sign In",
-    "description": "Connect to access the administration",
     "usernamePlaceholder": "Username",
     "usernameLabel": "Username",
     "passwordPlaceholder": "Password",

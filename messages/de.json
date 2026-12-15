@@ -3220,7 +3220,6 @@
   },
   "login": {
     "title": "Anmelden",
-    "description": "Verbinden Sie sich, um auf die Verwaltung zuzugreifen",
     "usernamePlaceholder": "Benutzername",
     "usernameLabel": "Benutzername",
     "passwordPlaceholder": "Passwort",
