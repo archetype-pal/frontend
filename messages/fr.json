@@ -95,6 +95,7 @@
     "noFilters": "Aucun filtre pour ce type",
     "activeFiltersCount": "Filtres actifs ({count})",
     "loadingTimeline": "Chargement de la chronologie…",
+    "timelineNoYear": "Non affichés (aucune année enregistrée) : {count}",
     "loadingCharts": "Chargement des graphiques…",
     "distributionError": "Impossible de charger les statistiques. Réessayez en basculant vers la vue Graphiques.",
     "noResults": "Aucun résultat dans les archives",
