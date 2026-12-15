@@ -95,6 +95,7 @@ export async function ImageHeader({ id, imageId, image }: ImageHeaderProps) {
         <BackofficeLink
           kind="item-part"
           id={id}
+          historicalItemId={manuscript?.historical_item.id}
           label="Edit in Backoffice"
           className="mt-1 shrink-0"
         />

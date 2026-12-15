@@ -13,6 +13,12 @@ describe('backofficeUrlFor', () => {
     expect(backofficeUrlFor('item-part', 42)).toBe('/backoffice/item-parts/42');
   });
 
+  it('opens the workspace on the part when its HistoricalItem id is known', () => {
+    expect(backofficeUrlFor('item-part', 42, 3)).toBe(
+      '/backoffice/manuscripts/3?tab=parts&part=42'
+    );
+  });
+
   it('routes scribe / hand / publication to their own admin sections', () => {
     expect(backofficeUrlFor('scribe', 7)).toBe('/backoffice/scribes/7');
     expect(backofficeUrlFor('hand', 7)).toBe('/backoffice/hands/7');

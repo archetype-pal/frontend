@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/contexts/auth-context';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
 import { Save, Trash2, Loader2, ArrowLeft, ExternalLink } from 'lucide-react';
 import Link from 'next/link';
@@ -62,6 +62,7 @@ export function ManuscriptWorkspace({ itemId }: ManuscriptWorkspaceProps) {
   const t = useTranslations('backoffice');
   const { isAuthenticated } = useAuth();
   const router = useRouter();
+  const searchParams = useSearchParams();
   const queryClient = useQueryClient();
   const { getLabel, getPluralLabel } = useModelLabels();
 
@@ -92,7 +93,9 @@ export function ManuscriptWorkspace({ itemId }: ManuscriptWorkspaceProps) {
   const [draft, setDraft] = useState<Partial<HistoricalItemDetail>>({});
   const [dirty, setDirty] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
-  const [activeTab, setActiveTab] = useState('details');
+  const [activeTab, setActiveTab] = useState(
+    searchParams.get('tab') === 'parts' ? 'parts' : 'details'
+  );
   const dirtyRef = useRef(dirty);
   dirtyRef.current = dirty;
 
@@ -484,7 +487,11 @@ export function ManuscriptWorkspace({ itemId }: ManuscriptWorkspaceProps) {
         </TabsContent>
 
         <TabsContent value="parts" className="mt-4">
-          <ItemPartsTab historicalItemId={itemId} itemParts={item.item_parts} />
+          <ItemPartsTab
+            historicalItemId={itemId}
+            itemParts={item.item_parts}
+            openPartId={Number(searchParams.get('part'))}
+          />
         </TabsContent>
       </Tabs>
 

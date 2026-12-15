@@ -8,7 +8,11 @@ import type { ItemPartNested } from '@/types/backoffice';
 
 const getHistoricalItem = vi.fn();
 const updateHistoricalItem = vi.fn();
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
+const urlParams = { current: new URLSearchParams() };
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push: vi.fn() }),
+  useSearchParams: () => urlParams.current,
+}));
 vi.mock('@/contexts/auth-context', () => import('@/test/mocks/auth-context'));
 vi.mock('sonner', () => import('@/test/mocks/sonner'));
 vi.mock('@/hooks/backoffice/use-lookups', () => ({
@@ -30,7 +34,9 @@ vi.mock('./catalogue-numbers-section', () => ({ CatalogueNumbersSection: () => n
 vi.mock('./descriptions-section', () => ({ DescriptionsSection: () => null }));
 vi.mock('./msdesc-section', () => ({ MsDescSection: () => null }));
 vi.mock('./current-location-section', () => ({ CurrentLocationSection: () => null }));
-vi.mock('./item-parts-tab', () => ({ ItemPartsTab: () => null }));
+vi.mock('./item-parts-tab', () => ({
+  ItemPartsTab: ({ openPartId }: { openPartId?: number }) => <p>Open part: {openPartId}</p>,
+}));
 
 import { ManuscriptWorkspace } from './manuscript-workspace';
 
@@ -66,6 +72,7 @@ function part(id: number, currentItem: number | null): ItemPartNested {
 }
 
 beforeEach(() => {
+  urlParams.current = new URLSearchParams();
   getHistoricalItem.mockReset();
   getHistoricalItem.mockResolvedValue(ITEM);
   updateHistoricalItem.mockReset();
@@ -102,6 +109,21 @@ describe('<ManuscriptWorkspace>', () => {
         expect.objectContaining({ type: 'Charter', language: 'Scots' })
       )
     );
+  });
+
+  it('opens on the Details tab', async () => {
+    renderWithQueryClient(<ManuscriptWorkspace itemId={3} />, { modelLabels: true, tooltip: true });
+
+    expect(await screen.findByDisplayValue('Latin')).toBeDefined();
+    expect(screen.queryByText(/Open part/)).toBeNull();
+  });
+
+  it('opens on the part named in the URL', async () => {
+    urlParams.current = new URLSearchParams('tab=parts&part=8');
+    renderWithQueryClient(<ManuscriptWorkspace itemId={3} />, { modelLabels: true, tooltip: true });
+
+    expect(await screen.findByText('Open part: 8')).toBeDefined();
+    expect(screen.queryByDisplayValue('Latin')).toBeNull();
   });
 
   it.each([
