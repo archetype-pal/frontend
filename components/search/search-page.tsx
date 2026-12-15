@@ -80,7 +80,8 @@ export function SearchPage({ resultType: initialType }: { resultType?: ResultTyp
   const typeLabel = resolveResultTypeLabel(s.resultType, getLabel);
   const activeCount = s.countsByType[s.resultType];
   const router = useRouter();
-  const { isSectionEnabled } = useSiteFeatures();
+  const { isSectionEnabled, getCategoryConfig } = useSiteFeatures();
+  const { textDisplay } = getCategoryConfig(s.resultType);
   const addToCompare = useCompareStore((state) => state.addItem);
   const isInCompare = useCompareStore((state) => state.isInCompare);
   const manuscriptSelectionResetKey = `${s.resultType}|${s.submittedKeyword}|${JSON.stringify(
@@ -620,6 +621,7 @@ export function SearchPage({ resultType: initialType }: { resultType?: ResultTyp
                     manuscriptSelection={compareEnabled ? manuscriptSelection : undefined}
                     showThumbnails={showThumbnails}
                     thumbnailSize={thumbnailSize}
+                    textDisplay={textDisplay}
                   />
                 ) : s.viewMode === 'timeline' ? (
                   <React.Suspense
@@ -683,6 +685,7 @@ export function SearchPage({ resultType: initialType }: { resultType?: ResultTyp
                     graphOverrides={graphOverrides}
                     manuscriptSelection={compareEnabled ? manuscriptSelection : undefined}
                     showThumbnails={showThumbnails}
+                    textDisplay={textDisplay}
                   />
                 )
               ) : s.data.count > 0 && s.queryState.offset >= s.data.count && hasPager ? (

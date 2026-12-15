@@ -2213,6 +2213,12 @@
       "categorySummary": "{columns} Sp. · {facets} Facetten",
       "columnsHeading": "Spalten",
       "facetsHeading": "Facetten",
+      "textDisplay": {
+        "heading": "Klauseltext",
+        "both": "Transkription und Übersetzung",
+        "transcription": "Nur Transkription",
+        "translation": "Nur Übersetzung"
+      },
       "headingHint": "Eigener Menüpunkt — sichtbar, sobald er eine veröffentlichte Seite enthält. Menüpunkte werden unter „Seiten“ verwaltet."
     },
     "users": {

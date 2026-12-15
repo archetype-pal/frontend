@@ -709,6 +709,35 @@ describe('ManuscriptViewer smoke test', () => {
       vi.mocked(fetchImageTextsForImage).mockResolvedValue([]);
     });
 
+    it('opens a clause hit on the text, with its region and phrase selected', async () => {
+      window.history.replaceState(null, '', '/m/1/images/4432?graph=9#mode=text&panel=both');
+      vi.mocked(fetchImageTextsForImage).mockResolvedValue([
+        {
+          ...transcription,
+          content: '<p><seg type="address" corresp="#gid-9">Omnibus hominibus</seg> rex</p>',
+        },
+      ]);
+      vi.mocked(buildInitialViewerAnnotations).mockResolvedValueOnce([
+        { id: 'db:9', target: {}, _meta: { annotationType: 'text' } },
+      ] as never);
+      render(<ManuscriptViewer imageId="4432" mode="public" />);
+      const phrase = await screen.findByText('Omnibus hominibus');
+
+      const spies = { selectAnnotationById: vi.fn(), centerOnAnnotation: vi.fn() };
+      act(() => {
+        annotoriousPropsRef.current!.exposeApi!(
+          new Proxy<Record<string, () => void>>(spies, {
+            get: (target, prop) => target[prop as string] ?? (() => undefined),
+          })
+        );
+      });
+
+      await waitFor(() => expect(spies.selectAnnotationById).toHaveBeenCalledWith('db:9'));
+      expect(spies.centerOnAnnotation).toHaveBeenCalledWith('db:9');
+      await waitFor(() => expect(phrase.getAttribute('data-graph-linked')).toBe('true'));
+      window.history.replaceState(null, '', '/');
+    });
+
     it('shows the text read only to a user who may annotate but not manage', async () => {
       renderWithText(makeCaps({ canEditTexts: false }));
 

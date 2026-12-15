@@ -2213,6 +2213,12 @@
       "categorySummary": "{columns} col · {facets} facets",
       "columnsHeading": "Columns",
       "facetsHeading": "Facets",
+      "textDisplay": {
+        "heading": "Clause text",
+        "both": "Transcription and translation",
+        "transcription": "Transcription only",
+        "translation": "Translation only"
+      },
       "headingHint": "Custom menu heading — shown when it has a published page. Manage headings under Pages."
     },
     "users": {
