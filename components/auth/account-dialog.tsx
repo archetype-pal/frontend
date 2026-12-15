@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import {
   Dialog,
   DialogBody,
@@ -17,14 +18,17 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useAuth } from '@/contexts/auth-context';
 import { BackofficeApiError } from '@/services/backoffice/api-client';
 import type { UserProfile } from '@/types';
+import { changeUserPassword } from '@/utils/api';
 
 interface AccountDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   returnFocusRef?: RefObject<HTMLElement | null>;
+  uploadsInFlight?: boolean;
 }
 
 function fieldMessages(error: unknown, field: string): string[] {
@@ -40,9 +44,11 @@ function isSignedOut(error: unknown): boolean {
 function Field({
   id,
   label,
+  hint,
   errors = [],
   ...inputProps
-}: { id: string; label: string; errors?: string[] } & ComponentProps<typeof Input>) {
+}: { id: string; label: string; hint?: string; errors?: string[] } & ComponentProps<typeof Input>) {
+  const hintId = hint ? `${id}-hint` : undefined;
   const errorId = errors.length > 0 ? `${id}-error` : undefined;
   return (
     <div className="space-y-1.5">
@@ -50,9 +56,14 @@ function Field({
       <Input
         id={id}
         aria-invalid={errors.length > 0 || undefined}
-        aria-describedby={errorId}
+        aria-describedby={[hintId, errorId].filter(Boolean).join(' ') || undefined}
         {...inputProps}
       />
+      {hint && (
+        <p id={hintId} className="text-xs text-muted-foreground">
+          {hint}
+        </p>
+      )}
       {errorId && (
         <div id={errorId} role="alert" className="space-y-0.5 text-xs text-destructive">
           {errors.map((message) => (
@@ -175,7 +186,142 @@ function ProfileForm({ user, onDone }: { user: UserProfile; onDone: () => void }
   );
 }
 
-export function AccountDialog({ open, onOpenChange, returnFocusRef }: AccountDialogProps) {
+function PasswordForm({
+  uploadsInFlight,
+  onDone,
+}: {
+  uploadsInFlight: boolean;
+  onDone: () => void;
+}) {
+  const t = useTranslations('account');
+  const tCommon = useTranslations('common');
+  const { logout } = useAuth();
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [showPasswords, setShowPasswords] = useState(false);
+  const [mismatch, setMismatch] = useState(false);
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState<unknown>(null);
+
+  const passwordType = showPasswords ? 'text' : 'password';
+  const currentPasswordErrors =
+    fieldMessages(error, 'current_password').length > 0 ? [t('currentPasswordIncorrect')] : [];
+  const newPasswordErrors = fieldMessages(error, 'new_password');
+  const throttled = error instanceof BackofficeApiError && error.status === 429;
+  const otherError =
+    error !== null && currentPasswordErrors.length + newPasswordErrors.length === 0;
+
+  const submit = async (event: FormEvent) => {
+    event.preventDefault();
+    if (pending || uploadsInFlight) return;
+    if (newPassword !== confirmPassword) {
+      setMismatch(true);
+      return;
+    }
+    setMismatch(false);
+    setPending(true);
+    setError(null);
+    try {
+      await changeUserPassword({ current_password: currentPassword, new_password: newPassword });
+      toast.success(t('passwordChanged'));
+      onDone();
+    } catch (err) {
+      if (isSignedOut(err)) {
+        onDone();
+        logout();
+        return;
+      }
+      setError(err);
+    } finally {
+      setPending(false);
+    }
+  };
+
+  return (
+    <form onSubmit={submit}>
+      <DialogBody className="space-y-4">
+        {uploadsInFlight && (
+          <Alert>
+            <AlertDescription>{t('uploadsInFlight')}</AlertDescription>
+          </Alert>
+        )}
+        {otherError && (
+          <Alert variant="destructive">
+            <AlertDescription>
+              {throttled ? t('tooManyAttempts') : t('saveFailed')}
+            </AlertDescription>
+          </Alert>
+        )}
+        <Field
+          id="account-current-password"
+          label={t('currentPassword')}
+          type={passwordType}
+          autoComplete="current-password"
+          required
+          value={currentPassword}
+          onChange={(e) => setCurrentPassword(e.target.value)}
+          errors={currentPasswordErrors}
+        />
+        <Field
+          id="account-new-password"
+          label={t('newPassword')}
+          type={passwordType}
+          autoComplete="new-password"
+          required
+          value={newPassword}
+          onChange={(e) => {
+            setNewPassword(e.target.value);
+            if (mismatch) setMismatch(false);
+          }}
+          hint={t('passwordHint')}
+          errors={newPasswordErrors}
+        />
+        <Field
+          id="account-confirm-password"
+          label={t('confirmPassword')}
+          type={passwordType}
+          autoComplete="new-password"
+          required
+          value={confirmPassword}
+          onChange={(e) => {
+            setConfirmPassword(e.target.value);
+            if (mismatch) setMismatch(false);
+          }}
+          errors={mismatch ? [t('passwordMismatch')] : []}
+        />
+        <div className="flex items-center gap-2">
+          <Checkbox
+            id="account-show-passwords"
+            checked={showPasswords}
+            onCheckedChange={(checked) => setShowPasswords(checked === true)}
+          />
+          <Label htmlFor="account-show-passwords" className="font-normal">
+            {t('showPasswords')}
+          </Label>
+        </div>
+      </DialogBody>
+      <DialogFooter className="pt-4">
+        <Button type="button" variant="outline" onClick={onDone}>
+          {tCommon('cancel')}
+        </Button>
+        <SubmitButton
+          pending={pending}
+          label={t('updatePassword')}
+          pendingLabel={t('updatingPassword')}
+          disabled={uploadsInFlight}
+        />
+      </DialogFooter>
+    </form>
+  );
+}
+
+export function AccountDialog({
+  open,
+  onOpenChange,
+  returnFocusRef,
+  uploadsInFlight = false,
+}: AccountDialogProps) {
   const t = useTranslations('account');
   const { user } = useAuth();
   const close = () => onOpenChange(false);
@@ -194,7 +340,22 @@ export function AccountDialog({ open, onOpenChange, returnFocusRef }: AccountDia
           <DialogTitle>{t('settings')}</DialogTitle>
           <DialogDescription>@{user?.username}</DialogDescription>
         </DialogHeader>
-        {user && <ProfileForm user={user} onDone={close} />}
+        {user && (
+          <Tabs defaultValue="profile">
+            <DialogBody className="pt-4">
+              <TabsList className="grid w-full grid-cols-2 bg-muted">
+                <TabsTrigger value="profile">{t('profileTab')}</TabsTrigger>
+                <TabsTrigger value="password">{t('passwordTab')}</TabsTrigger>
+              </TabsList>
+            </DialogBody>
+            <TabsContent value="profile" className="mt-0">
+              <ProfileForm user={user} onDone={close} />
+            </TabsContent>
+            <TabsContent value="password" className="mt-0">
+              <PasswordForm uploadsInFlight={uploadsInFlight} onDone={close} />
+            </TabsContent>
+          </Tabs>
+        )}
       </DialogContent>
     </Dialog>
   );

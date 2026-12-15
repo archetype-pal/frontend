@@ -274,6 +274,7 @@ export function BackofficeHeader({
         open={accountOpen}
         onOpenChange={setAccountOpen}
         returnFocusRef={accountTriggerRef}
+        uploadsInFlight={activeCount > 0}
       />
 
       <ConfirmDialog

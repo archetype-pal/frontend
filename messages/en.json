@@ -3232,11 +3232,25 @@
   "account": {
     "menuLabel": "Account menu: {name}",
     "settings": "Account settings",
+    "profileTab": "Profile",
+    "passwordTab": "Password",
     "firstName": "First name",
     "lastName": "Last name",
     "email": "Email",
+    "currentPassword": "Current password",
+    "newPassword": "New password",
+    "confirmPassword": "Confirm new password",
+    "passwordHint": "At least 8 characters, not only numbers, and not a common password.",
+    "showPasswords": "Show passwords",
+    "updatePassword": "Update password",
+    "updatingPassword": "Updating…",
+    "uploadsInFlight": "Uploads are in progress. Change your password once they finish.",
+    "passwordMismatch": "The new passwords do not match.",
+    "currentPasswordIncorrect": "The current password is incorrect.",
+    "tooManyAttempts": "Too many attempts. Wait a minute and try again.",
     "saveFailed": "Could not save. Try again.",
-    "profileSaved": "Profile saved."
+    "profileSaved": "Profile saved.",
+    "passwordChanged": "Password changed. Your other sessions are signed out."
   },
   "hand": {
     "breadcrumb": "Hands",

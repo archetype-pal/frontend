@@ -3232,11 +3232,25 @@
   "account": {
     "menuLabel": "Kontomenü: {name}",
     "settings": "Kontoeinstellungen",
+    "profileTab": "Profil",
+    "passwordTab": "Passwort",
     "firstName": "Vorname",
     "lastName": "Nachname",
     "email": "E-Mail",
+    "currentPassword": "Aktuelles Passwort",
+    "newPassword": "Neues Passwort",
+    "confirmPassword": "Neues Passwort bestätigen",
+    "passwordHint": "Mindestens 8 Zeichen, nicht nur Ziffern und kein gängiges Passwort.",
+    "showPasswords": "Passwörter anzeigen",
+    "updatePassword": "Passwort ändern",
+    "updatingPassword": "Wird geändert…",
+    "uploadsInFlight": "Es laufen noch Uploads. Ändern Sie Ihr Passwort, sobald sie abgeschlossen sind.",
+    "passwordMismatch": "Die neuen Passwörter stimmen nicht überein.",
+    "currentPasswordIncorrect": "Das aktuelle Passwort ist falsch.",
+    "tooManyAttempts": "Zu viele Versuche. Warten Sie eine Minute und versuchen Sie es erneut.",
     "saveFailed": "Speichern fehlgeschlagen. Bitte erneut versuchen.",
-    "profileSaved": "Profil gespeichert."
+    "profileSaved": "Profil gespeichert.",
+    "passwordChanged": "Passwort geändert. Ihre anderen Sitzungen wurden abgemeldet."
   },
   "hand": {
     "breadcrumb": "Hände",

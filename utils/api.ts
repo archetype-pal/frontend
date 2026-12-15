@@ -173,6 +173,18 @@ export async function updateUserProfile(changes: UserProfileChanges): Promise<Us
   return ((await response.json()) as { user: UserProfile }).user;
 }
 
+export async function changeUserPassword(passwords: {
+  current_password: string;
+  new_password: string;
+}): Promise<void> {
+  const response = await fetch('/api/auth/change-password', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(passwords),
+  });
+  await throwIfNotOk(response);
+}
+
 export type PublicationParams = {
   is_news?: boolean;
   is_featured?: boolean;
