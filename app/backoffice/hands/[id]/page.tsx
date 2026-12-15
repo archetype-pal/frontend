@@ -29,6 +29,7 @@ import {
 } from '@/components/backoffice/common/query-state';
 import { getHand, updateHand, deleteHand } from '@/services/backoffice/scribes';
 import { backofficeKeys } from '@/lib/backoffice/query-keys';
+import { backofficeUrlFor } from '@/lib/backoffice-urls';
 import { useEntityEditor } from '@/hooks/backoffice/use-entity-editor';
 import { walkPaginated } from '@/lib/backoffice/walk-paginated';
 import type { AdminItemImage } from '@/services/backoffice/manuscripts';
@@ -150,7 +151,7 @@ export default function HandDetailPage({ params }: { params: Promise<{ id: strin
         <p>
           <span className="text-muted-foreground">{t('handsDetail.labelItemPart')}</span>{' '}
           <Link
-            href={`/backoffice/manuscripts/${hand.item_part}`}
+            href={backofficeUrlFor('item-part', hand.item_part)}
             className="text-primary hover:underline"
           >
             {hand.item_part_display}
