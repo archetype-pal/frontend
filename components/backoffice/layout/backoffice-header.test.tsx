@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { TooltipProvider } from '@/components/ui/tooltip';
@@ -156,6 +156,20 @@ describe('account settings', () => {
     renderHeader();
 
     expect(await openAccountSettings()).toBeTruthy();
+  });
+
+  it.each([
+    ['holds a password change back while uploads run', 1, true],
+    ['allows a password change when nothing is uploading', 0, false],
+  ])('%s', async (_case, uploads, disabled) => {
+    activeCount = uploads;
+    renderHeader();
+    const dialog = within(await openAccountSettings());
+
+    fireEvent.mouseDown(dialog.getByRole('tab', { name: 'passwordTab' }), { button: 0 });
+
+    const submit = dialog.getByRole('button', { name: 'updatePassword' }) as HTMLButtonElement;
+    expect(submit.disabled).toBe(disabled);
   });
 });
 

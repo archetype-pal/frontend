@@ -13,7 +13,7 @@ vi.mock('@/lib/env', () => ({
 
 import { BackofficeApiError } from '@/services/backoffice/api-client';
 
-import { getCarouselImageUrl, updateUserProfile } from './api';
+import { changeUserPassword, getCarouselImageUrl, updateUserProfile } from './api';
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -99,6 +99,35 @@ describe('updateUserProfile', () => {
     stubFetch(new Response(JSON.stringify(body), { status }));
 
     const error = await rejection(updateUserProfile(CHANGES));
+
+    expect(error).toBeInstanceOf(BackofficeApiError);
+    expect(error).toMatchObject({ status, body });
+  });
+});
+
+describe('changeUserPassword', () => {
+  const PASSWORDS = { current_password: 'old-secret', new_password: 'Ax-new-quill-9' };
+
+  it('sends both passwords and resolves on 204', async () => {
+    const fetchMock = stubFetch(new Response(null, { status: 204 }));
+
+    await expect(changeUserPassword(PASSWORDS)).resolves.toBeUndefined();
+    const [url, init] = fetchMock.mock.calls[0];
+    expect([url, init?.method, JSON.parse(String(init?.body))]).toEqual([
+      '/api/auth/change-password',
+      'POST',
+      PASSWORDS,
+    ]);
+  });
+
+  it.each([
+    [400, { new_password: ['This password is too common.'] }],
+    [401, { detail: 'Invalid token.' }],
+    [429, { detail: 'Request was throttled.' }],
+  ])('rejects a %i with the parsed body', async (status, body) => {
+    stubFetch(new Response(JSON.stringify(body), { status }));
+
+    const error = await rejection(changeUserPassword(PASSWORDS));
 
     expect(error).toBeInstanceOf(BackofficeApiError);
     expect(error).toMatchObject({ status, body });
