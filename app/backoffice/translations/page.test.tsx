@@ -77,7 +77,9 @@ describe('<TranslationsPage>', () => {
   });
 
   it('keeps a home page text empty after it is saved empty', async () => {
-    const labels = { ...stored.labels };
+    // Customised, so a save response refilled with the default would reset the form.
+    const homeQuote = { en: 'Custom', fr: 'Personnalisé', de: 'Angepasst' };
+    const labels = { ...stored.labels, homeQuote };
     fetchMock.mockImplementation(async (_url: string, init?: RequestInit) => {
       if (init?.method === 'PUT') Object.assign(labels, JSON.parse(init.body as string).labels);
       return jsonResponse({ labels });
@@ -90,7 +92,7 @@ describe('<TranslationsPage>', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
 
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Save changes' })).toBeNull());
-    expect(labels.homeQuote).toEqual({ ...stored.labels.homeQuote, en: '' });
+    expect(labels.homeQuote).toEqual({ ...homeQuote, en: '' });
     expect(english.value).toBe('');
     expect(english.placeholder).toBe('');
   });
