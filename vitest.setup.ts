@@ -45,6 +45,11 @@ if (!process.env.NEXT_PUBLIC_SITE_URL) {
   process.env.NEXT_PUBLIC_SITE_URL = 'http://localhost:3000';
 }
 
+// The browser side of `lib/env.ts` reads what the root layout writes on <html>.
+if (typeof document !== 'undefined') {
+  document.documentElement.dataset.apiUrl = process.env.NEXT_PUBLIC_API_URL;
+}
+
 // jsdom lacks these browser APIs that Radix primitives + the viewer rely on.
 // Provide minimal no-op polyfills so component render tests don't crash.
 if (typeof globalThis.matchMedia !== 'function') {
