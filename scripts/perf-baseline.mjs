@@ -8,7 +8,9 @@
  * Every page makes several API calls from the frontend server, and those share
  * one hourly allowance (the API's DRF_THROTTLE_ANON_RATE). A run uses about 500
  * of it, so leave time between runs: once it is spent, pages answer 500 or
- * shrink, and their numbers mean nothing.
+ * shrink, and their numbers mean nothing. Direct API calls spend your own
+ * address's allowance (about 300 a run) and answer 429 after that: check that
+ * every Status column says 200.
  *
  * Usage:
  *   node scripts/perf-baseline.mjs https://beta.archetype-pal.ink
@@ -145,6 +147,7 @@ async function samplePath(origin, path) {
 async function sampleConcurrency(clients) {
   const heavy = [];
   const light = [];
+  const statuses = new Set();
   for (let round = 0; round <= RUNS; round++) {
     const [beside, ...burst] = await Promise.all([
       measure(`${API}${LIGHT_API}`),
@@ -153,9 +156,11 @@ async function sampleConcurrency(clients) {
     if (round === 0) continue; // opens the connections
     heavy.push(...burst.map((sample) => sample.total));
     light.push(beside.total);
+    for (const sample of [beside, ...burst]) statuses.add(sample.status);
   }
   return {
     clients,
+    status: [...statuses].join(', '),
     heavyP50: Math.round(percentile(heavy, 0.5)),
     heavyP95: Math.round(percentile(heavy, 0.95)),
     lightP50: Math.round(percentile(light, 0.5)),
@@ -205,7 +210,7 @@ if (options.json) {
   if (report.concurrency.length) {
     printTable(
       `Concurrency: N × ${HEAVY_API}, with one ${LIGHT_API} beside them`,
-      ['N', 'Heavy p50 (ms)', 'Heavy p95 (ms)', 'Light p50 (ms)', 'Light p95 (ms)'],
+      ['N', 'Status', 'Heavy p50 (ms)', 'Heavy p95 (ms)', 'Light p50 (ms)', 'Light p95 (ms)'],
       report.concurrency
     );
   }
