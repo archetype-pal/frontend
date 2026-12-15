@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { backofficeUrlFor, type BackofficeKind } from './backoffice-urls';
+import { backofficeUrlFor, type BackofficeKind, hasPublicPage } from './backoffice-urls';
 
 describe('backofficeUrlFor', () => {
   it('routes a manuscript (HistoricalItem) id straight to its workspace', () => {
@@ -36,5 +36,13 @@ describe('backofficeUrlFor', () => {
       expect(url.startsWith('/backoffice/')).toBe(true);
       expect(url.endsWith('/1')).toBe(true);
     }
+  });
+});
+
+describe('hasPublicPage', () => {
+  it('needs a current location and an id that is not the import placeholder', () => {
+    expect(hasPublicPage({ id: 7, current_item: 9 })).toBe(true);
+    expect(hasPublicPage({ id: 7, current_item: null })).toBe(false);
+    expect(hasPublicPage({ id: -1, current_item: 9 })).toBe(false);
   });
 });

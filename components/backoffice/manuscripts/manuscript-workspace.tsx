@@ -20,6 +20,7 @@ import {
 } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ConfirmDialog } from '@/components/backoffice/common/confirm-dialog';
+import { DateCombobox } from '@/components/backoffice/common/date-combobox';
 import { FieldLabel } from '@/components/backoffice/common/help-tooltip';
 import { CompletenessChecklist } from '@/components/backoffice/common/completeness-checklist';
 import { UnsavedChangesBar } from '@/components/backoffice/common/unsaved-changes-bar';
@@ -36,13 +37,14 @@ import {
   deleteHistoricalItem,
 } from '@/services/backoffice/manuscripts';
 import { backofficeKeys } from '@/lib/backoffice/query-keys';
+import { hasPublicPage } from '@/lib/backoffice-urls';
 import { toastApiError } from '@/lib/backoffice/format-api-error';
 import { useUnsavedGuard } from '@/hooks/backoffice/use-unsaved-guard';
 import { useKeyboardShortcut } from '@/hooks/backoffice/use-keyboard-shortcut';
 import { useRecentEntities } from '@/hooks/backoffice/use-recent-entities';
 import type { HistoricalItemDetail } from '@/types/backoffice';
 import { useModelLabels } from '@/contexts/model-labels-context';
-import { useDates, useFormats, useItemTypes } from '@/hooks/backoffice/use-lookups';
+import { useFormats, useItemTypes } from '@/hooks/backoffice/use-lookups';
 
 interface ManuscriptWorkspaceProps {
   itemId: number;
@@ -85,8 +87,6 @@ export function ManuscriptWorkspace({ itemId }: ManuscriptWorkspaceProps) {
   const { data: formats } = useFormats();
 
   const { data: itemTypes } = useItemTypes();
-
-  const { data: dates } = useDates();
 
   const { track } = useRecentEntities();
 
@@ -207,7 +207,7 @@ export function ManuscriptWorkspace({ itemId }: ManuscriptWorkspaceProps) {
   })();
 
   const publicPartId =
-    item.item_parts.length === 1 && item.item_parts[0].current_item !== null
+    item.item_parts.length === 1 && hasPublicPage(item.item_parts[0])
       ? item.item_parts[0].id
       : undefined;
 
@@ -400,23 +400,15 @@ export function ManuscriptWorkspace({ itemId }: ManuscriptWorkspaceProps) {
             </div>
 
             <div className="space-y-1.5">
-              <FieldLabel helpField="manuscript.date">{dateLabel}</FieldLabel>
-              <Select
-                value={String(draft.date ?? '__none')}
-                onValueChange={(val) => updateField('date', val === '__none' ? null : Number(val))}
-              >
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="__none">{t('manuscriptWorkspace.selectNone')}</SelectItem>
-                  {(dates ?? []).map((d) => (
-                    <SelectItem key={d.id} value={String(d.id)}>
-                      {d.date}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <FieldLabel helpField="manuscript.date" htmlFor="item-date">
+                {dateLabel}
+              </FieldLabel>
+              <DateCombobox
+                id="item-date"
+                value={draft.date ?? null}
+                selectedLabel={draft.date === item.date ? item.date_display : undefined}
+                onChange={(dateId) => updateField('date', dateId)}
+              />
             </div>
 
             <div className="space-y-1.5">

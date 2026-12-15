@@ -11,7 +11,6 @@ import { TextStatusBadge } from '@/components/text/text-status-badge';
 import { showActionNotification } from '@/components/ui/action-toast';
 import { Button } from '@/components/ui/button';
 import { useTextCardSplit } from '@/hooks/use-text-card-split';
-import { API_BASE_URL } from '@/lib/api-fetch';
 import { cn } from '@/lib/utils';
 import { updateImageText, type ImageTextDetail } from '@/services/image-texts';
 import { ViewerLinkBar, type ActiveRegion } from './viewer-link-bar';
@@ -332,8 +331,9 @@ function TextEditorCard({
               <ExternalLink className="h-4 w-4" />
             </Link>
           ) : null}
+          {/* Through the proxy, so staff get unpublished texts too. No trailing slash: see `proxyFetch`. */}
           <a
-            href={`${API_BASE_URL}/api/v1/manuscripts/image-texts/${text.id}/tei/`}
+            href={`/api/proxy/api/v1/manuscripts/image-texts/${text.id}/tei`}
             className="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
             title={t('text.downloadTei', { type: text.type })}
             aria-label={t('text.downloadTei', { type: text.type })}

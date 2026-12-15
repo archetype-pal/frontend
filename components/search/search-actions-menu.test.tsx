@@ -1,8 +1,16 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
+import { ModelLabelsProvider } from '@/contexts/model-labels-context';
+import { parseModelLabels, type ModelLabelsConfig } from '@/lib/model-labels';
 import type { ResultType } from '@/lib/search-types';
 import { SearchActionsMenu } from './search-actions-menu';
+
+const SITE_LABELS = parseModelLabels({
+  labels: {
+    fieldItemDate: { en: 'Manuscript Date', fr: 'Date du manuscrit', de: 'Datum der Handschrift' },
+  },
+}) as ModelLabelsConfig;
 
 const dateOrdering = {
   current: '-id',
@@ -13,30 +21,32 @@ const dateOrdering = {
   })),
 };
 
-function openMenu(resultType: ResultType) {
+function openMenu(resultType: ResultType, ordering = dateOrdering, labels?: ModelLabelsConfig) {
   render(
-    <SearchActionsMenu
-      keyword=""
-      filterCount={0}
-      resultCount={0}
-      viewMode="table"
-      setViewMode={vi.fn()}
-      showGridToggle={false}
-      showTimelineToggle={false}
-      showDistributionToggle={false}
-      hasTimelineData={false}
-      distributionEnabled={false}
-      advancedEnabled={false}
-      onToggleAdvanced={vi.fn()}
-      handleExport={vi.fn()}
-      handleFormattedExport={vi.fn()}
-      exportBusy={false}
-      resultType={resultType}
-      isResearcher={false}
-      ordering={dateOrdering}
-      sortValue={null}
-      onSortChange={vi.fn()}
-    />
+    <ModelLabelsProvider initialConfig={labels}>
+      <SearchActionsMenu
+        keyword=""
+        filterCount={0}
+        resultCount={0}
+        viewMode="table"
+        setViewMode={vi.fn()}
+        showGridToggle={false}
+        showTimelineToggle={false}
+        showDistributionToggle={false}
+        hasTimelineData={false}
+        distributionEnabled={false}
+        advancedEnabled={false}
+        onToggleAdvanced={vi.fn()}
+        handleExport={vi.fn()}
+        handleFormattedExport={vi.fn()}
+        exportBusy={false}
+        resultType={resultType}
+        isResearcher={false}
+        ordering={ordering}
+        sortValue={null}
+        onSortChange={vi.fn()}
+      />
+    </ModelLabelsProvider>
   );
   fireEvent.pointerDown(screen.getByRole('button', { name: 'Search actions' }), {
     button: 0,
@@ -50,6 +60,18 @@ describe('<SearchActionsMenu> sort section', () => {
 
     expect(screen.getByRole('menuitem', { name: 'Hand Date (earliest)' })).toBeTruthy();
     expect(screen.getByRole('menuitem', { name: 'Hand Date (latest)' })).toBeTruthy();
+  });
+
+  it("names the hands manuscript date sorts after the site's item date", () => {
+    const options = ['manuscript_date_min', 'manuscript_date_max'].map((name) => ({
+      name,
+      text: name,
+      url: `/search?ordering=${name}`,
+    }));
+    openMenu('hands', { current: '-id', options }, SITE_LABELS);
+
+    expect(screen.getByRole('menuitem', { name: 'Manuscript Date (earliest)' })).toBeTruthy();
+    expect(screen.getByRole('menuitem', { name: 'Manuscript Date (latest)' })).toBeTruthy();
   });
 
   it('keeps the plain date sorts on other tabs', () => {

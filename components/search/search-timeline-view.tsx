@@ -1,6 +1,8 @@
 'use client';
 
 import * as React from 'react';
+import { useTranslations } from 'next-intl';
+import { splitYearZero } from '@/lib/date-distribution';
 
 type SearchTimelineViewProps = {
   dateDistribution?: Record<string, number>;
@@ -23,7 +25,11 @@ function toDecadeBuckets(dist: Record<string, number> = {}): Bucket[] {
 }
 
 export function SearchTimelineView({ dateDistribution, onApplyRange }: SearchTimelineViewProps) {
-  const buckets = React.useMemo(() => toDecadeBuckets(dateDistribution), [dateDistribution]);
+  const t = useTranslations('search');
+  const { buckets, noYearCount } = React.useMemo(() => {
+    const { years, noYearCount } = splitYearZero(dateDistribution);
+    return { buckets: toDecadeBuckets(years), noYearCount };
+  }, [dateDistribution]);
   const maxCount = React.useMemo(
     () => buckets.reduce((max, bucket) => Math.max(max, bucket.count), 1),
     [buckets]
@@ -75,6 +81,11 @@ export function SearchTimelineView({ dateDistribution, onApplyRange }: SearchTim
           </button>
         ))}
       </div>
+      {noYearCount > 0 && (
+        <p className="mt-3 text-xs text-muted-foreground">
+          {t('timelineNoYear', { count: noYearCount })}
+        </p>
+      )}
     </section>
   );
 }

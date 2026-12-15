@@ -29,15 +29,15 @@ import {
 } from '@/services/backoffice/symbols';
 import { backofficeKeys } from '@/lib/backoffice/query-keys';
 import { toastApiError } from '@/lib/backoffice/format-api-error';
+import { useCharacterTypes } from '@/hooks/backoffice/use-lookups';
 import { useUnsavedGuard } from '@/hooks/backoffice/use-unsaved-guard';
 import { useKeyboardShortcut } from '@/hooks/backoffice/use-keyboard-shortcut';
-import {
-  CHARACTER_TYPES,
-  type CharacterDetail as CharacterDetailType,
-  type CharacterStructurePayload,
-  type AllographNested,
-  type Component,
-  type Feature,
+import type {
+  CharacterDetail as CharacterDetailType,
+  CharacterStructurePayload,
+  AllographNested,
+  Component,
+  Feature,
 } from '@/types/backoffice';
 
 interface CharacterDetailProps {
@@ -69,6 +69,7 @@ export function CharacterDetail({
   const { isAuthenticated } = useAuth();
   const queryClient = useQueryClient();
 
+  const { data: characterTypes } = useCharacterTypes();
   const characterTypeLabel = (type: string) => {
     const key = CHARACTER_TYPE_KEYS[type];
     return key ? t(key) : type;
@@ -84,6 +85,15 @@ export function CharacterDetail({
     queryFn: () => getCharacter(characterId),
     enabled: isAuthenticated,
   });
+
+  const storedType = character?.type;
+  // An imported type may not be configured; list it too, or the field would look empty.
+  const typeValues = [
+    ...new Set([
+      ...(characterTypes ?? []).map(({ value }) => value),
+      ...(storedType ? [storedType] : []),
+    ]),
+  ];
 
   // Local draft state for editing
   const [draft, setDraft] = useState<CharacterDetailType | null>(null);
@@ -292,9 +302,9 @@ export function CharacterDetail({
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="__none">{t('symbols.typeNone')}</SelectItem>
-              {CHARACTER_TYPES.map((charType) => (
-                <SelectItem key={charType} value={charType}>
-                  {characterTypeLabel(charType)}
+              {typeValues.map((type) => (
+                <SelectItem key={type} value={type}>
+                  {characterTypeLabel(type)}
                 </SelectItem>
               ))}
             </SelectContent>

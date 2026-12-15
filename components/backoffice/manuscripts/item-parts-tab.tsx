@@ -27,6 +27,7 @@ import { PartLocationFields, usePartLocation } from './part-location-fields';
 import { ItemPartHandsSection } from './item-part-hands-section';
 import { createItemPart, deleteItemPart } from '@/services/backoffice/manuscripts';
 import { backofficeKeys } from '@/lib/backoffice/query-keys';
+import { hasPublicPage } from '@/lib/backoffice-urls';
 import { toastApiError } from '@/lib/backoffice/format-api-error';
 import { scrollBehavior } from '@/lib/scroll-utils';
 import type { ItemPartImage, ItemPartNested } from '@/types/backoffice';
@@ -166,7 +167,7 @@ function ItemPartCard({
             </Badge>
           </div>
         </CollapsibleTrigger>
-        {part.current_item !== null ? (
+        {hasPublicPage(part) ? (
           <Link
             href={`/manuscripts/${part.id}`}
             target="_blank"

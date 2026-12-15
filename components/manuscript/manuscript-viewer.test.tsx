@@ -96,7 +96,10 @@ vi.mock('@/lib/manuscript-viewer-annotations', () => ({
   buildInitialViewerAnnotations: vi.fn(async () => []),
 }));
 
+const fetchAllographs = vi.fn(async () => [] as Allograph[]);
+
 vi.mock('@/services/manuscripts', () => ({
+  fetchAllographs: () => fetchAllographs(),
   // fetchHands returns a paginated envelope; the viewer reads `.results`.
   fetchHands: vi.fn(async () => ({ results: [] })),
 }));
@@ -282,6 +285,40 @@ describe('ManuscriptViewer smoke test', () => {
 
     const saveAfter = await screen.findByRole('button', { name: 'Save (s)' });
     expect(saveAfter).toHaveProperty('disabled', false);
+  });
+
+  it('picks up backoffice allograph edits on window focus without losing unsaved work', async () => {
+    fetchBaseData.mockResolvedValueOnce({
+      image: fakeImage,
+      manuscript: fakeManuscript,
+      allographs: [allographA],
+      imageHeight: 2000,
+    });
+    fetchAllographs.mockResolvedValueOnce([{ ...allographA, name: 'Renamed' }, allographB]);
+
+    render(<ManuscriptViewer imageId="4432" mode="editor" capabilities={EDITING_CAPS} />);
+    await screen.findByRole('button', { name: 'Image tools' });
+    await act(async () => {
+      annotoriousPropsRef.current!.exposeApi?.(mockViewerApi);
+      annotoriousPropsRef.current!.onCreate?.(draftAnnotation('draft-created-1'));
+    });
+    const loads = vi.mocked(buildInitialViewerAnnotations).mock.calls.length;
+
+    await act(async () => {
+      window.dispatchEvent(new Event('focus'));
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Filter annotations' }));
+    expect(screen.getByRole('checkbox', { name: 'Show a, Renamed' })).toBeTruthy();
+    expect(screen.getByRole('checkbox', { name: 'Show b, Anglicana' })).toBeTruthy();
+    expect(vi.mocked(buildInitialViewerAnnotations).mock.calls.length).toBe(loads);
+    expect(screen.getByRole('button', { name: 'Save (s)' })).toHaveProperty('disabled', false);
+    // An annotation given the new allograph stays on the image.
+    expect(
+      annotoriousPropsRef.current!.annotationFilter?.(
+        savedImageAnnotation('db:7', allographB.id) as unknown as A9sAnnotation
+      )
+    ).toBe(true);
   });
 
   it('saves a reshaped text region once, after the reshape stops', async () => {

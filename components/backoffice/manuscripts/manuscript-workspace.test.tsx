@@ -16,7 +16,9 @@ vi.mock('next/navigation', () => ({
 vi.mock('@/contexts/auth-context', () => import('@/test/mocks/auth-context'));
 vi.mock('sonner', () => import('@/test/mocks/sonner'));
 vi.mock('@/hooks/backoffice/use-lookups', () => ({
-  useDates: () => ({ data: [] }),
+  useDates: () => ({
+    data: [{ id: 20, date: '1162 X 1165', min_weight: 1162, max_weight: 1165 }],
+  }),
   useFormats: () => ({ data: [] }),
   useItemTypes: () => ({
     data: [
@@ -136,6 +138,18 @@ describe('<ManuscriptWorkspace>', () => {
     expect(screen.queryByText(/Open part/)).toBeNull();
     fireEvent.mouseDown(parts);
     expect(screen.getByText(/Open part/).textContent).toBe('Open part: ');
+  });
+
+  it('picks the date from the shared list', async () => {
+    renderWithQueryClient(<ManuscriptWorkspace itemId={3} />, { modelLabels: true, tooltip: true });
+
+    fireEvent.click(await screen.findByRole('combobox', { name: /^Date/ }));
+    fireEvent.click(await screen.findByRole('option', { name: /1162 X 1165/ }));
+    fireEvent.click(screen.getAllByRole('button', { name: /save/i })[0]);
+
+    await waitFor(() =>
+      expect(updateHistoricalItem).toHaveBeenCalledWith(3, expect.objectContaining({ date: 20 }))
+    );
   });
 
   it.each([
