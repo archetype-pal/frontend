@@ -299,7 +299,6 @@
     "tabs": {
       "selectedImage": "Image sélectionnée",
       "annotations": "Annotations",
-      "otherImages": "Autres images",
       "imageCopyright": "Droits de l'image",
       "ariaLabel": "Onglets de l'image"
     },
@@ -501,6 +500,16 @@
       "person": "Personne",
       "loading": "Chargement…",
       "idiographs": "{count} formes de lettres enregistrées"
+    },
+    "pager": {
+      "previous": "Image précédente",
+      "next": "Image suivante",
+      "position": "{current} / {total}",
+      "showAll": "{current} / {total} : afficher toutes les images",
+      "dialogTitle": "Toutes les images",
+      "dialogDescription": "{total, plural, one {# image} other {# images}} de ce manuscrit. Choisissez-en une pour l'ouvrir.",
+      "imageAlt": "Image du manuscrit {locus}",
+      "untitled": "Image {id}"
     }
   },
   "annotation": {
