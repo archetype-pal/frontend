@@ -96,9 +96,12 @@ function renderSection(links: TextItemPart[] = [GOSPEL_LINK, PSALTER_LINK]) {
   return { client, setLinks, invalidateSpy: vi.spyOn(client, 'invalidateQueries') };
 }
 
+// A date option reads as its label, then its years.
+const named = (label: string) => (name: string) => name.replace(/\s+\d+(–\d+)?$/, '') === label;
+
 async function chooseOption(trigger: HTMLElement, option: string) {
-  fireEvent.keyDown(trigger, { key: 'ArrowDown' });
-  fireEvent.click(await screen.findByRole('option', { name: option }));
+  fireEvent.click(trigger);
+  fireEvent.click(await screen.findByRole('option', { name: named(option) }));
 }
 
 function searchTexts(value: string) {
@@ -408,16 +411,14 @@ describe('ItemPartContentsSection', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Edit Gospel of Mark in Part A' }));
 
     const probable = screen.getByRole('combobox', { name: 'Probable text dates' });
-    fireEvent.keyDown(probable, { key: 'ArrowDown' });
-    await screen.findByRole('option', { name: '1150' });
-    expect(screen.queryByRole('option', { name: 's. xii' })).toBeNull();
+    fireEvent.click(probable);
+    await screen.findByRole('option', { name: named('1150') });
+    expect(screen.queryByRole('option', { name: named('s. xii') })).toBeNull();
     fireEvent.keyDown(screen.getByRole('listbox'), { key: 'Escape' });
 
     await chooseOption(screen.getByRole('combobox', { name: 'Text date' }), 'None');
-    fireEvent.keyDown(screen.getByRole('combobox', { name: 'Probable text dates' }), {
-      key: 'ArrowDown',
-    });
-    expect(await screen.findByRole('option', { name: 's. xii' })).toBeDefined();
+    fireEvent.click(screen.getByRole('combobox', { name: 'Probable text dates' }));
+    expect(await screen.findByRole('option', { name: named('s. xii') })).toBeDefined();
   });
 
   it('drops a probable date once it becomes the text date', async () => {

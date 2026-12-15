@@ -15,14 +15,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import { ConfirmDialog } from '@/components/backoffice/common/confirm-dialog';
+import { DateCombobox } from '@/components/backoffice/common/date-combobox';
 import { DateListField } from '@/components/backoffice/common/date-list-field';
 import { FieldLabel } from '@/components/backoffice/common/help-tooltip';
 import { BackofficeInlineError } from '@/components/backoffice/common/query-state';
@@ -40,8 +34,6 @@ import { backofficeKeys } from '@/lib/backoffice/query-keys';
 import { toastApiError } from '@/lib/backoffice/format-api-error';
 import type { TextItemPart } from '@/types/backoffice';
 import { TextCombobox, type TextChoice } from './text-combobox';
-
-const NO_DATE = '__none';
 
 interface ItemPartContentsSectionProps {
   historicalItemId: number;
@@ -197,38 +189,6 @@ export function ItemPartContentsSection({
   );
 }
 
-function DateSelect({
-  id,
-  value,
-  onChange,
-}: {
-  id: string;
-  value: number | null;
-  onChange: (value: number | null) => void;
-}) {
-  const t = useTranslations('backoffice');
-  const { data: dates } = useDates();
-
-  return (
-    <Select
-      value={value === null ? NO_DATE : String(value)}
-      onValueChange={(next) => onChange(next === NO_DATE ? null : Number(next))}
-    >
-      <SelectTrigger id={id}>
-        <SelectValue />
-      </SelectTrigger>
-      <SelectContent>
-        <SelectItem value={NO_DATE}>{t('manuscriptWorkspace.selectNone')}</SelectItem>
-        {(dates ?? []).map((date) => (
-          <SelectItem key={date.id} value={String(date.id)}>
-            {date.date}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
-  );
-}
-
 function AddTextDialog({
   historicalItemId,
   itemPartId,
@@ -297,12 +257,12 @@ function AddTextDialog({
           {choice?.id === null && (
             <div className="space-y-1.5">
               <FieldLabel htmlFor="new-text-date">{t('manuscriptsDetail.textDate')}</FieldLabel>
-              <DateSelect id="new-text-date" value={textDate} onChange={setTextDate} />
+              <DateCombobox id="new-text-date" value={textDate} onChange={setTextDate} />
             </div>
           )}
           <div className="space-y-1.5">
             <FieldLabel htmlFor="new-text-copy-date">{t('manuscriptsDetail.copyDate')}</FieldLabel>
-            <DateSelect id="new-text-copy-date" value={copyDate} onChange={setCopyDate} />
+            <DateCombobox id="new-text-copy-date" value={copyDate} onChange={setCopyDate} />
           </div>
           <div className="space-y-1.5">
             <FieldLabel htmlFor="new-text-locus">{t('manuscriptsNew.fieldLocus')}</FieldLabel>
@@ -441,9 +401,10 @@ function EditTextDialog({
           </div>
           <div className="space-y-1.5">
             <FieldLabel htmlFor="edit-text-date">{t('manuscriptsDetail.textDate')}</FieldLabel>
-            <DateSelect
+            <DateCombobox
               id="edit-text-date"
               value={textDate}
+              selectedLabel={textDate === link.text_date ? link.text_date_display : undefined}
               onChange={(next) => {
                 setTextDate(next);
                 setProbableDates((prev) => prev.filter((dateId) => dateId !== next));
@@ -487,7 +448,12 @@ function EditTextDialog({
           )}
           <div className="space-y-1.5">
             <FieldLabel htmlFor="edit-text-copy-date">{t('manuscriptsDetail.copyDate')}</FieldLabel>
-            <DateSelect id="edit-text-copy-date" value={copyDate} onChange={setCopyDate} />
+            <DateCombobox
+              id="edit-text-copy-date"
+              value={copyDate}
+              selectedLabel={copyDate === link.copy_date ? link.copy_date_display : undefined}
+              onChange={setCopyDate}
+            />
           </div>
           <div className="space-y-1.5">
             <FieldLabel htmlFor="edit-text-locus">{t('manuscriptsNew.fieldLocus')}</FieldLabel>
