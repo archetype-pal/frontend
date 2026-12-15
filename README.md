@@ -49,7 +49,7 @@ node scripts/perf-baseline.mjs http://localhost:3000 --api http://localhost:8000
 
 ## Host-Native Alternative (pnpm)
 
-Requires Node 26+ and pnpm 11 (`packageManager` pins `pnpm@11.9.0`), plus a
+Requires Node 26+ and pnpm 12 (`packageManager` pins the version), plus a
 `.env`:
 
 ```bash
