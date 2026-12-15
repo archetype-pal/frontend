@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { SearchDistributionPanel } from './search-distribution-panel';
 
 describe('SearchDistributionPanel', () => {
-  it('leaves undated records out of the years', () => {
+  it('leaves records with no year out of the years', () => {
     render(<SearchDistributionPanel byDate={{ '0': 93, '1124': 5 }} />);
 
     expect(screen.getByText('1124')).toBeTruthy();

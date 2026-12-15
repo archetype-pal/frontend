@@ -95,6 +95,7 @@
     "noFilters": "No filters for this type",
     "activeFiltersCount": "Active filters ({count})",
     "loadingTimeline": "Loading timeline…",
+    "timelineNoYear": "Not shown (no year recorded): {count}",
     "loadingCharts": "Loading charts…",
     "distributionError": "Could not load distribution stats. Please retry by toggling the Charts view.",
     "noResults": "Nothing in the archive matches",

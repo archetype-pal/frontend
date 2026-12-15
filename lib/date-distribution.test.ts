@@ -1,17 +1,17 @@
 import { describe, expect, it } from 'vitest';
 
-import { splitUndated } from './date-distribution';
+import { splitYearZero } from './date-distribution';
 
-describe('splitUndated', () => {
+describe('splitYearZero', () => {
   it('takes year 0 out of the years and reports its count', () => {
-    expect(splitUndated({ '0': 16, '1095': 2, '1124': 5 })).toEqual({
-      dated: { '1095': 2, '1124': 5 },
-      undatedCount: 16,
+    expect(splitYearZero({ '0': 16, '1095': 2, '1124': 5 })).toEqual({
+      years: { '1095': 2, '1124': 5 },
+      noYearCount: 16,
     });
   });
 
-  it('reports no undated records when the facet has none, or is missing', () => {
-    expect(splitUndated({ '1095': 2 })).toEqual({ dated: { '1095': 2 }, undatedCount: 0 });
-    expect(splitUndated(undefined)).toEqual({ dated: {}, undatedCount: 0 });
+  it('reports no such records when the facet has none, or is missing', () => {
+    expect(splitYearZero({ '1095': 2 })).toEqual({ years: { '1095': 2 }, noYearCount: 0 });
+    expect(splitYearZero(undefined)).toEqual({ years: {}, noYearCount: 0 });
   });
 });

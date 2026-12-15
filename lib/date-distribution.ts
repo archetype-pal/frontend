@@ -1,8 +1,8 @@
-/** Undated records are indexed as year 0, which is not a year to plot. */
-export function splitUndated(distribution: Record<string, number> = {}): {
-  dated: Record<string, number>;
-  undatedCount: number;
+/** Records whose date has no numeric year, such as "probably early 13C", are indexed as year 0. */
+export function splitYearZero(distribution: Record<string, number> = {}): {
+  years: Record<string, number>;
+  noYearCount: number;
 } {
-  const { '0': undatedCount = 0, ...dated } = distribution;
-  return { dated, undatedCount };
+  const { '0': noYearCount = 0, ...years } = distribution;
+  return { years, noYearCount };
 }
