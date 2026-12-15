@@ -93,7 +93,7 @@ export function SortControl({
         }
       >
         <SelectTrigger
-          className="h-8 w-auto max-w-[150px] gap-1.5 border-border/80 bg-background text-xs"
+          className="h-8 w-auto max-w-[156px] gap-1.5 border-border/80 bg-background text-xs"
           aria-label={t('sortByLabel')}
           title={t('sortByLabel')}
         >
