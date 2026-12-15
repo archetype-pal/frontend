@@ -661,7 +661,8 @@
     },
     "publicationsList": {
       "noPostsFound": "No posts found.",
-      "recentPosts": "Recent Posts"
+      "recentPosts": "Recent Posts",
+      "taggedTitle": "Posts tagged “{tag}”"
     }
   },
   "collection": {

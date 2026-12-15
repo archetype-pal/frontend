@@ -9,11 +9,13 @@ import {
   getPublicationItem,
   PublicationNotFoundError,
   type Publication,
+  type PublicationTag,
   getPublications,
 } from '@/utils/api';
 import {
   PUBLICATION_KIND_CONFIG,
   publicationMatchesKind,
+  publicationTagHref,
   type PublicationKind,
 } from '@/lib/publications';
 import { PageLoadingState } from '@/components/page/page-loading-state';
@@ -31,6 +33,12 @@ export const fetchPublicationBySlug = cache(async (slug: string): Promise<Public
   }
 });
 
+/** The tag with this slug, or null when no published publication carries it. */
+export const fetchPublicationTag = cache(async (slug: string): Promise<PublicationTag | null> => {
+  const { results } = await getPublications({ keyword: slug, limit: 1 });
+  return results[0]?.tags?.find((tag) => tag.slug === slug) ?? null;
+});
+
 export async function PublicationListPage({ kind }: { kind: PublicationKind }) {
   const config = PUBLICATION_KIND_CONFIG[kind];
   const t = await getTranslations('content');
@@ -41,6 +49,19 @@ export async function PublicationListPage({ kind }: { kind: PublicationKind }) {
         title={title}
         categoryFlag={config.queryFlag}
         basePath={config.routeBase}
+      />
+    </Suspense>
+  );
+}
+
+export async function PublicationTagPage({ tag }: { tag: PublicationTag }) {
+  const t = await getTranslations('content');
+  return (
+    <Suspense fallback={<PageLoadingState label={t('blog.loadingPublications')} />}>
+      <PaginatedPublications
+        title={t('publicationsList.taggedTitle', { tag: tag.name })}
+        tagSlug={tag.slug}
+        basePath={publicationTagHref(tag.slug)}
       />
     </Suspense>
   );
@@ -113,7 +134,7 @@ export async function PublicationDetailPage({
             date={item.published_at ?? ''}
             excerpt={item.content}
             slug={`${config.routeBase}/${item.slug}`}
-            keywords={item.keywords}
+            tags={item.tags}
             commentsCount={item.number_of_comments}
             showShareBtns
             showReadMoreBtn={false}

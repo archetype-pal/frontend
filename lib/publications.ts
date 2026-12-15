@@ -67,6 +67,11 @@ export function getPublicationRoutes(
   );
 }
 
+/** The page listing every publication, of any kind, that carries a tag. */
+export function publicationTagHref(tagSlug: string): string {
+  return `/publications/tags/${encodeURIComponent(tagSlug)}`;
+}
+
 /**
  * A publication date for readers, e.g. "3 March 2025". Empty for a null,
  * empty or malformed value so the UI never shows the literal "Invalid Date".
