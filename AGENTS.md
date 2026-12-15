@@ -33,7 +33,10 @@
   publication kinds) 404s itself from its layout; the detail routes look their
   record up in a layout through a loader wrapped in React's `cache()`, which
   the page reuses. Search has no route-level `loading.tsx`, since its category
-  redirect needs the category, which only the page sees.
+  redirect needs the category, which only the page sees. For the same reason there
+  is no site-wide `app/(site)/loading.tsx`: it would sit above every gate and
+  turn their 404s into 200s. The home page has its own through the `(home)`
+  route group.
 - Site settings and labels (`readSiteFeatures`, `readModelLabels`) are read
   fresh on every request, never from Next's data cache, and shared within it
   through `cache()`.
