@@ -14,12 +14,14 @@ import {
 } from '@/utils/api';
 import {
   PUBLICATION_KIND_CONFIG,
+  publicationHref,
   publicationMatchesKind,
   publicationTagHref,
   type PublicationKind,
 } from '@/lib/publications';
 import { PageLoadingState } from '@/components/page/page-loading-state';
 import { BackofficeLink } from '@/components/common/backoffice-link';
+import { readSiteFeatures } from '@/lib/site-features-server';
 import { readModelLabels } from '@/lib/model-labels-server';
 import { resolveModelLabel, type ModelLabelLocale } from '@/lib/model-labels';
 
@@ -33,10 +35,14 @@ export const fetchPublicationBySlug = cache(async (slug: string): Promise<Public
   }
 });
 
-/** The tag with this slug, or null when no published publication carries it. */
+/** The tag with this slug, or null when no publication the tag page can list carries it. */
 export const fetchPublicationTag = cache(async (slug: string): Promise<PublicationTag | null> => {
-  const { results } = await getPublications({ keyword: slug, limit: 1 });
-  return results[0]?.tags?.find((tag) => tag.slug === slug) ?? null;
+  const [{ results }, { sections }] = await Promise.all([
+    getPublications({ keyword: slug, limit: 100 }),
+    readSiteFeatures(),
+  ]);
+  const listed = results.find((item) => publicationHref(item, (key) => sections[key] !== false));
+  return listed?.tags?.find((tag) => tag.slug === slug) ?? null;
 });
 
 export async function PublicationListPage({ kind }: { kind: PublicationKind }) {

@@ -10,7 +10,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { PageBanner } from '@/components/layout/page-banner';
 import { DataPagination } from '@/components/ui/data-pagination';
 import { useSiteFeatures } from '@/contexts/site-features-context';
-import { getPublicationRoutes, PUBLICATION_KIND_CONFIG } from '@/lib/publications';
+import { publicationHref } from '@/lib/publications';
 import { cn } from '@/lib/utils';
 
 type PaginatedPublicationsProps = {
@@ -107,15 +107,11 @@ export default function PaginatedPublications({
     fetchRecent();
   }, [categoryFlag]);
 
-  const publicationHref = (article: Publication): string | undefined =>
-    categoryFlag
-      ? `${basePath}/${article.slug}`
-      : getPublicationRoutes(article, article.slug).find(({ kind }) =>
-          isSectionEnabled(PUBLICATION_KIND_CONFIG[kind].sectionKey)
-        )?.href;
   // A post with no public page (no kind, or only kinds that are switched off) is not listed.
   const listed = articles?.flatMap((article) => {
-    const href = publicationHref(article);
+    const href = categoryFlag
+      ? `${basePath}/${article.slug}`
+      : publicationHref(article, isSectionEnabled);
     return href ? [{ article, href }] : [];
   });
 

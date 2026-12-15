@@ -67,6 +67,16 @@ export function getPublicationRoutes(
   );
 }
 
+/** A publication's page under its first kind that is switched on; undefined when it has no public page. */
+export function publicationHref(
+  publication: PublicationChannelFlags & { slug: string },
+  isSectionEnabled: (section: PublicationKindConfig['sectionKey']) => boolean
+): string | undefined {
+  return getPublicationRoutes(publication, publication.slug).find(({ kind }) =>
+    isSectionEnabled(PUBLICATION_KIND_CONFIG[kind].sectionKey)
+  )?.href;
+}
+
 /** The page listing every publication, of any kind, that carries a tag. */
 export function publicationTagHref(tagSlug: string): string {
   return `/publications/tags/${encodeURIComponent(tagSlug)}`;
