@@ -12,7 +12,6 @@ interface ManuscriptTabsProps {
   imageId: string;
   counts?: {
     annotations?: number;
-    otherImages?: number;
   };
 }
 
@@ -28,12 +27,6 @@ export function ManuscriptTabs({ manuscriptId, imageId, counts }: ManuscriptTabs
       label: t('tabs.annotations'),
       icon: FileText,
       countKey: 'annotations' as const,
-    },
-    {
-      segment: 'other-images',
-      label: t('tabs.otherImages'),
-      icon: ImageIcon,
-      countKey: 'otherImages' as const,
     },
     { segment: 'copyright', label: t('tabs.imageCopyright'), icon: Info, countKey: undefined },
   ];

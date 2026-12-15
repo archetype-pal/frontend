@@ -17,6 +17,9 @@ export const backofficeKeys = {
     all: () => [...backofficeKeys.all, 'characters'] as const,
     detail: (id: number) => [...backofficeKeys.characters.all(), 'detail', id] as const,
   },
+  characterTypes: {
+    all: () => [...backofficeKeys.all, 'character-types'] as const,
+  },
   components: {
     all: () => [...backofficeKeys.all, 'components'] as const,
   },
@@ -173,4 +176,6 @@ export const backofficeKeys = {
   qualityDashboard: () => [...backofficeKeys.all, 'quality-dashboard'] as const,
   sanityChecks: () => [...backofficeKeys.all, 'sanity-checks'] as const,
   commentEmailSetting: () => [...backofficeKeys.all, 'comment-email-setting'] as const,
+  userCommentEmailSetting: (userId: number) =>
+    [...backofficeKeys.commentEmailSetting(), userId] as const,
 } as const;

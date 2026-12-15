@@ -1,3 +1,4 @@
+import type { TextDisplayMode } from '@/types/annotation-viewer';
 import { isRecord } from './is-record';
 import {
   getDefaultVisibleColumns,
@@ -56,6 +57,8 @@ export type SearchCategoryConfig = {
   enabled: boolean;
   visibleColumns: string[];
   visibleFacets: string[];
+  /** Clauses only: which of a clause's texts the results show. Absent = both. */
+  textDisplay?: TextDisplayMode;
 };
 
 /**

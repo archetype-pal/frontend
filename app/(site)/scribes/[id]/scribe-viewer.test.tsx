@@ -98,3 +98,28 @@ describe('ScribeViewer dating', () => {
     expect(screen.queryByText('Dating notes')).toBeNull();
   });
 });
+
+describe('ScribeViewer Idiographs tab', () => {
+  it('names the character with the allograph, once when they match, in label order', () => {
+    nav.search = 'tab=idiographs';
+    render(
+      <SiteFeaturesProvider initialConfig={getDefaultConfig()}>
+        <ScribeViewer
+          scribe={{
+            id: 1,
+            name: 'Scribe',
+            idiographs: [
+              { id: 58, name: '2-shaped', character: 'r' },
+              { id: 16, name: 'b', character: 'b' },
+              { id: 40, name: 'r', character: 'r' },
+            ],
+          }}
+          hands={[]}
+        />
+      </SiteFeaturesProvider>
+    );
+
+    const labels = screen.getAllByText(/^(b|r|r, 2-shaped)$/).map((node) => node.textContent);
+    expect(labels).toEqual(['b', 'r', 'r, 2-shaped']);
+  });
+});

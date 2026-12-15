@@ -24,6 +24,7 @@ export interface Description {
 }
 
 export interface HistoricalItem {
+  id: number;
   type: string;
   format: string;
   date: number | null;

@@ -14,6 +14,7 @@ import Link from 'next/link';
 import { useTabNavigation } from '@/hooks/use-tab-navigation';
 import type { ScribeDetail, ScribeHand } from '@/types/scribe-detail';
 import { Calendar, CalendarClock, Building2, NotebookPen, User, PenTool, Pen } from 'lucide-react';
+import { formatAllographLabel } from '@/lib/allograph-labels';
 import { sanitizeHtml } from '@/lib/sanitize-html';
 import { BackofficeLink } from '@/components/common/backoffice-link';
 import { useSiteFeatures } from '@/contexts/site-features-context';
@@ -38,6 +39,12 @@ export function ScribeViewer({ scribe, hands }: ScribeViewerProps) {
   const datingNotes = datingShown ? (scribe.dating_notes?.trim() ?? '') : '';
 
   const period = scribe.period ?? scribe.date ?? null;
+  const idiographs = (scribe.idiographs ?? [])
+    .map(({ id, name, character }) => ({
+      id,
+      label: formatAllographLabel({ name, character_name: character }),
+    }))
+    .sort((a, b) => a.label.localeCompare(b.label));
 
   return (
     <main className="container mx-auto p-4 max-w-6xl">
@@ -68,7 +75,7 @@ export function ScribeViewer({ scribe, hands }: ScribeViewerProps) {
             {t('tabs.hands')} ({hands.length})
           </TabsTrigger>
           <TabsTrigger value="idiographs">
-            {t('tabs.idiographs')} ({scribe.idiographs?.length ?? 0})
+            {t('tabs.idiographs')} ({idiographs.length})
           </TabsTrigger>
         </TabsList>
 
@@ -202,15 +209,15 @@ export function ScribeViewer({ scribe, hands }: ScribeViewerProps) {
 
         {/* Idiographs Tab */}
         <TabsContent value="idiographs">
-          {scribe.idiographs && scribe.idiographs.length > 0 ? (
+          {idiographs.length > 0 ? (
             <div className="rounded-lg border bg-card p-6">
               <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
-                {scribe.idiographs.map((idiograph) => (
+                {idiographs.map((idiograph) => (
                   <div
                     key={idiograph.id}
                     className="rounded-md border bg-muted/30 px-3 py-2 text-sm font-medium"
                   >
-                    {idiograph.name}
+                    {idiograph.label}
                   </div>
                 ))}
               </div>

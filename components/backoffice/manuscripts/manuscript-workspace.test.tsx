@@ -13,8 +13,13 @@ const DATES = [
   { id: 1, date: '1150', min_weight: 1150, max_weight: 1150 },
   { id: 2, date: 's. xii med.', min_weight: 1133, max_weight: 1166 },
   { id: 3, date: 's. xii ex.', min_weight: 1170, max_weight: 1200 },
+  { id: 20, date: '1162 X 1165', min_weight: 1162, max_weight: 1165 },
 ];
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
+const urlParams = { current: new URLSearchParams() };
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push: vi.fn() }),
+  useSearchParams: () => urlParams.current,
+}));
 vi.mock('@/contexts/auth-context', () => import('@/test/mocks/auth-context'));
 vi.mock('sonner', () => import('@/test/mocks/sonner'));
 vi.mock('@/hooks/backoffice/use-lookups', () => ({
@@ -36,7 +41,9 @@ vi.mock('./catalogue-numbers-section', () => ({ CatalogueNumbersSection: () => n
 vi.mock('./descriptions-section', () => ({ DescriptionsSection: () => null }));
 vi.mock('./msdesc-section', () => ({ MsDescSection: () => null }));
 vi.mock('./current-location-section', () => ({ CurrentLocationSection: () => null }));
-vi.mock('./item-parts-tab', () => ({ ItemPartsTab: () => null }));
+vi.mock('./item-parts-tab', () => ({
+  ItemPartsTab: ({ openPartId }: { openPartId?: number }) => <p>Open part: {openPartId}</p>,
+}));
 
 import { ManuscriptWorkspace } from './manuscript-workspace';
 
@@ -73,6 +80,7 @@ function part(id: number, currentItem: number | null): ItemPartNested {
 }
 
 beforeEach(() => {
+  urlParams.current = new URLSearchParams();
   datesLookup.mockReset();
   datesLookup.mockReturnValue({ data: DATES, isError: false });
   getHistoricalItem.mockReset();
@@ -110,6 +118,45 @@ describe('<ManuscriptWorkspace>', () => {
         3,
         expect.objectContaining({ type: 'Charter', language: 'Scots' })
       )
+    );
+  });
+
+  it('opens on the Details tab', async () => {
+    renderWithQueryClient(<ManuscriptWorkspace itemId={3} />, { modelLabels: true, tooltip: true });
+
+    expect(await screen.findByDisplayValue('Latin')).toBeDefined();
+    expect(screen.queryByText(/Open part/)).toBeNull();
+  });
+
+  it('opens on the part named in the URL', async () => {
+    urlParams.current = new URLSearchParams('tab=parts&part=8');
+    renderWithQueryClient(<ManuscriptWorkspace itemId={3} />, { modelLabels: true, tooltip: true });
+
+    expect(await screen.findByText('Open part: 8')).toBeDefined();
+    expect(screen.queryByDisplayValue('Latin')).toBeNull();
+  });
+
+  it('does not return to the part named in the URL after a tab change', async () => {
+    urlParams.current = new URLSearchParams('tab=parts&part=8');
+    renderWithQueryClient(<ManuscriptWorkspace itemId={3} />, { modelLabels: true, tooltip: true });
+    await screen.findByText('Open part: 8');
+
+    const [details, parts] = screen.getAllByRole('tab');
+    fireEvent.mouseDown(details);
+    expect(screen.queryByText(/Open part/)).toBeNull();
+    fireEvent.mouseDown(parts);
+    expect(screen.getByText(/Open part/).textContent).toBe('Open part: ');
+  });
+
+  it('picks the date from the shared list', async () => {
+    renderWithQueryClient(<ManuscriptWorkspace itemId={3} />, { modelLabels: true, tooltip: true });
+
+    fireEvent.click(await screen.findByRole('combobox', { name: /^Attributed date/ }));
+    fireEvent.click(await screen.findByRole('option', { name: /1162 X 1165/ }));
+    fireEvent.click(screen.getAllByRole('button', { name: /save/i })[0]);
+
+    await waitFor(() =>
+      expect(updateHistoricalItem).toHaveBeenCalledWith(3, expect.objectContaining({ date: 20 }))
     );
   });
 
@@ -159,10 +206,8 @@ describe('<ManuscriptWorkspace> dating', () => {
     renderWithQueryClient(<ManuscriptWorkspace itemId={3} />, { modelLabels: true, tooltip: true });
 
     await screen.findByRole('button', { name: 'Remove s. xii med.' });
-    fireEvent.keyDown(screen.getByRole('combobox', { name: /Attributed date/ }), {
-      key: 'Enter',
-    });
-    fireEvent.click(await screen.findByRole('option', { name: 's. xii med.' }));
+    fireEvent.click(screen.getByRole('combobox', { name: /Attributed date/ }));
+    fireEvent.click(await screen.findByRole('option', { name: /^s\. xii med\./ }));
 
     expect(screen.queryByRole('button', { name: 'Remove s. xii med.' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));

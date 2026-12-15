@@ -25,15 +25,6 @@ export interface BackofficePlace {
 
 // ── Symbols ─────────────────────────────────────────────────────────────
 
-export const CHARACTER_TYPES = [
-  'Majuscule Letter',
-  'Minuscule Letter',
-  'Numeral',
-  'Punctuation',
-  'Symbol',
-  'Accent',
-] as const;
-
 export interface Feature {
   id: number;
   name: string;
@@ -111,6 +102,10 @@ export interface Repository {
   place_display: string | null;
   url: string | null;
   type: string | null;
+  rights_statement: string;
+  attribution: string;
+  /** Staff-only. */
+  rights_notes: string;
   current_item_count?: number;
 }
 
@@ -166,6 +161,9 @@ export interface ItemPartImage {
   image_path: string | null;
   locus: string;
   tags: string[];
+  /** The image's own copyright notice; empty inherits the repository's. */
+  rights_statement: string;
+  attribution: string;
   text_count: number;
 }
 

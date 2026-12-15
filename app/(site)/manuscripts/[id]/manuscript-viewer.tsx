@@ -352,6 +352,7 @@ export function ManuscriptViewer({
             <BackofficeLink
               kind="item-part"
               id={manuscript.id}
+              historicalItemId={historical.id}
               className="ml-auto border-l border-border pl-3"
             />
           </div>
