@@ -2226,6 +2226,12 @@
       "categorySummary": "{columns} col. · {facets} facettes",
       "columnsHeading": "Colonnes",
       "facetsHeading": "Facettes",
+      "textDisplay": {
+        "heading": "Texte des clauses",
+        "both": "Transcription et traduction",
+        "transcription": "Transcription seule",
+        "translation": "Traduction seule"
+      },
       "headingHint": "Rubrique personnalisée — affichée dès qu’elle contient une page publiée. Les rubriques se gèrent dans Pages."
     },
     "users": {

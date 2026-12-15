@@ -7,6 +7,7 @@ import { IiifImage } from '@/components/ui/iiif-image';
 import Link from 'next/link';
 import { ArrowUp, ArrowDown } from 'lucide-react';
 import type { ResultType } from '@/lib/search-types';
+import type { TextDisplayMode } from '@/types/annotation-viewer';
 import type {
   ClauseListItem,
   GraphListItem,
@@ -30,7 +31,14 @@ import { Checkbox } from '@/components/ui/checkbox';
 import type { ManuscriptCompareSelection } from '@/hooks/search/use-manuscript-compare-selection';
 import { clauseToGraphCollectionItem } from '@/lib/collection-item';
 import type { CollectionItem } from '@/lib/collection-storage';
-import { getAnnotatedHitDetailUrl, getImageDetailUrl, getGraphDetailUrl } from '@/lib/media-url';
+import { clauseTexts } from '@/lib/clause-texts';
+import {
+  getAnnotatedHitDetailUrl,
+  getClauseDetailUrl,
+  getImageDetailUrl,
+  getGraphDetailUrl,
+  withSearchTerm,
+} from '@/lib/media-url';
 import { SEARCH_RESULT_TYPES } from '@/lib/search-types';
 import { resolveColumnLabel } from '@/lib/search-label-helpers';
 import { GraphDetailLink } from '@/components/search/graph-detail-link';
@@ -117,7 +125,7 @@ const documentTypeColumn = <T extends { type: string }>(): Column<T> =>
 const textDateColumn = <T extends { date?: string | null }>(): Column<T> =>
   makeColumn('Text Date', (item) => item.date ?? '—', 'date_min', undefined, 'date');
 
-const textTypeColumn = <T extends { text_type: string }>(): Column<T> =>
+const textTypeColumn = <T extends { text_type: string | string[] }>(): Column<T> =>
   makeColumn('Text Type', (item) => item.text_type);
 
 const catalogueNumColumn = <T extends { catalogue_numbers: string[] }>(): Column<T> =>
@@ -404,7 +412,11 @@ export function getColumnSortKey(resultType: ResultType, header: string): string
 
 /* ---------- sub-row accessors (legacy two-row pattern) ---------- */
 
-type SubRowAccessor<T> = (item: T) => string;
+/** Each sub-row's text, with the document field its `_formatted` highlight is under. */
+type SubRowAccessor<T> = (
+  item: T,
+  textDisplay?: TextDisplayMode
+) => Array<{ field: string; text: string }>;
 type PreviewAccessor<T> = (item: T, size: ThumbnailSize) => React.ReactNode;
 
 type ResultTypeDescriptor<K extends ResultType> = {
@@ -451,8 +463,8 @@ const RESULT_TYPE_DESCRIPTORS = {
   },
   clauses: {
     columns: COLUMNS.clauses,
-    detailUrl: (item: ClauseListItem) => getAnnotatedHitDetailUrl(item),
-    subRowAccessor: (item: ClauseListItem) => item.content,
+    detailUrl: (item: ClauseListItem) => getClauseDetailUrl(item),
+    subRowAccessor: clauseTexts,
     previewAccessor: (item: ClauseListItem, size: ThumbnailSize) => (
       <AnnotationInlinePreview
         thumbnailIiif={item.thumbnail_iiif}
@@ -466,7 +478,7 @@ const RESULT_TYPE_DESCRIPTORS = {
   people: {
     columns: COLUMNS.people,
     detailUrl: (item: PersonListItem) => getAnnotatedHitDetailUrl(item),
-    subRowAccessor: (item: PersonListItem) => item.name,
+    subRowAccessor: (item: PersonListItem) => [{ field: 'name', text: item.name }],
     previewAccessor: (item: PersonListItem, size: ThumbnailSize) => (
       <AnnotationInlinePreview
         thumbnailIiif={item.thumbnail_iiif}
@@ -479,7 +491,7 @@ const RESULT_TYPE_DESCRIPTORS = {
   places: {
     columns: COLUMNS.places,
     detailUrl: (item: PlaceListItem) => getAnnotatedHitDetailUrl(item),
-    subRowAccessor: (item: PlaceListItem) => item.name,
+    subRowAccessor: (item: PlaceListItem) => [{ field: 'name', text: item.name }],
     previewAccessor: (item: PlaceListItem, size: ThumbnailSize) => (
       <AnnotationInlinePreview
         thumbnailIiif={item.thumbnail_iiif}
@@ -536,6 +548,7 @@ function ResultsTableComponent<K extends ResultType>({
   showThumbnails = true,
   manuscriptSelection,
   thumbnailSize = 'medium',
+  textDisplay,
 }: {
   resultType: K;
   results: ResultMap[K][];
@@ -551,6 +564,8 @@ function ResultsTableComponent<K extends ResultType>({
   manuscriptSelection?: ManuscriptCompareSelection;
   showThumbnails?: boolean;
   thumbnailSize?: ThumbnailSize;
+  /** Which of a clause's texts its row shows; both by default. */
+  textDisplay?: TextDisplayMode;
 }) {
   const { getLabel } = useModelLabels();
   const t = useTranslations('search');
@@ -613,7 +628,7 @@ function ResultsTableComponent<K extends ResultType>({
       if (rowUrl && highlightKeyword.trim() && TEXT_HIT_TYPES.includes(resultType)) {
         const term = highlightKeyword.trim().replace(/^["']|["']$/g, '');
         if (term) {
-          rowHref = `${rowUrl}${rowUrl.includes('?') ? '&' : '?'}q=${encodeURIComponent(term)}`;
+          rowHref = withSearchTerm(rowUrl, term);
         }
       }
       const preview = previewAccessor ? previewAccessor(row, thumbnailSize) : null;
@@ -691,8 +706,10 @@ function ResultsTableComponent<K extends ResultType>({
             highlightKeyword.trim() &&
             (() => {
               const ff = getFormattedFields(row);
-              const content = ff?.content;
-              if (typeof content !== 'string' || !content.includes('__hl_start__')) return null;
+              const match = [ff?.content, ff?.translation].find(
+                (text) => typeof text === 'string' && text.includes('__hl_start__')
+              );
+              if (typeof match !== 'string') return null;
               return (
                 <TableRow key={`${String(rowKey)}-snippet`}>
                   <TableCell
@@ -702,7 +719,7 @@ function ResultsTableComponent<K extends ResultType>({
                     <span className="mb-0.5 block text-[10px] font-semibold uppercase text-muted-foreground">
                       Text match
                     </span>
-                    <MatchSnippet formatted={content} />
+                    <MatchSnippet formatted={match} />
                   </TableCell>
                 </TableRow>
               );
@@ -742,34 +759,34 @@ function ResultsTableComponent<K extends ResultType>({
               </TableCell>
             </TableRow>
           )}
-          {subRowAccessor && (
-            <TableRow className="cursor-pointer group-hover:bg-muted/50 transition-colors">
-              <TableCell
-                colSpan={totalColSpan}
-                className="py-1.5 pl-20 text-sm italic text-muted-foreground"
+          {subRowAccessor?.(row, textDisplay).map(({ field, text }) => {
+            const formattedText = getFormattedFields(row)?.[field];
+            return (
+              <TableRow
+                key={field}
+                className="cursor-pointer group-hover:bg-muted/50 transition-colors"
               >
-                <Link href={rowHref}>
-                  {highlightKeyword ? (
-                    <Highlight
-                      text={subRowAccessor(row)}
-                      keyword={highlightKeyword}
-                      formattedText={(() => {
-                        const f = getFormattedFields(row);
-                        const keys = ['content', 'display_label', 'shelfmark', 'name'] as const;
-                        for (const k of keys) {
-                          const v = f?.[k];
-                          if (typeof v === 'string' && v.includes('__hl_start__')) return v;
+                <TableCell
+                  colSpan={totalColSpan}
+                  className="py-1.5 pl-20 text-sm italic text-muted-foreground"
+                >
+                  <Link href={rowHref}>
+                    {highlightKeyword ? (
+                      <Highlight
+                        text={text}
+                        keyword={highlightKeyword}
+                        formattedText={
+                          typeof formattedText === 'string' ? formattedText : undefined
                         }
-                        return undefined;
-                      })()}
-                    />
-                  ) : (
-                    subRowAccessor(row)
-                  )}
-                </Link>
-              </TableCell>
-            </TableRow>
-          )}
+                      />
+                    ) : (
+                      text
+                    )}
+                  </Link>
+                </TableCell>
+              </TableRow>
+            );
+          })}
         </tbody>
       );
     },
@@ -787,6 +804,7 @@ function ResultsTableComponent<K extends ResultType>({
       showThumbnails,
       subRowAccessor,
       t,
+      textDisplay,
       thumbnailSize,
       totalColSpan,
     ]

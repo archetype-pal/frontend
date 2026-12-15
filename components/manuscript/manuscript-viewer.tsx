@@ -550,6 +550,21 @@ export default function ManuscriptViewer({
     getAnnotationKind,
   });
 
+  const activateTextRegion = React.useCallback(
+    (graphId: number) => {
+      viewerApiRef.current?.selectAnnotationById?.(`db:${graphId}`);
+      viewerApiRef.current?.centerOnAnnotation?.(`db:${graphId}`);
+      // Set the linked + selected-region state directly here: Annotorious emits
+      // no selection event for a programmatic select.
+      setLinkedGraphId(graphId);
+      // Clicking a linked phrase selects its region so the Link Bar offers
+      // Unlink / Remove. This is the overlap-free way to reach them: clicking
+      // the region on the image is unreliable when glyphs overlap it in Both view.
+      setSelectedRegionGraphId(graphId);
+    },
+    [setLinkedGraphId, setSelectedRegionGraphId]
+  );
+
   const { handleHideShareUrl, handleShareSelectedAnnotation, handleCopyShareUrl } = useShareTarget({
     imageId,
     osdReady,
@@ -560,6 +575,7 @@ export default function ManuscriptViewer({
     getPopupById,
     updatePopupById,
     getAnnotationKind,
+    activateTextRegion,
   });
 
   // Search deep-link (?q=): box + centre the matching linked region on the image,
@@ -1157,20 +1173,7 @@ export default function ManuscriptViewer({
                   onSpanHover={(graphId) =>
                     setHoveredAnnotationId(graphId != null ? `db:${graphId}` : null)
                   }
-                  onSpanActivate={(graphId) => {
-                    viewerApiRef.current?.selectAnnotationById?.(`db:${graphId}`);
-                    viewerApiRef.current?.centerOnAnnotation?.(`db:${graphId}`);
-                    // Set the linked + selected-region state directly here rather
-                    // than relying on the Annotorious selection event, so the
-                    // affordance is shown deterministically regardless of whether
-                    // the programmatic select emits onSelect.
-                    setLinkedGraphId(graphId);
-                    // Clicking a linked phrase selects its region so the Link Bar
-                    // offers Unlink / Remove. This is the overlap-free way
-                    // to reach them: clicking the region on the image is
-                    // unreliable when glyphs overlap it in Both view.
-                    setSelectedRegionGraphId(graphId);
-                  }}
+                  onSpanActivate={activateTextRegion}
                   canLink={canEditTexts && !isPublicDemoMode}
                   pendingLink={!!pendingLinkRegion}
                   onLinkPhrase={(textId, elementIndex, label) =>

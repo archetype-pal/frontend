@@ -14,8 +14,8 @@ interface UseViewerTextModeArgs {
 
 /**
  * A text view the URL asks for, for this visit only: a text search hit
- * (`?q=william`) shows both texts, a backoffice "open in viewer" link
- * (`#mode=text&panel=translation`) shows the one it names. `display: null`
+ * (`?q=william`) shows both texts, a clause hit or a backoffice "open in viewer"
+ * link (`#mode=text&panel=translation`) shows what it names. `display: null`
  * keeps the saved text display.
  */
 interface UrlTextView {
@@ -27,7 +27,8 @@ function textViewFromUrl(): UrlTextView | null {
   const hash = new URLSearchParams(window.location.hash.slice(1));
   if (hash.get('mode') !== 'text') return null;
   const panel = hash.get('panel');
-  return { display: panel === 'transcription' || panel === 'translation' ? panel : null };
+  const named = panel === 'transcription' || panel === 'translation' || panel === 'both';
+  return { display: named ? panel : null };
 }
 
 /**
