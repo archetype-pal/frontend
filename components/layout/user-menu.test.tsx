@@ -11,6 +11,9 @@ const { authState, logout } = vi.hoisted(() => ({
 vi.mock('@/contexts/auth-context', () => ({
   useAuth: () => ({ user: authState.user, logout }),
 }));
+vi.mock('@/components/auth/account-dialog', () => ({
+  AccountDialog: ({ open }: { open: boolean }) => (open ? <p>account dialog open</p> : null),
+}));
 
 vi.mock('@/components/ui/dropdown-menu', () => {
   const Pass = ({ children }: { children?: React.ReactNode }) => <div>{children}</div>;
@@ -79,6 +82,15 @@ describe('UserMenu', () => {
     expect(screen.getByText('Ada King')).toBeTruthy();
     expect(screen.getByText('@ada')).toBeTruthy();
     expect(screen.getByText('ada@example.org')).toBeTruthy();
+  });
+
+  it('opens the account settings', () => {
+    render(<UserMenu />);
+    expect(screen.queryByText('account dialog open')).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Account settings' }));
+
+    expect(screen.getByText('account dialog open')).toBeTruthy();
   });
 
   it('signs out', () => {

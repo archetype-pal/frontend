@@ -146,6 +146,19 @@ describe('user menu', () => {
   });
 });
 
+describe('account settings', () => {
+  function openAccountSettings() {
+    fireEvent.click(screen.getByRole('button', { name: 'settings' }));
+    return screen.findByRole('dialog');
+  }
+
+  it('opens from the user menu', async () => {
+    renderHeader();
+
+    expect(await openAccountSettings()).toBeTruthy();
+  });
+});
+
 describe('header breadcrumbs', () => {
   it('sends the text editor crumb to the texts list, labelled Texts', () => {
     pathname = '/backoffice/image-texts/15';
