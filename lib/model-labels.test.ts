@@ -66,6 +66,11 @@ describe('normalizeModelLabels', () => {
     expect(result.historicalItem).toEqual(DEFAULT_MODEL_LABELS.historicalItem);
   });
 
+  it('keeps a cleared footer line blank', () => {
+    const blank = { en: '', fr: '', de: '' };
+    expect(normalizeModelLabels({ footerLine2: blank }).footerLine2).toEqual(blank);
+  });
+
   it('falls back to the default for non-object / non-string values (numbers, null)', () => {
     const result = normalizeModelLabels({
       historicalItem: 42 as unknown as Record<string, unknown>,

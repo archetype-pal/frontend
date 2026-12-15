@@ -28,7 +28,8 @@ function GithubIcon({ className }: { className?: string }) {
 /** Footer copy with `[text](url)` links. A link whose URL isn't safe keeps only its text. */
 function LinkedText({ text }: { text: string }) {
   // The capture groups make `split` yield: plain, text, url, plain, text, url, ..., plain.
-  const parts = text.split(/\[([^[\]]+)\]\(([^\s()]+)\)/);
+  // A URL may hold balanced parentheses, as Wikipedia's do.
+  const parts = text.split(/\[([^[\]]+)\]\(((?:[^\s()]|\([^\s()]*\))+)\)/);
   return parts.map((part, index) => {
     if (index % 3 === 2) return null;
     const href = index % 3 === 1 ? safeLinkHref(parts[index + 1]) : null;
@@ -82,12 +83,13 @@ export default async function Footer() {
             <h2 className="font-serif text-lg font-semibold tracking-tight">
               {getLabel('siteTitle')}
             </h2>
-            <p className="text-sm text-primary-foreground/85">
-              <LinkedText text={getLabel('footerLine1')} />
-            </p>
-            <p className="text-sm text-primary-foreground/85">
-              <LinkedText text={getLabel('footerLine2')} />
-            </p>
+            {[getLabel('footerLine1'), getLabel('footerLine2')]
+              .filter(Boolean)
+              .map((line, index) => (
+                <p key={index} className="text-sm text-primary-foreground/85">
+                  <LinkedText text={line} />
+                </p>
+              ))}
           </div>
 
           {/* Links column */}

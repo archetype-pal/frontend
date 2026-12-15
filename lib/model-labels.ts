@@ -81,21 +81,10 @@ export const DEFAULT_MODEL_LABELS: Record<ModelLabelKey, LocalizedLabel> = {
     fr: 'Archetype tagline',
     de: 'Archetype tagline',
   },
-  footerLine1: {
-    en: 'Footer first section',
-    fr: 'Pied de page, première section',
-    de: 'Fußzeile, erster Abschnitt',
-  },
-  footerLine2: {
-    en: 'Footer second section',
-    fr: 'Pied de page, deuxième section',
-    de: 'Fußzeile, zweiter Abschnitt',
-  },
-  footerBottomLine: {
-    en: 'Built with Archetype.',
-    fr: 'Construit avec Archetype.',
-    de: 'Erstellt mit Archetype.',
-  },
+  // Empty means "hidden": an editor can clear a footer line.
+  footerLine1: { en: '', fr: '', de: '' },
+  footerLine2: { en: '', fr: '', de: '' },
+  footerBottomLine: { en: '', fr: '', de: '' },
   // Project-neutral fallbacks: the backend seeds each deployment's own copy
   // (0017_sitelabel_home_page_copy), so these only show when a row is missing.
   siteDescription: {

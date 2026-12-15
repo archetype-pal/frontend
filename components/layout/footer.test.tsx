@@ -118,10 +118,22 @@ describe('<Footer> label links', () => {
     expect(screen.queryByRole('link', { name: /this|that/ })).toBeNull();
   });
 
+  it('accepts parentheses in a URL', async () => {
+    await renderLine1('See ([Foo](https://en.wikipedia.org/wiki/Foo_(bar))).');
+    expect(hrefOf('Foo')).toBe('https://en.wikipedia.org/wiki/Foo_(bar)');
+    expect(screen.getByText(/^See/).textContent).toBe('See (Foo).');
+  });
+
   it('shows HTML as text', async () => {
     const html = '<a href="https://example.org">Site</a> [1]';
     await renderLine1(html);
     expect(screen.getByText(html).textContent).toBe(html);
+  });
+
+  it('leaves out a cleared line', async () => {
+    await renderLine1('Copy');
+    const column = screen.getByText('Copy').parentElement;
+    expect(column?.querySelectorAll('p')).toHaveLength(1);
   });
 
   it('links to Archetype', async () => {
