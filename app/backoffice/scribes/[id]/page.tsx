@@ -10,13 +10,6 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import { ConfirmDialog } from '@/components/backoffice/common/confirm-dialog';
 import { EntityEditorActions } from '@/components/backoffice/common/entity-editor-actions';
 import {
@@ -29,7 +22,7 @@ import { backofficeKeys } from '@/lib/backoffice/query-keys';
 import { useEntityEditor } from '@/hooks/backoffice/use-entity-editor';
 import { walkPaginated } from '@/lib/backoffice/walk-paginated';
 import type { AdminHandListItem } from '@/types/backoffice';
-import { useDates } from '@/hooks/backoffice/use-lookups';
+import { DateCombobox } from '@/components/backoffice/common/date-combobox';
 import { PlaceCombobox } from '@/components/backoffice/common/place-combobox';
 
 export default function ScribeDetailPage({ params }: { params: Promise<{ id: string }> }) {
@@ -64,8 +57,6 @@ export default function ScribeDetailPage({ params }: { params: Promise<{ id: str
       walkPaginated<AdminHandListItem>(`/api/v1/management/scribes/hands/?scribe=${id}&limit=100`),
     enabled: isAuthenticated,
   });
-
-  const { data: dates } = useDates();
 
   if (editor.isError) {
     return (
@@ -124,22 +115,12 @@ export default function ScribeDetailPage({ params }: { params: Promise<{ id: str
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="scribe-period">{t('scribesDetail.labelPeriod')}</Label>
-          <Select
-            value={String(form.period ?? '__none')}
-            onValueChange={(val) => setForm({ period: val === '__none' ? null : Number(val) })}
-          >
-            <SelectTrigger id="scribe-period">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="__none">{t('scribesDetail.selectNoPeriod')}</SelectItem>
-              {(dates ?? []).map((d) => (
-                <SelectItem key={d.id} value={String(d.id)}>
-                  {d.date}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <DateCombobox
+            id="scribe-period"
+            value={form.period}
+            selectedLabel={form.period === scribe.period ? scribe.period_display : undefined}
+            onChange={(dateId) => setForm({ period: dateId })}
+          />
         </div>
       </div>
 

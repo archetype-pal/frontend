@@ -154,7 +154,20 @@ export function safeLinkHref(value: string): string | null {
   return /^https?:\/\//i.test(href) ? href : null;
 }
 
-export function normalizeLocalizedValue(value: unknown, fallback: LocalizedLabel): LocalizedLabel {
+/**
+ * Home page text the admin may empty to hide the block showing it. Every other
+ * label needs a name, so its blank falls back to the default, and a blank link
+ * falls back to the English one.
+ */
+export function isHideableLabel(key: ModelLabelKey): boolean {
+  return key.startsWith('home') && !key.endsWith('Url');
+}
+
+export function normalizeLocalizedValue(
+  value: unknown,
+  fallback: LocalizedLabel,
+  keepBlank = false
+): LocalizedLabel {
   // Pre-i18n config files stored a single string shown to every locale. Seed
   // both languages from it so an existing customization survives the upgrade
   // instead of reverting to the English default for French visitors.
@@ -166,10 +179,12 @@ export function normalizeLocalizedValue(value: unknown, fallback: LocalizedLabel
   if (!value || typeof value !== 'object') return fallback;
 
   const partial = value as Partial<Record<ModelLabelLocale, unknown>>;
-  const en = typeof partial.en === 'string' && partial.en.trim() ? partial.en.trim() : fallback.en;
-  const fr = typeof partial.fr === 'string' && partial.fr.trim() ? partial.fr.trim() : fallback.fr;
-  const de = typeof partial.de === 'string' && partial.de.trim() ? partial.de.trim() : fallback.de;
-  return { en, fr, de };
+  const read = (locale: ModelLabelLocale) => {
+    const text = partial[locale];
+    if (typeof text !== 'string') return fallback[locale];
+    return text.trim() || (keepBlank ? '' : fallback[locale]);
+  };
+  return { en: read('en'), fr: read('fr'), de: read('de') };
 }
 
 export function normalizeModelLabels(
@@ -178,7 +193,11 @@ export function normalizeModelLabels(
   const normalized = {} as Record<ModelLabelKey, LocalizedLabel>;
 
   for (const key of Object.keys(DEFAULT_MODEL_LABELS) as ModelLabelKey[]) {
-    normalized[key] = normalizeLocalizedValue(labels?.[key], DEFAULT_MODEL_LABELS[key]);
+    normalized[key] = normalizeLocalizedValue(
+      labels?.[key],
+      DEFAULT_MODEL_LABELS[key],
+      isHideableLabel(key)
+    );
   }
 
   return normalized;
@@ -197,6 +216,15 @@ export function getDefaultModelLabelsConfig(): ModelLabelsConfig {
 
 export function resolveModelLabel(label: LocalizedLabel, locale: ModelLabelLocale): string {
   return label[locale] || label.en;
+}
+
+/** The text to show for `key`; a hideable label emptied in `locale` stays empty. */
+export function getModelLabel(
+  labels: ModelLabelsConfig['labels'],
+  key: ModelLabelKey,
+  locale: ModelLabelLocale
+): string {
+  return isHideableLabel(key) ? labels[key][locale] : resolveModelLabel(labels[key], locale);
 }
 
 export function pluralizeLabel(label: string): string {
