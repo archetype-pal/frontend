@@ -299,6 +299,8 @@
   },
   "manuscript": {
     "origin": "Origine",
+    "probableDates": "Dates probables",
+    "probableDate": "Date probable",
     "tabs": {
       "selectedImage": "Image sélectionnée",
       "annotations": "Annotations",
@@ -1385,9 +1387,9 @@
       "languageOptional": "(facultatif)",
       "languagePlaceholder": "ex. Latin",
       "fieldDate": "(facultatif)",
-      "fieldProbableDate": "Date probable",
-      "probableDateOptional": "(facultatif)",
-      "probableDatePlaceholder": "ex. Probablement début du XIIIe siècle",
+      "fieldAttributedDate": "Date attribuée",
+      "fieldProbableDates": "Dates probables",
+      "probableDatesOptional": "(facultatif)",
       "fieldDatingNotes": "Notes de datation",
       "datingNotesOptional": "(facultatif)",
       "datingNotesPlaceholder": "Éléments et raisonnement pour la datation de ce document historique",
@@ -3042,8 +3044,9 @@
       "fieldType": "Type",
       "fieldFormat": "Format",
       "selectNone": "Aucun",
-      "fieldProbableDate": "Date probable",
-      "probableDatePlaceholder": "p. ex. Probablement début du XIIIe siècle",
+      "fieldAttributedDate": "Date attribuée",
+      "fieldProbableDates": "Dates probables",
+      "fieldOldProbableDate": "Date probable (ancien texte libre)",
       "fieldLanguage": "Langue",
       "languagePlaceholder": "p. ex. latin",
       "fieldDatingNotes": "Notes de datation",
@@ -3169,6 +3172,10 @@
       "signOutTitle": "{count, plural, =1 {1 téléversement est encore en cours} other {{count} téléversements sont encore en cours}}",
       "signOutDescription": "La déconnexion les interrompt. Les fichiers dont le téléversement est terminé seront tout de même traités par le serveur et apparaîtront sous peu ; ceux encore en cours de transfert sont abandonnés et devront être téléversés à nouveau.",
       "signOutConfirm": "Se déconnecter quand même"
+    },
+    "datingFields": {
+      "add": "Ajouter une date probable…",
+      "remove": "Retirer {date}"
     }
   },
   "login": {

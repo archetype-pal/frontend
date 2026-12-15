@@ -219,6 +219,7 @@ export interface HistoricalItemDetail {
   hair_type: string | null;
   date: number | null;
   date_display: string | null;
+  probable_dates: number[];
   probable_text_date: string;
   dating_notes: string;
   catalogue_numbers: CatalogueNumber[];

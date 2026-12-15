@@ -38,13 +38,23 @@ interface DateComboboxProps {
   selectedLabel?: string | null;
   /** Id for the trigger button, so a `<Label htmlFor>` names the control. */
   id?: string;
+  /** For a field that adds to a list: the dates not to offer. Drops "None" too. */
+  exclude?: readonly number[];
+  placeholder?: string;
 }
 
 /**
  * Picker over the shared date list (archetype-pal/frontend#338): searches by
  * label and by overlapping years, and creates a missing date in place.
  */
-export function DateCombobox({ value, onChange, selectedLabel, id }: DateComboboxProps) {
+export function DateCombobox({
+  value,
+  onChange,
+  selectedLabel,
+  id,
+  exclude,
+  placeholder,
+}: DateComboboxProps) {
   const t = useTranslations('backoffice.dateCombobox');
   const tCommon = useTranslations('common');
   const queryClient = useQueryClient();
@@ -70,7 +80,8 @@ export function DateCombobox({ value, onChange, selectedLabel, id }: DateCombobo
     hasYears && !yearsReversed ? { min: Number(minYear), max: Number(maxYear) } : null;
   const years = creating ? formYears : labelYears;
 
-  const { overlapping, named } = matchDates(dates ?? [], label, years);
+  const offered = (dates ?? []).filter((d) => !exclude?.includes(d.id));
+  const { overlapping, named } = matchDates(offered, label, years);
   const labelExists = (dates ?? []).some(
     (d) => normalizeDateLabel(d.date) === normalizeDateLabel(label)
   );
@@ -144,7 +155,7 @@ export function DateCombobox({ value, onChange, selectedLabel, id }: DateCombobo
             !displayValue && 'text-muted-foreground'
           )}
         >
-          <span className="truncate">{displayValue ?? t('selectPlaceholder')}</span>
+          <span className="truncate">{displayValue ?? placeholder ?? t('selectPlaceholder')}</span>
           <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
         </Button>
       </PopoverTrigger>
@@ -182,7 +193,7 @@ export function DateCombobox({ value, onChange, selectedLabel, id }: DateCombobo
                 )}
                 {(!label || named.length > 0) && (
                   <CommandGroup>
-                    {!label && (
+                    {!label && !exclude && (
                       <CommandItem value="__none__" onSelect={() => select(null)}>
                         <Check
                           className={cn(
