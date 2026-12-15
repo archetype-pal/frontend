@@ -256,6 +256,7 @@ export interface AdminHandListItem {
   date_display: string | null;
   probable_dates: number[];
   dating_notes: string;
+  internal_note: string;
   place: number | null;
   place_display: string | null;
   descriptions: HandDescription[];
