@@ -49,12 +49,12 @@ node scripts/perf-baseline.mjs http://localhost:3000 --api http://localhost:8000
 
 ## Host-Native Alternative (pnpm)
 
-Requires Node 26+ and pnpm 11 (`packageManager` pins `pnpm@11.9.0`), plus a
+Requires Node 26+ and pnpm 12 (`packageManager` pins the version), plus a
 `.env`:
 
 ```bash
 cp .env.example .env   # NEXT_PUBLIC_API_URL, NEXT_PUBLIC_IIIF_UPSTREAM,
-                       # NEXT_PUBLIC_SITE_URL, CORS_ALLOWED_ORIGINS
+                       # NEXT_PUBLIC_SITE_URL
 pnpm install
 pnpm dev               # also: lint / test / build / format
 ```
@@ -63,7 +63,9 @@ pnpm dev               # also: lint / test / build / format
 
 Nothing in this repo deploys anywhere: CI builds the production image from
 `Dockerfile`, and staging/production run from the
-[infrastructure repo](https://github.com/archetype-pal/infrastructure).
+[infrastructure repo](https://github.com/archetype-pal/infrastructure). One
+image serves every host: the server reads the `NEXT_PUBLIC_*` URLs when it
+starts.
 
 ## Acknowledgements
 

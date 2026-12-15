@@ -124,7 +124,6 @@ Host-native equivalents:
 - `NEXT_PUBLIC_API_URL`
 - `NEXT_PUBLIC_IIIF_UPSTREAM`
 - `NEXT_PUBLIC_SITE_URL`
-- `CORS_ALLOWED_ORIGINS`
 - `INTERNAL_API_URL` (optional) — the API URL for server-side fetches; falls
   back to `NEXT_PUBLIC_API_URL`. `compose.yml` sets it to
   `host.docker.internal`.
@@ -132,10 +131,15 @@ Host-native equivalents:
 Notes:
 
 - `NEXT_PUBLIC_API_URL` should not include a trailing slash.
-- Missing required env values will fail startup: `next.config.mjs` checks all
-  four, `lib/env.ts` the three URLs.
-- `next.config.mjs` rewrites `/iiif-proxy/*` to `NEXT_PUBLIC_IIIF_UPSTREAM`,
-  and `/media/*` to the API when the site and API origins differ.
+- They are read when the server starts, never at build time, so one image
+  serves every host. Use `env` from `lib/env.ts`: a literal
+  `process.env.NEXT_PUBLIC_X` is inlined by the build. Browser code gets the API
+  URL from `<html data-api-url>`, which the root layout writes.
+- With a required value missing, the server logs its name and answers every
+  request with a 500 (`instrumentation.ts` loads `lib/env.ts`). `next build`
+  needs none of them.
+- `proxy.ts` rewrites `/iiif-proxy/*` to `NEXT_PUBLIC_IIIF_UPSTREAM`, and
+  `/media/*` to the API when the site and API origins differ.
 
 ## Backend Coordination
 
