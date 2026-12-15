@@ -3229,6 +3229,9 @@
     "showPassword": "Show password",
     "signingIn": "Signing in…"
   },
+  "account": {
+    "menuLabel": "Account menu: {name}"
+  },
   "hand": {
     "breadcrumb": "Hands",
     "namePrefix": "Hand: ",

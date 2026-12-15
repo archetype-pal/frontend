@@ -3229,6 +3229,9 @@
     "showPassword": "Passwort anzeigen",
     "signingIn": "Anmeldung läuft…"
   },
+  "account": {
+    "menuLabel": "Kontomenü: {name}"
+  },
   "hand": {
     "breadcrumb": "Hände",
     "namePrefix": "Hand: ",

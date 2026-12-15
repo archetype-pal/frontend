@@ -3229,6 +3229,9 @@
     "showPassword": "Afficher le mot de passe",
     "signingIn": "Connexion en cours…"
   },
+  "account": {
+    "menuLabel": "Menu du compte : {name}"
+  },
   "hand": {
     "breadcrumb": "Mains",
     "namePrefix": "Main : ",
