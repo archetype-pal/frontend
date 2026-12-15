@@ -45,6 +45,7 @@ vi.mock('@/components/ui/dropdown-menu', () => {
     DropdownMenu: Pass,
     DropdownMenuTrigger: Pass,
     DropdownMenuContent: Pass,
+    DropdownMenuLabel: Pass,
     DropdownMenuSeparator: () => null,
     DropdownMenuItem: ({
       children,
@@ -133,6 +134,15 @@ describe('signing out with uploads in flight', () => {
 
     fireEvent.click(screen.getByText('uploads.signOutConfirm'));
     await waitFor(() => expect(logout).toHaveBeenCalledTimes(1));
+  });
+});
+
+describe('user menu', () => {
+  it('shows who is signed in', () => {
+    renderHeader();
+
+    expect(screen.getByText('@ali')).toBeTruthy();
+    expect(screen.getByText('ali@example.org')).toBeTruthy();
   });
 });
 
