@@ -80,7 +80,8 @@
       "logIn": "Log in",
       "partners": "Partners",
       "githubLabel": "GitHub",
-      "projectWebsiteLabel": "Project website"
+      "projectWebsiteLabel": "Project website",
+      "poweredBy": "Powered by Archetype 3"
     }
   },
   "search": {
@@ -95,6 +96,7 @@
     "noFilters": "No filters for this type",
     "activeFiltersCount": "Active filters ({count})",
     "loadingTimeline": "Loading timeline…",
+    "timelineNoYear": "Not shown (no year recorded): {count}",
     "loadingCharts": "Loading charts…",
     "distributionError": "Could not load distribution stats. Please retry by toggling the Charts view.",
     "noResults": "Nothing in the archive matches",
@@ -109,7 +111,6 @@
       "atCapTitle": "Compare is full",
       "atCapDescription": "You can compare up to {max} manuscripts at once. Remove one from the Compare page first."
     },
-    "actions": "Actions",
     "actionsTitle": "Search actions — saved searches, view, and export",
     "actionsLabel": "Search actions",
     "savedSearches": "Saved searches",
@@ -138,6 +139,8 @@
       "date_max": "Date (latest)",
       "hand_date_min": "Hand Date (earliest)",
       "hand_date_max": "Hand Date (latest)",
+      "manuscript_date_min": "{itemDate} (earliest)",
+      "manuscript_date_max": "{itemDate} (latest)",
       "type": "Document Type",
       "catalogue_numbers": "Catalogue Numbers",
       "name": "Name",
@@ -301,9 +304,13 @@
     "tabs": {
       "selectedImage": "Selected Image",
       "annotations": "Annotations",
-      "otherImages": "Other Images",
       "imageCopyright": "Image Copyright",
       "ariaLabel": "Image tabs"
+    },
+    "copyright": {
+      "notice": "Copyright notice",
+      "rightsStatement": "Rights statement",
+      "none": "No copyright information has been recorded for this image."
     },
     "shortcuts": {
       "title": "Keyboard shortcuts",
@@ -503,6 +510,15 @@
       "person": "Person",
       "loading": "Loading…",
       "idiographs": "{count} recorded letter-forms"
+    },
+    "pager": {
+      "previous": "Previous image",
+      "next": "Next image",
+      "position": "{current} / {total}",
+      "showAll": "{current} / {total}: show all images",
+      "dialogTitle": "All images",
+      "dialogDescription": "{total, plural, one {# image} other {# images}} of this manuscript. Choose one to open it.",
+      "untitled": "Image {id}"
     }
   },
   "annotation": {
@@ -663,7 +679,8 @@
     },
     "publicationsList": {
       "noPostsFound": "No posts found.",
-      "recentPosts": "Recent Posts"
+      "recentPosts": "Recent Posts",
+      "taggedTitle": "Posts tagged “{tag}”"
     }
   },
   "collection": {
@@ -1288,8 +1305,7 @@
       "deleteConfirm": "Delete",
       "labelPeriod": "Period",
       "labelProbableDates": "Probable dates",
-      "labelDatingNotes": "Dating notes",
-      "selectNoPeriod": "None"
+      "labelDatingNotes": "Dating notes"
     },
     "hands": {
       "title": "Hands",
@@ -1314,7 +1330,6 @@
       "goToScribe": "Go to Scribe",
       "labelName": "Name",
       "labelPlace": "Place",
-      "selectNoDate": "None",
       "labelScript": "Script",
       "selectNoScript": "None",
       "scriptsLoadFailed": "Could not load the scripts.",
@@ -1378,7 +1393,6 @@
       "languageOptional": "(optional)",
       "languagePlaceholder": "e.g. Latin",
       "fieldDate": "(optional)",
-      "datePlaceholder": "Select date...",
       "fieldAttributedDate": "Attributed date",
       "fieldProbableDates": "Probable dates",
       "probableDatesOptional": "(optional)",
@@ -2223,6 +2237,12 @@
       "categorySummary": "{columns} col · {facets} facets",
       "columnsHeading": "Columns",
       "facetsHeading": "Facets",
+      "textDisplay": {
+        "heading": "Clause text",
+        "both": "Transcription and translation",
+        "transcription": "Transcription only",
+        "translation": "Translation only"
+      },
       "headingHint": "Custom menu heading — shown when it has a published page. Manage headings under Pages."
     },
     "users": {
@@ -2277,6 +2297,10 @@
       "permStaffDesc": "Can access the backoffice",
       "permSuperuserLabel": "Superuser",
       "permSuperuserDesc": "Full access to everything, including Django admin",
+      "permCommentEmailsLabel": "Email about comments awaiting approval",
+      "permCommentEmailsTo": "Sent to {email}",
+      "permCommentEmailsNoAddress": "Add an email address to receive these emails.",
+      "permCommentEmailsUnavailable": "Could not load this setting: {reason}",
       "permActiveLabel": "Active",
       "permActiveDesc": "Can sign in to the site",
       "changePasswordSection": "Change Password",
@@ -2298,6 +2322,7 @@
       "toastFailedCreate": "Failed to create user",
       "toastUserUpdated": "User updated",
       "toastFailedUpdate": "Failed to update user",
+      "toastFailedCommentEmails": "User saved, but the comment email setting could not be saved",
       "toastUserDeleted": "User deleted",
       "toastFailedDelete": "Failed to delete user",
       "failedLoad": "Failed to load users",
@@ -2359,7 +2384,7 @@
       "sectionGeneralTitle": "General configuration",
       "sectionGeneralDesc": "Site-wide branding shown in the header and footer, such as the site title, tagline, and footer text.",
       "sectionHomeTitle": "Home page",
-      "sectionHomeDesc": "The project-specific copy and links on the home page. Links accept a site path (e.g. /about/my-project) or an http(s) URL; leave a link empty to hide the button, card or link that uses it.",
+      "sectionHomeDesc": "The project-specific copy and links on the home page. Leave a text empty to hide it in that language. Links accept a site path (e.g. /about/my-project) or an http(s) URL; leave a link empty to hide the button, card or link that uses it.",
       "sectionLabelsTitle": "App, model, and field labels",
       "sectionLabelsDesc": "These labels now live in the frontend and replace backend app/model/field display settings.",
       "sectionSearchTitle": "Search result categories",
@@ -2504,6 +2529,12 @@
       "fieldLabelPlaceholder": "BL",
       "fieldPlace": "Place",
       "placeOf": "Place of {name}",
+      "fieldAttribution": "Copyright notice",
+      "fieldAttributionPlaceholder": "© British Library Board",
+      "fieldRightsStatement": "Rights statement URL",
+      "fieldRightsStatementPlaceholder": "https://creativecommons.org/…",
+      "fieldRightsNotes": "Rights notes (staff only)",
+      "fieldRightsNotesPlaceholder": "Who was asked, and what they answered",
       "deleteDescription": "This repository holds no items.",
       "deleteBlocked": "Can't delete: this repository has {count, plural, one {# linked item} other {# linked items}}. Move or delete them first."
     },
@@ -2788,10 +2819,13 @@
       "imageRemoved": "Image removed",
       "imageRemoveFailed": "Failed to remove image",
       "editImage": "Edit image",
-      "editImageDescription": "Update the locus or tags for this image.",
+      "editImageDescription": "Update the locus, tags or copyright notice for this image.",
       "iiifImagePath": "IIIF image path",
       "tags": "Tags",
       "tagsPlaceholder": "e.g. damaged, illuminated",
+      "attribution": "Copyright notice",
+      "rightsStatement": "Rights statement URL",
+      "rightsInherited": "Leave empty to use the repository's.",
       "deleteImageConfirmTitle": "Delete this image?",
       "deleteImageConfirmDescription": "This will remove the image and any associated texts or annotations.",
       "partAdded": "Part added",
@@ -2853,6 +2887,26 @@
       "fieldDateString": "{dateLabel} string",
       "fieldDatePlaceholder": "e.g. s.xii",
       "deleteDescription": "This may affect {historicalItemPlural} that reference this {dateLabel}."
+    },
+    "dateCombobox": {
+      "selectPlaceholder": "Select date...",
+      "searchPlaceholder": "Search by label or year...",
+      "none": "None",
+      "noResults": "No dates found.",
+      "loadFailed": "Failed to load the dates.",
+      "overlapping": "Dates in the shared list that overlap {years}",
+      "sameYears": "same years",
+      "createNew": "Create new date",
+      "createNamed": "Create date “{label}”",
+      "fieldLabel": "Date",
+      "fieldMinYear": "Min year",
+      "fieldMaxYear": "Max year",
+      "createHint": "Years are read from the label; check them before saving. The date is added to the shared list and selected here.",
+      "alreadyListed": "This date is already in the list. Pick it above.",
+      "yearsReversed": "The min year must not be after the max year.",
+      "createAndSelect": "Create and select",
+      "created": "Date created.",
+      "createFailed": "Failed to create date."
     },
     "places": {
       "title": "Places",

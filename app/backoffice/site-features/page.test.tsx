@@ -56,6 +56,15 @@ describe('<SiteFeaturesPage>', () => {
     expect(await screen.findByText('Site Sections')).toBeTruthy();
   });
 
+  it('offers the text choice on the clauses category, both by default', async () => {
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: /Clauses/ }));
+
+    expect((await screen.findByRole('combobox', { name: 'Clause text' })).textContent).toBe(
+      'Transcription and translation'
+    );
+  });
+
   it('renders the UI customization section with the default colours', async () => {
     renderPage();
     expect(await screen.findByText('UI Customization')).toBeTruthy();

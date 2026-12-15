@@ -40,6 +40,26 @@ export function getAnnotatedHitDetailUrl(input: ImageRouteInput): string | null 
   return `/manuscripts/${manuscriptId}/images/${imageId}`;
 }
 
+/**
+ * A clause hit opens the viewer on both texts, with the clause's region selected
+ * when it has one. archetype-pal/frontend#136
+ */
+export function getClauseDetailUrl(
+  clause: ImageRouteInput & { annotation_id?: number | null }
+): string | null {
+  const url = getAnnotatedHitDetailUrl(clause);
+  if (!url) return null;
+  const graphId = toNumericId(clause.annotation_id);
+  return `${url}${graphId ? `?graph=${graphId}` : ''}#mode=text&panel=both`;
+}
+
+/** `url` with the search term as `?q`, which the viewer's text panel highlights. */
+export function withSearchTerm(url: string, term: string): string {
+  const [path, hash] = url.split('#');
+  const query = `${path.includes('?') ? '&' : '?'}q=${encodeURIComponent(term)}`;
+  return `${path}${query}${hash ? `#${hash}` : ''}`;
+}
+
 export function getGraphDetailUrl(input: GraphRouteInput): string | null {
   const graphId = toNumericId(input.id);
   const imageId = toNumericId(input.item_image);

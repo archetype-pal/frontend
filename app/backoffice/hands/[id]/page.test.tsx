@@ -16,6 +16,7 @@ const { DATES } = vi.hoisted(() => ({
   DATES: [
     { id: 1, date: '1150', min_weight: 1150, max_weight: 1150 },
     { id: 2, date: 's. xii med.', min_weight: 1133, max_weight: 1166 },
+    { id: 20, date: '1162 X 1165', min_weight: 1162, max_weight: 1165 },
     { id: 3, date: 's. xii ex.', min_weight: 1170, max_weight: 1200 },
   ],
 }));
@@ -84,6 +85,13 @@ describe('<HandDetailPage>', () => {
     expect(screen.getByText('Could not load the scripts.')).toBeDefined();
   });
 
+  it('links the item part through its resolver, not as a manuscript id', async () => {
+    renderPage();
+
+    const link = await screen.findByRole('link', { name: 'Part' });
+    expect(link.getAttribute('href')).toBe('/backoffice/item-parts/7');
+  });
+
   it("shows the hand's display order and saves a new one", async () => {
     renderPage();
 
@@ -95,6 +103,18 @@ describe('<HandDetailPage>', () => {
 
     await waitFor(() =>
       expect(updateHand).toHaveBeenCalledWith(3, expect.objectContaining({ display_order: 1 }))
+    );
+  });
+
+  it('picks the date from the shared list', async () => {
+    renderPage();
+
+    fireEvent.click(await screen.findByRole('combobox', { name: 'Date' }));
+    fireEvent.click(await screen.findByRole('option', { name: /1162 X 1165/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() =>
+      expect(updateHand).toHaveBeenCalledWith(3, expect.objectContaining({ date: 20 }))
     );
   });
 
@@ -129,8 +149,8 @@ describe('<HandDetailPage>', () => {
     renderPage();
 
     fireEvent.click(await screen.findByRole('button', { name: 'Remove s. xii med.' }));
-    fireEvent.keyDown(screen.getByRole('combobox', { name: 'Probable dates' }), { key: 'Enter' });
-    fireEvent.click(await screen.findByRole('option', { name: '1150' }));
+    fireEvent.click(screen.getByRole('combobox', { name: 'Probable dates' }));
+    fireEvent.click(await screen.findByRole('option', { name: /^1150/ }));
     fireEvent.change(screen.getByLabelText('Dating notes'), { target: { value: 'Witness list.' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
@@ -147,8 +167,8 @@ describe('<HandDetailPage>', () => {
     renderPage();
 
     await screen.findByRole('button', { name: 'Remove s. xii med.' });
-    fireEvent.keyDown(screen.getByRole('combobox', { name: 'Date' }), { key: 'Enter' });
-    fireEvent.click(await screen.findByRole('option', { name: 's. xii med.' }));
+    fireEvent.click(screen.getByRole('combobox', { name: 'Date' }));
+    fireEvent.click(await screen.findByRole('option', { name: /^s\. xii med\./ }));
 
     expect(screen.queryByRole('button', { name: 'Remove s. xii med.' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));

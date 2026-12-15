@@ -80,7 +80,8 @@
       "logIn": "Connexion",
       "partners": "Partenaires",
       "githubLabel": "GitHub",
-      "projectWebsiteLabel": "Site du projet"
+      "projectWebsiteLabel": "Site du projet",
+      "poweredBy": "Propulsé par Archetype 3"
     }
   },
   "search": {
@@ -95,6 +96,7 @@
     "noFilters": "Aucun filtre pour ce type",
     "activeFiltersCount": "Filtres actifs ({count})",
     "loadingTimeline": "Chargement de la chronologie…",
+    "timelineNoYear": "Non affichés (aucune année enregistrée) : {count}",
     "loadingCharts": "Chargement des graphiques…",
     "distributionError": "Impossible de charger les statistiques. Réessayez en basculant vers la vue Graphiques.",
     "noResults": "Aucun résultat dans les archives",
@@ -109,7 +111,6 @@
       "atCapTitle": "Comparer est plein",
       "atCapDescription": "Vous pouvez comparer jusqu'à {max} manuscrits à la fois. Retirez-en un de la page Comparer d'abord."
     },
-    "actions": "Actions",
     "actionsTitle": "Actions de recherche — recherches sauvegardées, vue et export",
     "actionsLabel": "Actions de recherche",
     "savedSearches": "Recherches sauvegardées",
@@ -138,6 +139,8 @@
       "date_max": "Date (la plus récente)",
       "hand_date_min": "Date de la main (la plus ancienne)",
       "hand_date_max": "Date de la main (la plus récente)",
+      "manuscript_date_min": "{itemDate} (la plus ancienne)",
+      "manuscript_date_max": "{itemDate} (la plus récente)",
       "type": "Type de document",
       "catalogue_numbers": "Numéros de catalogue",
       "name": "Nom",
@@ -301,9 +304,13 @@
     "tabs": {
       "selectedImage": "Image sélectionnée",
       "annotations": "Annotations",
-      "otherImages": "Autres images",
       "imageCopyright": "Droits de l'image",
       "ariaLabel": "Onglets de l'image"
+    },
+    "copyright": {
+      "notice": "Mention de droits d'auteur",
+      "rightsStatement": "Déclaration de droits",
+      "none": "Aucune information sur les droits d'auteur n'est enregistrée pour cette image."
     },
     "shortcuts": {
       "title": "Raccourcis clavier",
@@ -503,6 +510,15 @@
       "person": "Personne",
       "loading": "Chargement…",
       "idiographs": "{count} formes de lettres enregistrées"
+    },
+    "pager": {
+      "previous": "Image précédente",
+      "next": "Image suivante",
+      "position": "{current} / {total}",
+      "showAll": "{current} / {total} : afficher toutes les images",
+      "dialogTitle": "Toutes les images",
+      "dialogDescription": "{total, plural, one {# image} other {# images}} de ce manuscrit. Choisissez-en une pour l'ouvrir.",
+      "untitled": "Image {id}"
     }
   },
   "annotation": {
@@ -663,7 +679,8 @@
     },
     "publicationsList": {
       "noPostsFound": "Aucun article trouvé.",
-      "recentPosts": "Articles récents"
+      "recentPosts": "Articles récents",
+      "taggedTitle": "Articles avec le mot-clé « {tag} »"
     }
   },
   "collection": {
@@ -1288,8 +1305,7 @@
       "deleteConfirm": "Supprimer",
       "labelPeriod": "Période",
       "labelProbableDates": "Dates probables",
-      "labelDatingNotes": "Notes de datation",
-      "selectNoPeriod": "Aucune"
+      "labelDatingNotes": "Notes de datation"
     },
     "hands": {
       "title": "Mains",
@@ -1314,7 +1330,6 @@
       "goToScribe": "Aller au scribe",
       "labelName": "Nom",
       "labelPlace": "Lieu",
-      "selectNoDate": "Aucune",
       "labelScript": "Écriture",
       "selectNoScript": "Aucune",
       "scriptsLoadFailed": "Impossible de charger les écritures.",
@@ -1378,7 +1393,6 @@
       "languageOptional": "(facultatif)",
       "languagePlaceholder": "ex. Latin",
       "fieldDate": "(facultatif)",
-      "datePlaceholder": "Sélectionner une date...",
       "fieldAttributedDate": "Date attribuée",
       "fieldProbableDates": "Dates probables",
       "probableDatesOptional": "(facultatif)",
@@ -2223,6 +2237,12 @@
       "categorySummary": "{columns} col. · {facets} facettes",
       "columnsHeading": "Colonnes",
       "facetsHeading": "Facettes",
+      "textDisplay": {
+        "heading": "Texte des clauses",
+        "both": "Transcription et traduction",
+        "transcription": "Transcription seule",
+        "translation": "Traduction seule"
+      },
       "headingHint": "Rubrique personnalisée — affichée dès qu’elle contient une page publiée. Les rubriques se gèrent dans Pages."
     },
     "users": {
@@ -2277,6 +2297,10 @@
       "permStaffDesc": "Peut accéder à l'administration",
       "permSuperuserLabel": "Superutilisateur",
       "permSuperuserDesc": "Accès complet à tout, y compris l'administration Django",
+      "permCommentEmailsLabel": "E-mail pour les commentaires en attente d'approbation",
+      "permCommentEmailsTo": "Envoyé à {email}",
+      "permCommentEmailsNoAddress": "Ajoutez une adresse e-mail pour recevoir ces e-mails.",
+      "permCommentEmailsUnavailable": "Impossible de charger ce réglage : {reason}",
       "permActiveLabel": "Actif",
       "permActiveDesc": "Peut se connecter au site",
       "changePasswordSection": "Changer le mot de passe",
@@ -2298,6 +2322,7 @@
       "toastFailedCreate": "Échec de la création de l'utilisateur",
       "toastUserUpdated": "Utilisateur mis à jour",
       "toastFailedUpdate": "Échec de la mise à jour de l'utilisateur",
+      "toastFailedCommentEmails": "Utilisateur enregistré, mais le réglage des e-mails de commentaires n'a pas pu être enregistré",
       "toastUserDeleted": "Utilisateur supprimé",
       "toastFailedDelete": "Échec de la suppression de l'utilisateur",
       "failedLoad": "Échec du chargement des utilisateurs",
@@ -2359,7 +2384,7 @@
       "sectionGeneralTitle": "Configuration générale",
       "sectionGeneralDesc": "Éléments d'identité du site affichés dans l'en-tête et le pied de page, tels que le titre du site, le slogan et le texte du pied de page.",
       "sectionHomeTitle": "Page d'accueil",
-      "sectionHomeDesc": "Les textes et liens propres au projet sur la page d'accueil. Les liens acceptent un chemin du site (ex. /about/mon-projet) ou une URL http(s) ; laissez un lien vide pour masquer le bouton, la carte ou le lien qui l'utilise.",
+      "sectionHomeDesc": "Les textes et liens propres au projet sur la page d'accueil. Laissez un texte vide pour le masquer dans cette langue. Les liens acceptent un chemin du site (ex. /about/mon-projet) ou une URL http(s) ; laissez un lien vide pour masquer le bouton, la carte ou le lien qui l'utilise.",
       "sectionLabelsTitle": "Libellés d'applications, de modèles et de champs",
       "sectionLabelsDesc": "Ces libellés se trouvent désormais dans le frontend et remplacent les réglages d'affichage des applications/modèles/champs du backend.",
       "sectionSearchTitle": "Catégories de résultats de recherche",
@@ -2504,6 +2529,12 @@
       "fieldLabelPlaceholder": "BL",
       "fieldPlace": "Lieu",
       "placeOf": "Lieu de {name}",
+      "fieldAttribution": "Mention de droits d'auteur",
+      "fieldAttributionPlaceholder": "© British Library Board",
+      "fieldRightsStatement": "URL de la déclaration de droits",
+      "fieldRightsStatementPlaceholder": "https://creativecommons.org/…",
+      "fieldRightsNotes": "Notes sur les droits (usage interne)",
+      "fieldRightsNotesPlaceholder": "Qui a été contacté et sa réponse",
       "deleteDescription": "Ce dépôt ne contient aucun élément.",
       "deleteBlocked": "Suppression impossible : ce dépôt a {count, plural, one {# élément lié} other {# éléments liés}}. Déplacez-les ou supprimez-les d'abord."
     },
@@ -2788,10 +2819,13 @@
       "imageRemoved": "Image supprimée",
       "imageRemoveFailed": "Échec de la suppression de l'image",
       "editImage": "Modifier l'image",
-      "editImageDescription": "Mettez à jour le feuillet (locus) ou les étiquettes de cette image.",
+      "editImageDescription": "Mettez à jour le feuillet (locus), les étiquettes ou la mention de droits d'auteur de cette image.",
       "iiifImagePath": "Chemin de l'image IIIF",
       "tags": "Étiquettes",
       "tagsPlaceholder": "p. ex. endommagé, enluminé",
+      "attribution": "Mention de droits d'auteur",
+      "rightsStatement": "URL de la déclaration de droits",
+      "rightsInherited": "Laissez vide pour utiliser la valeur du dépôt.",
       "deleteImageConfirmTitle": "Supprimer cette image ?",
       "deleteImageConfirmDescription": "Cela supprimera l'image ainsi que les textes ou annotations associés.",
       "partAdded": "Partie ajoutée",
@@ -2853,6 +2887,26 @@
       "fieldDateString": "Chaîne de {dateLabel}",
       "fieldDatePlaceholder": "p. ex. s.xii",
       "deleteDescription": "Cela peut affecter les {historicalItemPlural} faisant référence à cette {dateLabel}."
+    },
+    "dateCombobox": {
+      "selectPlaceholder": "Sélectionner une date...",
+      "searchPlaceholder": "Rechercher par libellé ou année...",
+      "none": "Aucune",
+      "noResults": "Aucune date trouvée.",
+      "loadFailed": "Échec du chargement des dates.",
+      "overlapping": "Dates de la liste partagée qui recoupent {years}",
+      "sameYears": "mêmes années",
+      "createNew": "Créer une nouvelle date",
+      "createNamed": "Créer la date « {label} »",
+      "fieldLabel": "Date",
+      "fieldMinYear": "Année min.",
+      "fieldMaxYear": "Année max.",
+      "createHint": "Les années sont lues dans le libellé ; vérifiez-les avant d’enregistrer. La date est ajoutée à la liste partagée et sélectionnée ici.",
+      "alreadyListed": "Cette date est déjà dans la liste. Choisissez-la ci-dessus.",
+      "yearsReversed": "L’année min. ne doit pas être postérieure à l’année max.",
+      "createAndSelect": "Créer et sélectionner",
+      "created": "Date créée.",
+      "createFailed": "Échec de la création de la date."
     },
     "places": {
       "title": "Lieux",

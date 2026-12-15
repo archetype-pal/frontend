@@ -4,13 +4,7 @@ import { useRef } from 'react';
 import { useTranslations } from 'next-intl';
 import { X } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
+import { DateCombobox } from '@/components/backoffice/common/date-combobox';
 import type { BackofficeDate } from '@/types/backoffice';
 
 interface DateListFieldProps {
@@ -24,17 +18,13 @@ interface DateListFieldProps {
 export function DateListField({ id, value, dates, onChange, attributed }: DateListFieldProps) {
   const t = useTranslations('backoffice.datingFields');
   const labels = new Map((dates ?? []).map((date) => [date.id, date.date]));
-  const options = (dates ?? []).filter(
-    (date) => !value.includes(date.id) && date.id !== attributed
-  );
   const removeButtons = useRef(new Map<number, HTMLButtonElement>());
-  const addTrigger = useRef<HTMLButtonElement>(null);
 
   const remove = (dateId: number) => {
     const index = value.indexOf(dateId);
     const neighbour = value[index + 1] ?? value[index - 1];
     const target =
-      neighbour === undefined ? addTrigger.current : removeButtons.current.get(neighbour);
+      neighbour === undefined ? document.getElementById(id) : removeButtons.current.get(neighbour);
     target?.focus();
     onChange(value.filter((other) => other !== dateId));
   };
@@ -70,18 +60,15 @@ export function DateListField({ id, value, dates, onChange, attributed }: DateLi
           })}
         </ul>
       )}
-      <Select value="" onValueChange={(val) => onChange([...value, Number(val)])}>
-        <SelectTrigger ref={addTrigger} id={id}>
-          <SelectValue placeholder={t('add')} />
-        </SelectTrigger>
-        <SelectContent>
-          {options.map((date) => (
-            <SelectItem key={date.id} value={String(date.id)}>
-              {date.date}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
+      <DateCombobox
+        id={id}
+        value={null}
+        exclude={attributed == null ? value : [...value, attributed]}
+        placeholder={t('add')}
+        onChange={(dateId) => {
+          if (dateId !== null) onChange([...value, dateId]);
+        }}
+      />
     </div>
   );
 }

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_MODEL_LABELS,
   getDefaultModelLabelsConfig,
+  getModelLabel,
   normalizeModelLabels,
   parseModelLabels,
   pluralizeLabel,
@@ -66,6 +67,17 @@ describe('normalizeModelLabels', () => {
     expect(result.historicalItem).toEqual(DEFAULT_MODEL_LABELS.historicalItem);
   });
 
+  it('keeps a cleared footer line blank', () => {
+    const blank = { en: '', fr: '', de: '' };
+    expect(normalizeModelLabels({ footerLine2: blank }).footerLine2).toEqual(blank);
+  });
+
+  it('keeps home page text the admin emptied, and defaults only its missing locales', () => {
+    const result = normalizeModelLabels({ homeQuote: { en: '', fr: '  ' } });
+    expect(result.homeQuote).toEqual({ en: '', fr: '', de: DEFAULT_MODEL_LABELS.homeQuote.de });
+    expect(result.homeHeroTitle).toEqual(DEFAULT_MODEL_LABELS.homeHeroTitle);
+  });
+
   it('falls back to the default for non-object / non-string values (numbers, null)', () => {
     const result = normalizeModelLabels({
       historicalItem: 42 as unknown as Record<string, unknown>,
@@ -111,6 +123,21 @@ describe('resolveModelLabel', () => {
 
   it('falls back to English when the requested locale is empty', () => {
     expect(resolveModelLabel({ en: 'Manuscripts', fr: '', de: '' }, 'fr')).toBe('Manuscripts');
+  });
+});
+
+describe('getModelLabel', () => {
+  const { labels } = getDefaultModelLabelsConfig();
+  labels.homeQuote = { en: 'Quote', fr: '', de: 'Zitat' };
+  labels.homeAboutUrl = { en: '/about/project', fr: '', de: '' };
+
+  it('leaves home page text empty in the language it was emptied in', () => {
+    expect(getModelLabel(labels, 'homeQuote', 'fr')).toBe('');
+    expect(getModelLabel(labels, 'homeQuote', 'de')).toBe('Zitat');
+  });
+
+  it('still uses the English link where a language has none', () => {
+    expect(getModelLabel(labels, 'homeAboutUrl', 'fr')).toBe('/about/project');
   });
 });
 

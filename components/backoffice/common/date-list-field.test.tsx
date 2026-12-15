@@ -1,6 +1,11 @@
 import { useState } from 'react';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import { renderWithQueryClient as render } from '@/test/render';
+
+vi.mock('sonner', () => import('@/test/mocks/sonner'));
+vi.mock('@/hooks/backoffice/use-lookups', () => ({ useDates: () => ({ data: DATES }) }));
+
 import { DateListField } from './date-list-field';
 
 const DATES = [
@@ -38,10 +43,13 @@ describe('DateListField', () => {
       <DateListField id="probable" value={[2]} dates={DATES} attributed={1} onChange={onChange} />
     );
 
-    fireEvent.keyDown(screen.getByRole('combobox'), { key: 'Enter' });
-    const option = await screen.findByRole('option', { name: '1038' });
+    fireEvent.click(screen.getByRole('combobox'));
+    const option = await screen.findByRole('option', { name: /^1038/ });
 
-    expect(screen.getAllByRole('option').map((item) => item.textContent)).toEqual(['1038']);
+    expect(screen.getAllByRole('option').map((item) => item.textContent)).toEqual([
+      '1038  1038',
+      'Create new date',
+    ]);
     fireEvent.click(option);
     expect(onChange).toHaveBeenCalledWith([2, 3]);
   });
