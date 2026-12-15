@@ -109,7 +109,6 @@
       "atCapTitle": "Comparer est plein",
       "atCapDescription": "Vous pouvez comparer jusqu'à {max} manuscrits à la fois. Retirez-en un de la page Comparer d'abord."
     },
-    "actions": "Actions",
     "actionsTitle": "Actions de recherche — recherches sauvegardées, vue et export",
     "actionsLabel": "Actions de recherche",
     "savedSearches": "Recherches sauvegardées",
