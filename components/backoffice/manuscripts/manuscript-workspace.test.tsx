@@ -126,6 +126,18 @@ describe('<ManuscriptWorkspace>', () => {
     expect(screen.queryByDisplayValue('Latin')).toBeNull();
   });
 
+  it('does not return to the part named in the URL after a tab change', async () => {
+    urlParams.current = new URLSearchParams('tab=parts&part=8');
+    renderWithQueryClient(<ManuscriptWorkspace itemId={3} />, { modelLabels: true, tooltip: true });
+    await screen.findByText('Open part: 8');
+
+    const [details, parts] = screen.getAllByRole('tab');
+    fireEvent.mouseDown(details);
+    expect(screen.queryByText(/Open part/)).toBeNull();
+    fireEvent.mouseDown(parts);
+    expect(screen.getByText(/Open part/).textContent).toBe('Open part: ');
+  });
+
   it.each([
     ['links the title to the public page of the only part', [part(7, 9)], '/manuscripts/7'],
     ['shows no title link when the item has several parts', [part(7, 9), part(8, 9)], null],

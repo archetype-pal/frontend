@@ -96,6 +96,9 @@ export function ManuscriptWorkspace({ itemId }: ManuscriptWorkspaceProps) {
   const [activeTab, setActiveTab] = useState(
     searchParams.get('tab') === 'parts' ? 'parts' : 'details'
   );
+  const [openPartId, setOpenPartId] = useState<number | undefined>(
+    Number(searchParams.get('part'))
+  );
   const dirtyRef = useRef(dirty);
   dirtyRef.current = dirty;
 
@@ -336,7 +339,14 @@ export function ManuscriptWorkspace({ itemId }: ManuscriptWorkspaceProps) {
       />
 
       {/* Tabs */}
-      <Tabs value={activeTab} onValueChange={setActiveTab}>
+      <Tabs
+        value={activeTab}
+        onValueChange={(tab) => {
+          setActiveTab(tab);
+          // Only the first opening of the tab lands on the linked part.
+          setOpenPartId(undefined);
+        }}
+      >
         <TabsList>
           <TabsTrigger value="details">{t('manuscriptWorkspace.tabDetails')}</TabsTrigger>
           <TabsTrigger value="parts">
@@ -490,7 +500,7 @@ export function ManuscriptWorkspace({ itemId }: ManuscriptWorkspaceProps) {
           <ItemPartsTab
             historicalItemId={itemId}
             itemParts={item.item_parts}
-            openPartId={Number(searchParams.get('part'))}
+            openPartId={openPartId}
           />
         </TabsContent>
       </Tabs>
