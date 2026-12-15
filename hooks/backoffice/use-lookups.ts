@@ -11,6 +11,7 @@ import {
 import { getScripts } from '@/services/backoffice/scribes';
 import {
   getCharacters,
+  getCharacterTypes,
   getComponents,
   getFeatures,
   getPositions,
@@ -31,6 +32,8 @@ export const useItemTypes = () => useLookup(backofficeKeys.itemTypes.all(), getH
 export const useSources = () => useLookup(backofficeKeys.sources.all(), getSources);
 export const useScripts = () => useLookup(backofficeKeys.scripts.all(), getScripts);
 export const useCharacters = () => useLookup(backofficeKeys.characters.all(), getCharacters);
+export const useCharacterTypes = () =>
+  useLookup(backofficeKeys.characterTypes.all(), getCharacterTypes);
 export const useComponents = () => useLookup(backofficeKeys.components.all(), getComponents);
 export const useFeatures = () => useLookup(backofficeKeys.features.all(), getFeatures);
 export const usePositions = () => useLookup(backofficeKeys.positions.all(), getPositions);

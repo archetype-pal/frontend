@@ -17,6 +17,9 @@ export const backofficeKeys = {
     all: () => [...backofficeKeys.all, 'characters'] as const,
     detail: (id: number) => [...backofficeKeys.characters.all(), 'detail', id] as const,
   },
+  characterTypes: {
+    all: () => [...backofficeKeys.all, 'character-types'] as const,
+  },
   components: {
     all: () => [...backofficeKeys.all, 'components'] as const,
   },
