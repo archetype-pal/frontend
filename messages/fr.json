@@ -1284,8 +1284,7 @@
       "deleteTitle": "Supprimer « {name} » ?",
       "deleteDescription": "Cela peut échouer si le scribe a des mains associées.",
       "deleteConfirm": "Supprimer",
-      "labelPeriod": "Période",
-      "selectNoPeriod": "Aucune"
+      "labelPeriod": "Période"
     },
     "hands": {
       "title": "Mains",
@@ -1306,7 +1305,6 @@
       "goToScribe": "Aller au scribe",
       "labelName": "Nom",
       "labelPlace": "Lieu",
-      "selectNoDate": "Aucune",
       "labelScript": "Écriture",
       "selectNoScript": "Aucune",
       "scriptsLoadFailed": "Impossible de charger les écritures.",
@@ -1370,7 +1368,6 @@
       "languageOptional": "(facultatif)",
       "languagePlaceholder": "ex. Latin",
       "fieldDate": "(facultatif)",
-      "datePlaceholder": "Sélectionner une date...",
       "fieldProbableDate": "Date probable",
       "probableDateOptional": "(facultatif)",
       "probableDatePlaceholder": "ex. Probablement début du XIIIe siècle",
@@ -2843,6 +2840,26 @@
       "fieldDateString": "Chaîne de {dateLabel}",
       "fieldDatePlaceholder": "p. ex. s.xii",
       "deleteDescription": "Cela peut affecter les {historicalItemPlural} faisant référence à cette {dateLabel}."
+    },
+    "dateCombobox": {
+      "selectPlaceholder": "Sélectionner une date...",
+      "searchPlaceholder": "Rechercher par libellé ou année...",
+      "none": "Aucune",
+      "noResults": "Aucune date trouvée.",
+      "loadFailed": "Échec du chargement des dates.",
+      "overlapping": "Dates de la liste partagée qui recoupent {years}",
+      "sameYears": "mêmes années",
+      "createNew": "Créer une nouvelle date",
+      "createNamed": "Créer la date « {label} »",
+      "fieldLabel": "Date",
+      "fieldMinYear": "Année min.",
+      "fieldMaxYear": "Année max.",
+      "createHint": "Les années sont lues dans le libellé ; vérifiez-les avant d’enregistrer. La date est ajoutée à la liste partagée et sélectionnée ici.",
+      "alreadyListed": "Cette date est déjà dans la liste. Choisissez-la ci-dessus.",
+      "yearsReversed": "L’année min. ne doit pas être postérieure à l’année max.",
+      "createAndSelect": "Créer et sélectionner",
+      "created": "Date créée.",
+      "createFailed": "Échec de la création de la date."
     },
     "places": {
       "title": "Lieux",

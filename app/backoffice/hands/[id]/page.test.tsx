@@ -19,7 +19,9 @@ vi.mock('next/navigation', () => ({
 vi.mock('@/contexts/auth-context', () => import('@/test/mocks/auth-context'));
 vi.mock('@/services/backoffice/scribes', () => ({ getHand, updateHand, deleteHand: vi.fn() }));
 vi.mock('@/hooks/backoffice/use-lookups', () => ({
-  useDates: () => ({ data: [] }),
+  useDates: () => ({
+    data: [{ id: 20, date: '1162 X 1165', min_weight: 1162, max_weight: 1165 }],
+  }),
   useScripts,
 }));
 vi.mock('@/lib/backoffice/walk-paginated', () => ({ walkPaginated: async () => [] }));
@@ -85,6 +87,18 @@ describe('<HandDetailPage>', () => {
 
     await waitFor(() =>
       expect(updateHand).toHaveBeenCalledWith(3, expect.objectContaining({ display_order: 1 }))
+    );
+  });
+
+  it('picks the date from the shared list', async () => {
+    renderPage();
+
+    fireEvent.click(await screen.findByRole('combobox', { name: 'Date' }));
+    fireEvent.click(await screen.findByRole('option', { name: /1162 X 1165/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() =>
+      expect(updateHand).toHaveBeenCalledWith(3, expect.objectContaining({ date: 20 }))
     );
   });
 
