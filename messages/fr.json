@@ -677,7 +677,8 @@
     },
     "publicationsList": {
       "noPostsFound": "Aucun article trouvé.",
-      "recentPosts": "Articles récents"
+      "recentPosts": "Articles récents",
+      "taggedTitle": "Articles avec le mot-clé « {tag} »"
     }
   },
   "collection": {

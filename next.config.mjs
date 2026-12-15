@@ -16,7 +16,14 @@ const nextConfig = {
     },
   },
   async redirects() {
-    return [];
+    return [
+      // Archetype 2's tag pages, which scholarly citations of a blog series point to.
+      {
+        source: '/blog/tag/:slug',
+        destination: '/publications/tags/:slug',
+        permanent: true,
+      },
+    ];
   },
   // External hosts used across the app (IIIF thumbnails keep `unoptimized` per-image).
   images: {
