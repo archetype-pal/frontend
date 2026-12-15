@@ -36,6 +36,17 @@ build that also checks the bundle budget and runs Lighthouse. The pre-commit
 hook in `.githooks/` runs only lint and format, and is opt-in:
 `git config core.hooksPath .githooks`.
 
+## Performance Baseline
+
+`scripts/perf-baseline.mjs` times the key pages and API calls of any running
+site (GETs only) and prints Markdown tables. Run it from the same machine
+before and after a performance change:
+
+```bash
+node scripts/perf-baseline.mjs https://beta.archetype-pal.ink
+node scripts/perf-baseline.mjs http://localhost:3000 --api http://localhost:8000
+```
+
 ## Host-Native Alternative (pnpm)
 
 Requires Node 26+ and pnpm 11 (`packageManager` pins `pnpm@11.9.0`), plus a
