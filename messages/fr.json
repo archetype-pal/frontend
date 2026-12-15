@@ -138,6 +138,8 @@
       "date_max": "Date (la plus récente)",
       "hand_date_min": "Date de la main (la plus ancienne)",
       "hand_date_max": "Date de la main (la plus récente)",
+      "manuscript_date_min": "{itemDate} (la plus ancienne)",
+      "manuscript_date_max": "{itemDate} (la plus récente)",
       "type": "Type de document",
       "catalogue_numbers": "Numéros de catalogue",
       "name": "Nom",

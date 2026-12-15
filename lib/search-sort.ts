@@ -40,6 +40,8 @@ const SORT_FIELD_ORDER: string[] = [
   'date_max',
   'hand_date_min',
   'hand_date_max',
+  'manuscript_date_min',
+  'manuscript_date_max',
   'type',
   'catalogue_numbers',
   'name',
