@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { apiFetch, authFetch } from '@/lib/api-fetch';
 import { setAuthCookies } from '@/lib/auth-token-server';
-import { CLIENT_REQUEST_HEADERS, pickHeaders } from '@/lib/forwarded-headers';
+import { clientHeadersInSiteLocale } from '@/lib/forwarded-headers';
 import { crossOriginRefusal, isSameOriginRequest } from '@/lib/same-origin';
 
 /**
@@ -20,7 +20,7 @@ export async function POST(request: NextRequest) {
 
   // The client IP must reach Django: LoginThrottle keys on it, and from this
   // container every visitor would otherwise share one bucket.
-  const headers = pickHeaders(request.headers, CLIENT_REQUEST_HEADERS);
+  const headers = clientHeadersInSiteLocale(request);
   headers.set('content-type', 'application/json');
   let login: Response;
   try {

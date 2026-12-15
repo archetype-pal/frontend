@@ -3,7 +3,7 @@ import { coerceLocale, LOCALE_COOKIE } from '@/lib/locale';
 
 // Client IP and locale, so Django's throttles and logs see the visitor rather
 // than this container, and error messages keep the user's language.
-export const CLIENT_REQUEST_HEADERS = ['accept-language', 'x-forwarded-for', 'x-real-ip'] as const;
+const CLIENT_REQUEST_HEADERS = ['accept-language', 'x-forwarded-for', 'x-real-ip'] as const;
 
 export function pickHeaders(source: Headers, names: readonly string[]): Headers {
   const picked = new Headers();
