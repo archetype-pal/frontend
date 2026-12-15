@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import { splitUndated } from '@/lib/date-distribution';
 
 type Distribution = Record<string, number> | undefined;
 
@@ -66,6 +67,8 @@ export function SearchDistributionPanel({
   isLoading = false,
   errorMessage = null,
 }: SearchDistributionPanelProps) {
+  const datedYears = React.useMemo(() => splitUndated(byDate).dated, [byDate]);
+
   if (isLoading) {
     return (
       <section className="rounded-lg border bg-card p-4">
@@ -101,7 +104,7 @@ export function SearchDistributionPanel({
         Summary charts for the active graph filters and keyword query.
       </p>
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-3">
-        <DistributionBlock title="Frequency by date (year)" data={byDate} />
+        <DistributionBlock title="Frequency by date (year)" data={datedYears} />
         <DistributionBlock title="By repository" data={byRepository} />
         <DistributionBlock title="By scribe/hand" data={byHand} />
         <DistributionBlock title="Feature co-occurrence" data={byComponentFeature} />

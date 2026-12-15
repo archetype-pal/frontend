@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import { splitUndated } from '@/lib/date-distribution';
 
 type SearchTimelineViewProps = {
   dateDistribution?: Record<string, number>;
@@ -23,7 +24,10 @@ function toDecadeBuckets(dist: Record<string, number> = {}): Bucket[] {
 }
 
 export function SearchTimelineView({ dateDistribution, onApplyRange }: SearchTimelineViewProps) {
-  const buckets = React.useMemo(() => toDecadeBuckets(dateDistribution), [dateDistribution]);
+  const { buckets, undatedCount } = React.useMemo(() => {
+    const { dated, undatedCount } = splitUndated(dateDistribution);
+    return { buckets: toDecadeBuckets(dated), undatedCount };
+  }, [dateDistribution]);
   const maxCount = React.useMemo(
     () => buckets.reduce((max, bucket) => Math.max(max, bucket.count), 1),
     [buckets]
@@ -75,6 +79,9 @@ export function SearchTimelineView({ dateDistribution, onApplyRange }: SearchTim
           </button>
         ))}
       </div>
+      {undatedCount > 0 && (
+        <p className="mt-3 text-xs text-muted-foreground">Undated and not shown: {undatedCount}</p>
+      )}
     </section>
   );
 }

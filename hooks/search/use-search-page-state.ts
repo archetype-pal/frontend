@@ -8,6 +8,7 @@ import { hiddenDateSortField, useSearchVisibility } from '@/lib/search-visibilit
 import { useModelLabels } from '@/contexts/model-labels-context';
 import { useSearchResults } from '@/hooks/search/use-search-results';
 import { resetQueryForTypeChange, stateFromSearchParams } from '@/lib/search-query';
+import { splitUndated } from '@/lib/date-distribution';
 import { isOrderingUnsupported, withoutDateSorts } from '@/lib/search-sort';
 import {
   DEFAULT_ADVANCED_SEARCH_STATE,
@@ -276,7 +277,7 @@ export function useSearchPageState(initialType?: ResultType) {
   // --- Computed values ---
 
   const showGridToggle = !isTableOnlyType(resultType);
-  const hasTimelineData = timelineDistribution && Object.keys(timelineDistribution).length > 0;
+  const hasTimelineData = Object.keys(splitUndated(timelineDistribution).dated).length > 0;
   const showTimelineToggle = !isTableOnlyType(resultType);
   const showDistributionToggle = true;
   const distributionEnabled = resultType === 'graphs';
