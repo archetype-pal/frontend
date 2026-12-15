@@ -8,6 +8,7 @@ import {
   passesVisibilityFilter,
 } from '@/lib/manuscript-viewer-filters';
 import type { Annotation as A9sAnnotation } from '@/components/manuscript/manuscript-annotorious';
+import type { Allograph } from '@/types/allographs';
 import type {
   A9sWithMeta,
   AnnotationVisibilityFilters,
@@ -16,6 +17,8 @@ import type {
 
 interface UseAnnotationVisibilityFiltersArgs {
   imageId: string;
+  /** Every allograph, not only this image's. */
+  allographs: Allograph[];
   availableAllographFilterIds: number[];
   availableHandFilterIds: number[];
   a9sSnapshotLength: number;
@@ -41,6 +44,7 @@ const DEFAULT_FILTERS: AnnotationVisibilityFilters = {
  */
 export function useAnnotationVisibilityFilters({
   imageId,
+  allographs,
   availableAllographFilterIds,
   availableHandFilterIds,
   a9sSnapshotLength,
@@ -54,6 +58,7 @@ export function useAnnotationVisibilityFilters({
     React.useState<AnnotationVisibilityFilters>(DEFAULT_FILTERS);
   const [allographFiltersInitialized, setAllographFiltersInitialized] = React.useState(false);
   const [handFiltersInitialized, setHandFiltersInitialized] = React.useState(false);
+  const [knownAllographs, setKnownAllographs] = React.useState(allographs);
 
   // The imageId reset and the one-time allograph/hand seeding are all
   // "adjust state when an input changes" cases, so they run during render
@@ -76,6 +81,20 @@ export function useAnnotationVisibilityFilters({
     ) {
       setVisibilityFilters((prev) => ({ ...prev, allographIds: [...availableAllographFilterIds] }));
       setAllographFiltersInitialized(true);
+    }
+
+    // Allographs added in the backoffice since seeding start out visible;
+    // otherwise an annotation given one would vanish.
+    if (knownAllographs !== allographs) {
+      setKnownAllographs(allographs);
+      const knownIds = new Set(knownAllographs.map((allograph) => allograph.id));
+      const addedIds = allographs.map(({ id }) => id).filter((id) => !knownIds.has(id));
+      if (allographFiltersInitialized && addedIds.length > 0) {
+        setVisibilityFilters((prev) => ({
+          ...prev,
+          allographIds: [...prev.allographIds, ...addedIds],
+        }));
+      }
     }
 
     // Seed hand filters once the hands list has loaded.
