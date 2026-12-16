@@ -187,9 +187,11 @@ function ProfileForm({ user, onDone }: { user: UserProfile; onDone: () => void }
 }
 
 function PasswordForm({
+  username,
   uploadsInFlight,
   onDone,
 }: {
+  username: string;
   uploadsInFlight: boolean;
   onDone: () => void;
 }) {
@@ -253,6 +255,8 @@ function PasswordForm({
             </AlertDescription>
           </Alert>
         )}
+        {/* Tells a password manager which saved login to update. */}
+        <input type="text" autoComplete="username" value={username} readOnly hidden />
         <Field
           id="account-current-password"
           label={t('currentPassword')}
@@ -352,7 +356,11 @@ export function AccountDialog({
               <ProfileForm user={user} onDone={close} />
             </TabsContent>
             <TabsContent value="password" className="mt-0">
-              <PasswordForm uploadsInFlight={uploadsInFlight} onDone={close} />
+              <PasswordForm
+                username={user.username}
+                uploadsInFlight={uploadsInFlight}
+                onDone={close}
+              />
             </TabsContent>
           </Tabs>
         )}
