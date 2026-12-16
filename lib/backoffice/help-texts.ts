@@ -23,13 +23,15 @@ export const helpTexts: Record<string, HelpEntry> = {
   },
   'manuscript.date': {
     description:
-      'The approximate date or date range for this item. Select from the reference date list.',
+      'The date this item is attributed to: shown first and used by search. Select from the reference date list.',
     example: 's.xi (mid)',
+  },
+  'manuscript.probableDates': {
+    description: 'Other dates proposed for this item, shown on its public page.',
   },
   'manuscript.probableTextDate': {
     description:
-      'An optional human-readable probable date for records where the firm date needs qualification.',
-    example: 'Probably early 13th century',
+      'The probable date as free text, from before probable dates could be listed. Add the matching date to the probable dates, then clear this field.',
   },
   'manuscript.datingNotes': {
     description:

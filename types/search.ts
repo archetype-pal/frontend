@@ -4,6 +4,7 @@ export interface ManuscriptListItem {
   repository_name: string;
   repository_city: string;
   shelfmark: string;
+  locus?: string;
   catalogue_numbers: string[];
   date: string;
   type: string;
@@ -12,6 +13,8 @@ export interface ManuscriptListItem {
   issuer_name: string;
   named_beneficiary: string;
   first_image_iiif?: string;
+  description?: string[];
+  description_source?: string;
 }
 
 export interface ImageListItem {
@@ -48,6 +51,7 @@ export interface GraphListItem {
   character?: string;
   character_type?: string;
   hand_name?: string;
+  hand_date?: string;
   locus?: string;
   type?: string;
   scribe?: string;
@@ -83,7 +87,8 @@ interface AnnotatedSearchItem {
   id: string | number;
   item_image: number | null;
   item_part: number | null;
-  text_type: string;
+  /** A clause lists every text it is in. */
+  text_type: string | string[];
   repository_city: string;
   repository_name: string;
   shelfmark: string;
@@ -108,7 +113,10 @@ export interface TextListItem extends AnnotatedSearchItem {
 export interface ClauseListItem extends AnnotatedSearchItem {
   id: string;
   clause_type: string;
+  /** The transcription; the translation when the clause has no transcription. */
   content: string;
+  /** The translation, beside a transcription. */
+  translation?: string;
 }
 
 export interface PersonListItem extends AnnotatedSearchItem {

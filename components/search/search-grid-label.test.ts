@@ -154,8 +154,8 @@ describe('clause grid card labels and mapping (frontend#74)', () => {
     expect(card?.kind).toBe('clause');
     expect(card?.displayText).toBe('disposition, Cotton Ch. xviii.13, face');
     if (card?.kind === 'clause') {
-      expect(card.content).toBe('Sciant presentes et futuri...');
-      expect(card.detailUrl).toBe('/manuscripts/227/images/1576');
+      expect(card.texts.map(({ text }) => text)).toEqual(['Sciant presentes et futuri...']);
+      expect(card.detailUrl).toBe('/manuscripts/227/images/1576?graph=42#mode=text&panel=both');
     }
   });
 
@@ -173,7 +173,20 @@ describe('clause grid card labels and mapping (frontend#74)', () => {
       '__hl_start__disposition__hl_end__, Cotton Ch. xviii.13, face'
     );
     if (card?.kind === 'clause') {
-      expect(card.formattedContent).toBe('__hl_start__Sciant__hl_end__ presentes et futuri...');
+      expect(card.texts[0].formattedText).toBe(
+        '__hl_start__Sciant__hl_end__ presentes et futuri...'
+      );
     }
+  });
+
+  it('shows the texts the site setting names', () => {
+    const clause = { ...baseClause, translation: 'Let those present and future know...' };
+    const texts = (card: ReturnType<typeof toGridCard>) =>
+      card?.kind === 'clause' ? card.texts.map(({ text }) => text) : null;
+
+    expect(texts(toGridCard('clauses', clause))).toEqual([clause.content, clause.translation]);
+    expect(texts(toGridCard('clauses', clause, undefined, 'translation'))).toEqual([
+      clause.translation,
+    ]);
   });
 });

@@ -241,6 +241,21 @@ describe('getPopupCardViewData', () => {
     expect(getPopupCardViewData(popup, lookup).title).toBe('New allograph');
   });
 
+  it('titles a persisted annotation with the current name after its allograph is renamed', () => {
+    const popup = makePopup({
+      annotation: { ...makePopup().annotation, id: 'db:1', _meta: { allographId: 5 } },
+      draftAllographId: 5,
+      draftAllographText: 'Old name',
+    });
+    expect(getPopupCardViewData(popup, new Map([[5, 'New name']])).title).toBe('New name');
+    expect(getPopupCardViewData(popup, new Map()).title).toBe('Old name');
+  });
+
+  it('keeps text typed into a draft over the name of its allograph', () => {
+    const popup = makePopup({ draftAllographId: 5, draftAllographText: 'Typed' });
+    expect(getPopupCardViewData(popup, new Map([[5, 'Alpha']])).title).toBe('Typed');
+  });
+
   it('falls back to "Annotation" for persisted with neither body text nor allograph name', () => {
     const popup = makePopup({
       annotation: { ...makePopup().annotation, id: 'db:99' },
@@ -447,12 +462,21 @@ describe('getPopupEditorMode', () => {
       canEditDraft: false,
       canPersistDraft: false,
       canViewEditorMeta: false,
+      canEditEditorial: false,
       ...args.caps,
     });
   }
 
   it('persisted editorial → editorial_existing', () => {
-    expect(modeFor({ id: 'db:1', editorial: true, caps: {} })).toBe('editorial_existing');
+    expect(modeFor({ id: 'db:1', editorial: true, caps: { canEditEditorial: true } })).toBe(
+      'editorial_existing'
+    );
+  });
+
+  it('persisted editorial without editorial rights → editorial_read_only', () => {
+    expect(modeFor({ id: 'db:1', editorial: true, caps: { canEditEditorial: false } })).toBe(
+      'editorial_read_only'
+    );
   });
 
   it('persisted public with editor meta access → standard_existing', () => {

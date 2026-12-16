@@ -17,6 +17,9 @@ export const backofficeKeys = {
     all: () => [...backofficeKeys.all, 'characters'] as const,
     detail: (id: number) => [...backofficeKeys.characters.all(), 'detail', id] as const,
   },
+  characterTypes: {
+    all: () => [...backofficeKeys.all, 'character-types'] as const,
+  },
   components: {
     all: () => [...backofficeKeys.all, 'components'] as const,
   },
@@ -52,11 +55,20 @@ export const backofficeKeys = {
   formats: {
     all: () => [...backofficeKeys.all, 'formats'] as const,
   },
+  itemTypes: {
+    all: () => [...backofficeKeys.all, 'item-types'] as const,
+  },
   dates: {
     all: () => [...backofficeKeys.all, 'dates'] as const,
   },
   places: {
     all: () => [...backofficeKeys.all, 'places'] as const,
+  },
+  texts: {
+    all: () => [...backofficeKeys.all, 'texts'] as const,
+    list: (filters?: Record<string, unknown>) =>
+      [...backofficeKeys.texts.all(), 'list', filters] as const,
+    detail: (id: number) => [...backofficeKeys.texts.all(), 'detail', id] as const,
   },
 
   // ── Publications ───────────────────────────────────────────
@@ -203,4 +215,6 @@ export const backofficeKeys = {
   qualityDashboard: () => [...backofficeKeys.all, 'quality-dashboard'] as const,
   sanityChecks: () => [...backofficeKeys.all, 'sanity-checks'] as const,
   commentEmailSetting: () => [...backofficeKeys.all, 'comment-email-setting'] as const,
+  userCommentEmailSetting: (userId: number) =>
+    [...backofficeKeys.commentEmailSetting(), userId] as const,
 } as const;

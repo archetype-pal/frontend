@@ -18,6 +18,7 @@ import { useUnsavedGuard } from '@/hooks/backoffice/use-unsaved-guard';
 import { useKeyboardShortcut } from '@/hooks/backoffice/use-keyboard-shortcut';
 import {
   getDefaultModelLabelsConfig,
+  isHideableLabel,
   parseModelLabels,
   SITE_LABELS_PATH,
   type LocalizedLabel,
@@ -56,17 +57,23 @@ const generalConfigFieldMeta: LabelFieldMeta[] = [
   {
     key: 'footerLine1',
     title: 'Footer: Line 1',
-    description: 'The first line of footer text.',
+    description:
+      'The first line of footer text. Write links as [text](https://example.org). Leave empty to hide it.',
+    multiline: true,
   },
   {
     key: 'footerLine2',
     title: 'Footer: Line 2',
-    description: 'The second line of footer text.',
+    description:
+      'The second line of footer text. Write links as [text](https://example.org). Leave empty to hide it.',
+    multiline: true,
   },
   {
     key: 'footerBottomLine',
     title: 'Footer: Bottom Line',
-    description: 'The copyright/attribution notice shown at the bottom of the footer.',
+    description:
+      'The copyright/attribution notice shown at the bottom of the footer. Write links as [text](https://example.org). Leave empty to hide it.',
+    multiline: true,
   },
 ];
 
@@ -115,6 +122,11 @@ const fieldMeta: LabelFieldMeta[] = [
     key: 'fieldDateMaxWeight',
     title: 'Field: Date Maximum Weight',
     description: 'Display label for date upper-bound weight fields.',
+  },
+  {
+    key: 'fieldItemDate',
+    title: 'Field: Item Date',
+    description: "Display label for the item's date in search result columns and date filters.",
   },
 ];
 
@@ -274,6 +286,10 @@ function LabelFieldsGrid({
   defaults: ModelLabelsConfig;
   onChange: (key: ModelLabelKey, locale: ModelLabelLocale, value: string) => void;
 }) {
+  // A blank hideable label stays blank, so don't suggest the default will show.
+  const placeholder = (key: ModelLabelKey, locale: ModelLabelLocale) =>
+    isHideableLabel(key) ? undefined : defaults.labels[key][locale];
+
   return (
     <div className="grid gap-4 md:grid-cols-2">
       {fields.map((field) => (
@@ -293,7 +309,7 @@ function LabelFieldsGrid({
                     id={`model-label-${field.key}-${locale}`}
                     value={config.labels[field.key]?.[locale] ?? ''}
                     onChange={(event) => onChange(field.key, locale, event.target.value)}
-                    placeholder={defaults.labels[field.key][locale]}
+                    placeholder={placeholder(field.key, locale)}
                     rows={4}
                     className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm shadow-sm outline-none focus-visible:ring-1 focus-visible:ring-ring"
                   />
@@ -302,7 +318,7 @@ function LabelFieldsGrid({
                     id={`model-label-${field.key}-${locale}`}
                     value={config.labels[field.key]?.[locale] ?? ''}
                     onChange={(event) => onChange(field.key, locale, event.target.value)}
-                    placeholder={defaults.labels[field.key][locale]}
+                    placeholder={placeholder(field.key, locale)}
                   />
                 )}
               </div>

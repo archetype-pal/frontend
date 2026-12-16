@@ -1,16 +1,7 @@
 # syntax=docker.io/docker/dockerfile:1
 
 FROM node:26-alpine AS base
-ARG NEXT_PUBLIC_API_URL
-ARG NEXT_PUBLIC_IIIF_UPSTREAM
-ARG NEXT_PUBLIC_SITE_URL
-ARG CORS_ALLOWED_ORIGINS
 ARG DOCKER_IMAGE_HASH
-
-ENV NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL}
-ENV NEXT_PUBLIC_IIIF_UPSTREAM=${NEXT_PUBLIC_IIIF_UPSTREAM}
-ENV NEXT_PUBLIC_SITE_URL=${NEXT_PUBLIC_SITE_URL}
-ENV CORS_ALLOWED_ORIGINS=${CORS_ALLOWED_ORIGINS}
 
 # Install pnpm in base so all stages have it (corepack unreliable on Alpine)
 RUN npm install -g pnpm@12.15.0
@@ -31,7 +22,7 @@ FROM base AS builder
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
-RUN test -n "${NEXT_PUBLIC_API_URL}" && test -n "${NEXT_PUBLIC_IIIF_UPSTREAM}" && test -n "${NEXT_PUBLIC_SITE_URL}" && test -n "${CORS_ALLOWED_ORIGINS}" && test -n "${DOCKER_IMAGE_HASH}"
+RUN test -n "${DOCKER_IMAGE_HASH}"
 
 # Next.js collects completely anonymous telemetry data about general usage.
 # Learn more here: https://nextjs.org/telemetry
@@ -71,6 +62,9 @@ EXPOSE 3000
 ENV PORT=3000
 
 
+# The server reads NEXT_PUBLIC_API_URL, NEXT_PUBLIC_IIIF_UPSTREAM and
+# NEXT_PUBLIC_SITE_URL from the container's environment, and answers every
+# request with a 500 while one is missing.
 # server.js is created by next build from the standalone output
 # https://nextjs.org/docs/pages/api-reference/config/next-config-js/output
 ENV HOSTNAME="0.0.0.0"
