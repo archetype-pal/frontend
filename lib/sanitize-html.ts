@@ -54,13 +54,13 @@ const DEFAULT_ATTR = [
   'id',
   'colspan',
   'rowspan',
+  'style',
 ] as const;
 
 const LEGACY_PUBLICATION_TAGS = [...DEFAULT_TAGS, 'iframe'] as const;
 
 const LEGACY_PUBLICATION_ATTR = [
   ...DEFAULT_ATTR,
-  'style',
   'allow',
   'allowfullscreen',
   'frameborder',
@@ -107,7 +107,8 @@ function isSafeLengthValue(value: string): boolean {
   return Number.parseFloat(value) <= 200;
 }
 
-function sanitizeLegacyPublicationStyle(style: string): string {
+/** Small caps are part of a scholarly text, so they are kept everywhere; layout styles only on request. */
+function sanitizeStyle(style: string, allowLayout: boolean): string {
   const declarations: string[] = [];
 
   for (const declaration of style.split(';')) {
@@ -117,7 +118,11 @@ function sanitizeLegacyPublicationStyle(style: string): string {
     const property = rawProperty.trim().toLowerCase();
     const value = normalizeCssValue(rawValueParts.join(':'));
 
-    if (SAFE_LENGTH_STYLE_PROPERTIES.has(property) && isSafeLengthValue(value)) {
+    if (property === 'font-variant' && value === 'small-caps') {
+      declarations.push(`${property}: ${value};`);
+    } else if (!allowLayout) {
+      continue;
+    } else if (SAFE_LENGTH_STYLE_PROPERTIES.has(property) && isSafeLengthValue(value)) {
       declarations.push(`${property}: ${value};`);
     } else if (property === 'text-align' && SAFE_TEXT_ALIGN_VALUES.has(value)) {
       declarations.push(`${property}: ${value};`);
@@ -213,14 +218,10 @@ export function sanitizeHtml(dirty: string, options: SanitizeOptions = {}): stri
     ALLOW_DATA_ATTR: options.allowDataAttr ?? false,
   };
 
-  if (!options.allowLegacyPublicationStyles) {
-    return DOMPurify.sanitize(dirty, config);
-  }
-
   const styleHook: UponSanitizeAttributeHook = (_node, data) => {
     if (data.attrName.toLowerCase() !== 'style') return;
 
-    const safeStyle = sanitizeLegacyPublicationStyle(data.attrValue);
+    const safeStyle = sanitizeStyle(data.attrValue, options.allowLegacyPublicationStyles ?? false);
     if (safeStyle) {
       data.attrValue = safeStyle;
     } else {
@@ -233,12 +234,16 @@ export function sanitizeHtml(dirty: string, options: SanitizeOptions = {}): stri
   };
 
   DOMPurify.addHook('uponSanitizeAttribute', styleHook);
-  DOMPurify.addHook('afterSanitizeAttributes', iframeHook);
+  if (options.allowLegacyPublicationStyles) {
+    DOMPurify.addHook('afterSanitizeAttributes', iframeHook);
+  }
   try {
     return DOMPurify.sanitize(dirty, config);
   } finally {
     DOMPurify.removeHook('uponSanitizeAttribute', styleHook);
-    DOMPurify.removeHook('afterSanitizeAttributes', iframeHook);
+    if (options.allowLegacyPublicationStyles) {
+      DOMPurify.removeHook('afterSanitizeAttributes', iframeHook);
+    }
   }
 }
 
