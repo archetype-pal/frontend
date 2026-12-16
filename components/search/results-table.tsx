@@ -287,7 +287,7 @@ const COLUMNS = {
       sortKey: 'number_of_annotations_exact',
     },
     makeColumn('Date', (i: ImageListItem) => i.date ?? '—', 'date_min', undefined, 'date'),
-    makeColumn('Locus', (i: ImageListItem) => i.locus ?? '—'),
+    makeColumn('Locus', (i: ImageListItem) => i.locus ?? '—', 'locus_exact'),
     makeColumn('Tags', (i: ImageListItem) => i.tags?.join(', ') ?? '—'),
   ],
 
@@ -354,7 +354,7 @@ const COLUMNS = {
     shelfmarkColumn<TextListItem>(),
     makeColumn('Text Type', (t: TextListItem) => t.text_type, 'text_type_exact'),
     makeColumn('MS Date', (t: TextListItem) => t.date ?? '—', 'date_min', undefined, 'date'),
-    makeColumn('Locus', (t: TextListItem) => t.locus ?? '—'),
+    makeColumn('Locus', (t: TextListItem) => t.locus ?? '—', 'locus_exact'),
     makeColumn('Status', (t: TextListItem) => t.status ?? '—', 'status_exact'),
     makeColumn('Language', (t: TextListItem) => t.language ?? '—', 'language_exact'),
   ],
@@ -368,7 +368,7 @@ const COLUMNS = {
     textDateColumn<ClauseListItem>(),
     textTypeColumn<ClauseListItem>(),
     makeColumn('Clause Type', (c: ClauseListItem) => c.clause_type, 'clause_type_exact'),
-    makeColumn('Locus', (c: ClauseListItem) => c.locus ?? '—'),
+    makeColumn('Locus', (c: ClauseListItem) => c.locus ?? '—', 'locus_exact'),
     makeColumn('Status', (c: ClauseListItem) => c.status ?? '—', 'status_exact'),
   ],
 
@@ -381,8 +381,8 @@ const COLUMNS = {
     textDateColumn<PersonListItem>(),
     textTypeColumn<PersonListItem>(),
     makeColumn('Category', (p: PersonListItem) => p.person_type, 'person_type_exact'),
-    makeColumn('Name', (p: PersonListItem) => p.name ?? '—'),
-    makeColumn('Locus', (p: PersonListItem) => p.locus ?? '—'),
+    makeColumn('Name', (p: PersonListItem) => p.name ?? '—', 'name_exact'),
+    makeColumn('Locus', (p: PersonListItem) => p.locus ?? '—', 'locus_exact'),
     makeColumn('Status', (p: PersonListItem) => p.status ?? '—', 'status_exact'),
   ],
 
@@ -395,8 +395,8 @@ const COLUMNS = {
     textDateColumn<PlaceListItem>(),
     textTypeColumn<PlaceListItem>(),
     makeColumn('Place Type', (p: PlaceListItem) => p.place_type, 'place_type_exact'),
-    makeColumn('Name', (p: PlaceListItem) => p.name ?? '—'),
-    makeColumn('Locus', (p: PlaceListItem) => p.locus ?? '—'),
+    makeColumn('Name', (p: PlaceListItem) => p.name ?? '—', 'name_exact'),
+    makeColumn('Locus', (p: PlaceListItem) => p.locus ?? '—', 'locus_exact'),
     makeColumn('Status', (p: PlaceListItem) => p.status ?? '—', 'status_exact'),
   ],
 } satisfies { [K in ResultType]: Column<ResultMap[K]>[] };
