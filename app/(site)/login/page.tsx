@@ -56,7 +56,7 @@ export default function LoginPage() {
         </CardHeader>
 
         <CardContent className="pt-4">
-          <form onSubmit={handleSubmit} className="space-y-5">
+          <form method="post" onSubmit={handleSubmit} className="space-y-5">
             {error && (
               <Alert variant="destructive" className="text-sm">
                 <AlertDescription>{error}</AlertDescription>
