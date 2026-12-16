@@ -46,7 +46,7 @@ function buildColumns(t: ReturnType<typeof useTranslations>): DataTableColumn<Ad
     },
     {
       accessorKey: 'item_part_display',
-      header: t('hands.colItemPart'),
+      header: sortableHeader(t('hands.colItemPart')),
       cell: ({ row }) => (
         <span className="text-sm text-muted-foreground truncate">
           {row.original.item_part_display}
@@ -55,7 +55,7 @@ function buildColumns(t: ReturnType<typeof useTranslations>): DataTableColumn<Ad
     },
     {
       accessorKey: 'script_name',
-      header: t('hands.colScript'),
+      header: sortableHeader(t('hands.colScript')),
       cell: ({ row }) =>
         row.original.script_name ? (
           <Badge variant="outline" className="text-xs">
@@ -68,7 +68,7 @@ function buildColumns(t: ReturnType<typeof useTranslations>): DataTableColumn<Ad
     },
     {
       accessorKey: 'date_display',
-      header: t('hands.colDate'),
+      header: sortableHeader(t('hands.colDate')),
       cell: ({ row }) => (
         <span className="text-sm text-muted-foreground">{row.original.date_display ?? '—'}</span>
       ),
@@ -88,7 +88,14 @@ function buildColumns(t: ReturnType<typeof useTranslations>): DataTableColumn<Ad
   ];
 }
 
-const ORDERING_FIELDS = { name: 'name', scribe_name: 'scribe__name' };
+const ORDERING_FIELDS = {
+  name: 'name',
+  scribe_name: 'scribe__name',
+  item_part_display:
+    'item_part__current_item__repository__label,item_part__current_item__shelfmark,item_part__current_item_locus',
+  script_name: 'script__name',
+  date_display: 'date__min_weight,date__max_weight',
+};
 
 export default function HandsPage() {
   const t = useTranslations('backoffice');

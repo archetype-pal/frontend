@@ -37,6 +37,9 @@ const ORDERING_FIELDS = {
   id: 'id',
   allograph_name: 'allograph__name',
   hand_name: 'hand__name',
+  image_display:
+    'item_image__item_part__current_item__repository__label,item_image__item_part__current_item__shelfmark,item_image__item_part__current_item_locus,item_image__locus',
+  annotation_type: 'annotation_type',
 };
 
 export default function AnnotationsPage() {
@@ -90,7 +93,7 @@ export default function AnnotationsPage() {
       },
       {
         accessorKey: 'image_display',
-        header: t('annotations.colImage'),
+        header: sortableHeader(t('annotations.colImage')),
         cell: ({ row }) => (
           <span className="text-xs text-muted-foreground flex items-center gap-1">
             <ImageIcon className="h-3 w-3" />
@@ -100,7 +103,7 @@ export default function AnnotationsPage() {
       },
       {
         accessorKey: 'annotation_type',
-        header: t('annotations.colType'),
+        header: sortableHeader(t('annotations.colType')),
         cell: ({ row }) => (
           <Badge variant="secondary" className="text-[10px] capitalize">
             {row.original.annotation_type ?? 'unknown'}
