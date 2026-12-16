@@ -71,25 +71,31 @@ export default function AnnotationsPage() {
       {
         accessorKey: 'allograph_name',
         header: sortableHeader(t('annotations.colAllograph')),
-        cell: ({ row }) => (
-          <div className="flex items-center gap-2">
-            <Badge variant="outline" className="text-xs font-mono">
-              {row.original.allograph_name}
-            </Badge>
-          </div>
-        ),
+        cell: ({ row }) =>
+          row.original.allograph_name ? (
+            <div className="flex items-center gap-2">
+              <Badge variant="outline" className="text-xs font-mono">
+                {row.original.allograph_name}
+              </Badge>
+            </div>
+          ) : (
+            <span className="text-xs text-muted-foreground">—</span>
+          ),
       },
       {
         accessorKey: 'hand_name',
         header: sortableHeader(t('annotations.colHand')),
-        cell: ({ row }) => (
-          <Link
-            href={`/backoffice/hands/${row.original.hand}`}
-            className="text-sm text-primary hover:underline"
-          >
-            {row.original.hand_name}
-          </Link>
-        ),
+        cell: ({ row }) =>
+          row.original.hand === null ? (
+            <span className="text-xs text-muted-foreground">—</span>
+          ) : (
+            <Link
+              href={`/backoffice/hands/${row.original.hand}`}
+              className="text-sm text-primary hover:underline"
+            >
+              {row.original.hand_name}
+            </Link>
+          ),
       },
       {
         accessorKey: 'image_display',
