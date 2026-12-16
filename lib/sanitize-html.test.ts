@@ -33,6 +33,12 @@ describe('sanitizeHtml', () => {
     expect(sanitizeHtml(input)).toBe('<p>Indented</p>');
   });
 
+  it('keeps small caps, the one style a description needs', () => {
+    expect(
+      sanitizeHtml('<span style="font-variant: small-caps; color: red">dcccl</span><sup>1</sup>')
+    ).toBe('<span style="font-variant: small-caps;">dcccl</span><sup>1</sup>');
+  });
+
   it('allows narrow legacy publication styles when requested', () => {
     const input =
       '<p style="margin-left: 10px; margin-right: 10px; text-align: left;">Indented</p>' +
