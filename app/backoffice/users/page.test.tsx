@@ -64,6 +64,43 @@ describe('<UsersPage>', () => {
     expect(screen.queryByText('user1@example.test')).toBeNull();
   });
 
+  describe('sorting by role and status', () => {
+    const shownUsernames = () => screen.getAllByText(/^user\d{3}$/).map((cell) => cell.textContent);
+
+    beforeEach(() => {
+      const results = [
+        { ...user(1), is_active: false },
+        { ...user(2), is_superuser: true, is_staff: true },
+        { ...user(3), is_staff: true },
+        user(4),
+      ];
+      proxyFetch.mockImplementation(async () => ({
+        ok: true,
+        json: async () => ({ count: results.length, next: null, previous: null, results }),
+      }));
+    });
+
+    it('lists superusers, then staff, then other users, and the reverse on a second click', async () => {
+      renderPage();
+      await screen.findByText('user004');
+
+      fireEvent.click(screen.getByRole('button', { name: /^Role/ }));
+      expect(shownUsernames()).toEqual(['user002', 'user003', 'user001', 'user004']);
+
+      fireEvent.click(screen.getByRole('button', { name: /^Role/ }));
+      expect(shownUsernames()).toEqual(['user001', 'user004', 'user003', 'user002']);
+    });
+
+    it('lists active users before inactive ones', async () => {
+      renderPage();
+      await screen.findByText('user004');
+
+      fireEvent.click(screen.getByRole('button', { name: /^Status/ }));
+
+      expect(shownUsernames()).toEqual(['user002', 'user003', 'user004', 'user001']);
+    });
+  });
+
   describe('the comment email switch in the edit dialog', () => {
     function serve(first: ReturnType<typeof user>, settingFails = false) {
       proxyFetch.mockImplementation(async (path: string, init?: RequestInit) => {
