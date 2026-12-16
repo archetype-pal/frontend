@@ -2292,7 +2292,7 @@
       "fieldEmail": "Email",
       "emailPlaceholder": "jdoe@example.com",
       "fieldPassword": "Password",
-      "passwordHint": "Minimum 8 characters recommended",
+      "passwordHint": "At least 8 characters, not too similar to the user's name, username or email, not only numbers, and not a common password.",
       "sectionPersonal": "Personal Information",
       "fieldFirstName": "First Name",
       "fieldLastName": "Last Name",
