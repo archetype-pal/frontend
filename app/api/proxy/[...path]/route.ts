@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { env } from '@/lib/env';
 import { getServerAuthToken } from '@/lib/auth-token-server';
-import { CLIENT_REQUEST_HEADERS, pickHeaders } from '@/lib/forwarded-headers';
+import { clientHeadersInSiteLocale, pickHeaders } from '@/lib/forwarded-headers';
 import { crossOriginRefusal, isSameOriginRequest } from '@/lib/same-origin';
 
 /**
@@ -17,7 +17,6 @@ import { crossOriginRefusal, isSameOriginRequest } from '@/lib/same-origin';
 
 type RouteParams = { params: Promise<{ path: string[] }> };
 
-const FORWARDED_REQUEST_HEADERS = ['content-type', ...CLIENT_REQUEST_HEADERS];
 const FORWARDED_RESPONSE_HEADERS = [
   'content-type',
   'content-disposition',
@@ -35,7 +34,9 @@ async function handle(request: NextRequest, { params }: RouteParams) {
   // without it makes Django answer with an APPEND_SLASH 301 — so restore it.
   const targetUrl = `${env.serverApiUrl}/${path.join('/')}/${request.nextUrl.search}`;
 
-  const headers = pickHeaders(request.headers, FORWARDED_REQUEST_HEADERS);
+  const headers = clientHeadersInSiteLocale(request);
+  const contentType = request.headers.get('content-type');
+  if (contentType) headers.set('content-type', contentType);
   if (token) headers.set('Authorization', `Token ${token}`);
 
   const hasBody = request.method !== 'GET' && request.method !== 'HEAD';

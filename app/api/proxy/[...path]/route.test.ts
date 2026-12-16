@@ -150,24 +150,51 @@ describe('/api/proxy', () => {
     expect(response.status).toBe(200);
   });
 
-  it('forwards the client IP and locale, and only those', async () => {
+  it('forwards the content type, client IP and site language, and only those', async () => {
     const request = new NextRequest('http://site.test/api/proxy/api/v1/x', {
+      method: 'POST',
       headers: {
-        'accept-language': 'fr',
+        'sec-fetch-site': 'same-origin',
+        'content-type': 'multipart/form-data; boundary=b',
+        'accept-language': 'en-US,en;q=0.9',
         'x-forwarded-for': '203.0.113.7',
         'x-real-ip': '203.0.113.7',
-        cookie: 'archetype_auth_token=tok',
+        cookie: 'archetype_auth_token=tok; NEXT_LOCALE=fr',
       },
+      body: '--b--',
     });
 
-    await GET(request, params('api', 'v1', 'x'));
+    await POST(request, params('api', 'v1', 'x'));
 
     const sent = new Headers(fetchMock.mock.calls[0][1].headers);
-    expect(sent.get('accept-language')).toBe('fr');
-    expect(sent.get('x-forwarded-for')).toBe('203.0.113.7');
-    expect(sent.get('x-real-ip')).toBe('203.0.113.7');
-    expect(sent.has('cookie')).toBe(false);
+    expect(Object.fromEntries(sent)).toEqual({
+      'accept-language': 'fr',
+      authorization: 'Token tok',
+      'content-type': 'multipart/form-data; boundary=b',
+      'x-forwarded-for': '203.0.113.7',
+      'x-real-ip': '203.0.113.7',
+    });
   });
+
+  it.each([
+    ['a French site', 'fr', 'en-US,en;q=0.9', 'fr'],
+    ['a German site', 'de', 'en-US,en;q=0.9', 'de'],
+    ['a site left in English', undefined, 'fr-FR,fr;q=0.9', 'en'],
+  ])(
+    'asks Django for errors in the language of %s, not of the browser',
+    async (_case, siteLocale, browserLanguage, sent) => {
+      const request = new NextRequest('http://site.test/api/proxy/api/v1/x', {
+        headers: {
+          'accept-language': browserLanguage,
+          ...(siteLocale ? { cookie: `NEXT_LOCALE=${siteLocale}` } : {}),
+        },
+      });
+
+      await GET(request, params('api', 'v1', 'x'));
+
+      expect(new Headers(fetchMock.mock.calls[0][1].headers).get('accept-language')).toBe(sent);
+    }
+  );
 
   it('passes useful response headers back to the browser', async () => {
     fetchMock.mockResolvedValue(

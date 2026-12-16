@@ -23,8 +23,6 @@ import {
   PanelTopClose,
   PanelTopOpen,
   LogIn,
-  Shield,
-  LogOut,
 } from 'lucide-react';
 import { useCollection } from '@/contexts/collection-context';
 import { useCompareStore, useCompareStoreHydrated } from '@/stores/compare-store';
@@ -55,6 +53,7 @@ import {
 import { resolveResultTypeLabel } from '@/lib/search-label-helpers';
 import { useModelLabels } from '@/contexts/model-labels-context';
 import { LanguageSwitcher } from '@/components/layout/language-switcher';
+import { UserMenu } from '@/components/layout/user-menu';
 import { useLocale, useTranslations } from 'next-intl';
 import { coerceLocale } from '@/lib/locale';
 import { searchHref, searchHrefForKeyword } from '@/lib/search-routing';
@@ -101,7 +100,7 @@ export default function Header({
   const compareItems = useCompareStore((state) => state.items);
   const compareHydrated = useCompareStoreHydrated();
   const { getLabel } = useModelLabels();
-  const { isAuthenticated, user, logout } = useAuth();
+  const { isAuthenticated } = useAuth();
   const { config, isSectionEnabled, enabledCategories } = useSiteFeatures();
   const pathname = usePathname();
   const defaultSearchType = enabledCategories[0] ?? null;
@@ -489,30 +488,7 @@ export default function Header({
               <div className="flex items-center gap-1 shrink-0">
                 <LanguageSwitcher />
                 {isAuthenticated ? (
-                  <>
-                    {user?.capabilities?.manage && (
-                      <Button
-                        asChild
-                        variant="ghost"
-                        size="sm"
-                        className="text-nav-bar-foreground/80 hover:text-nav-bar-foreground hover:bg-nav-bar-foreground/10"
-                      >
-                        <Link href="/backoffice">
-                          <Shield className="h-4 w-4 mr-1" />
-                          {t('backoffice')}
-                        </Link>
-                      </Button>
-                    )}
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="h-8 w-8 text-nav-bar-foreground/80 hover:text-nav-bar-foreground hover:bg-nav-bar-foreground/10"
-                      onClick={logout}
-                      title={tCommon('signOut')}
-                    >
-                      <LogOut className="h-4 w-4" />
-                    </Button>
-                  </>
+                  <UserMenu />
                 ) : (
                   <Button
                     asChild
