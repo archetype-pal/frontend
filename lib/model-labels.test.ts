@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_MODEL_LABELS,
   getDefaultModelLabelsConfig,
+  getModelLabel,
   normalizeModelLabels,
   parseModelLabels,
   pluralizeLabel,
@@ -66,6 +67,17 @@ describe('normalizeModelLabels', () => {
     expect(result.historicalItem).toEqual(DEFAULT_MODEL_LABELS.historicalItem);
   });
 
+  it('keeps a cleared footer line blank', () => {
+    const blank = { en: '', fr: '', de: '' };
+    expect(normalizeModelLabels({ footerLine2: blank }).footerLine2).toEqual(blank);
+  });
+
+  it('keeps home page text the admin emptied, and defaults only its missing locales', () => {
+    const result = normalizeModelLabels({ homeQuote: { en: '', fr: '  ' } });
+    expect(result.homeQuote).toEqual({ en: '', fr: '', de: DEFAULT_MODEL_LABELS.homeQuote.de });
+    expect(result.homeHeroTitle).toEqual(DEFAULT_MODEL_LABELS.homeHeroTitle);
+  });
+
   it('falls back to the default for non-object / non-string values (numbers, null)', () => {
     const result = normalizeModelLabels({
       historicalItem: 42 as unknown as Record<string, unknown>,
@@ -111,6 +123,21 @@ describe('resolveModelLabel', () => {
 
   it('falls back to English when the requested locale is empty', () => {
     expect(resolveModelLabel({ en: 'Manuscripts', fr: '', de: '' }, 'fr')).toBe('Manuscripts');
+  });
+});
+
+describe('getModelLabel', () => {
+  const { labels } = getDefaultModelLabelsConfig();
+  labels.homeQuote = { en: 'Quote', fr: '', de: 'Zitat' };
+  labels.homeAboutUrl = { en: '/about/project', fr: '', de: '' };
+
+  it('leaves home page text empty in the language it was emptied in', () => {
+    expect(getModelLabel(labels, 'homeQuote', 'fr')).toBe('');
+    expect(getModelLabel(labels, 'homeQuote', 'de')).toBe('Zitat');
+  });
+
+  it('still uses the English link where a language has none', () => {
+    expect(getModelLabel(labels, 'homeAboutUrl', 'fr')).toBe('/about/project');
   });
 });
 
@@ -168,6 +195,22 @@ describe('parseModelLabels', () => {
     const config = parseModelLabels({ labels: { siteTitle: { en: 'MoA', fr: 'MoA', de: 'MoA' } } });
     expect(config?.labels.siteTitle).toEqual({ en: 'MoA', fr: 'MoA', de: 'MoA' });
     expect(config?.labels.appManuscripts).toEqual(DEFAULT_MODEL_LABELS.appManuscripts);
+  });
+
+  it('names the item date Text Date while the site has stored no name for it', () => {
+    const config = parseModelLabels({ labels: { siteTitle: { en: 'MoA', fr: 'MoA', de: 'MoA' } } });
+    expect(config?.labels.fieldItemDate).toEqual({
+      en: 'Text Date',
+      fr: 'Date du texte',
+      de: 'Datum des Textes',
+    });
+  });
+
+  it("reads the site's own name for the item date", () => {
+    const name = { en: 'Manuscript Date', fr: 'Date du manuscrit', de: 'Datum der Handschrift' };
+    expect(parseModelLabels({ labels: { fieldItemDate: name } })?.labels.fieldItemDate).toEqual(
+      name
+    );
   });
 
   it('is null when nothing is stored, so defaults are never passed off as stored labels', () => {

@@ -49,6 +49,7 @@ import {
   type StatusTransitionRow,
 } from '@/services/backoffice/image-text-history';
 import { backofficeKeys } from '@/lib/backoffice/query-keys';
+import { backofficeUrlFor } from '@/lib/backoffice-urls';
 
 const TYPES = ['Transcription', 'Translation'];
 
@@ -187,7 +188,7 @@ export default function ImageTextEditorPage({ params }: { params: Promise<{ text
               <BreadcrumbSeparator />
               <BreadcrumbItem>
                 <BreadcrumbLink asChild>
-                  <Link href={`/backoffice/manuscripts/${image.item_part}`}>
+                  <Link href={backofficeUrlFor('item-part', image.item_part)}>
                     {image.locus
                       ? t('imageTexts.breadcrumbFolio', { locus: image.locus })
                       : `Image #${text.item_image}`}
@@ -329,7 +330,7 @@ export default function ImageTextEditorPage({ params }: { params: Promise<{ text
         {image && (
           <>
             <Link
-              href={`/manuscripts/${image.item_part}/images/${text.item_image}/texts`}
+              href={`/manuscripts/${image.item_part}/images/${text.item_image}#mode=text&panel=${text.type.toLowerCase()}`}
               className="inline-flex items-center gap-1 hover:underline"
               target="_blank"
             >

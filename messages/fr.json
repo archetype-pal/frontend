@@ -85,7 +85,8 @@
       "logIn": "Connexion",
       "partners": "Partenaires",
       "githubLabel": "GitHub",
-      "projectWebsiteLabel": "Site du projet"
+      "projectWebsiteLabel": "Site du projet",
+      "poweredBy": "Propulsé par Archetype 3"
     }
   },
   "search": {
@@ -100,6 +101,7 @@
     "noFilters": "Aucun filtre pour ce type",
     "activeFiltersCount": "Filtres actifs ({count})",
     "loadingTimeline": "Chargement de la chronologie…",
+    "timelineNoYear": "Non affichés (aucune année enregistrée) : {count}",
     "loadingCharts": "Chargement des graphiques…",
     "distributionError": "Impossible de charger les statistiques. Réessayez en basculant vers la vue Graphiques.",
     "noResults": "Aucun résultat dans les archives",
@@ -114,7 +116,6 @@
       "atCapTitle": "Comparer est plein",
       "atCapDescription": "Vous pouvez comparer jusqu'à {max} manuscrits à la fois. Retirez-en un de la page Comparer d'abord."
     },
-    "actions": "Actions",
     "actionsTitle": "Actions de recherche — recherches sauvegardées, vue et export",
     "actionsLabel": "Actions de recherche",
     "savedSearches": "Recherches sauvegardées",
@@ -141,6 +142,10 @@
       "locus": "Locus",
       "date_min": "Date (la plus ancienne)",
       "date_max": "Date (la plus récente)",
+      "hand_date_min": "Date de la main (la plus ancienne)",
+      "hand_date_max": "Date de la main (la plus récente)",
+      "manuscript_date_min": "{itemDate} (la plus ancienne)",
+      "manuscript_date_max": "{itemDate} (la plus récente)",
       "type": "Type de document",
       "catalogue_numbers": "Numéros de catalogue",
       "name": "Nom",
@@ -302,13 +307,18 @@
   },
   "manuscript": {
     "origin": "Origine",
+    "probableDates": "Dates probables",
+    "probableDate": "Date probable",
     "tabs": {
       "selectedImage": "Image sélectionnée",
       "annotations": "Annotations",
-      "texts": "Textes",
-      "otherImages": "Autres images",
       "imageCopyright": "Droits de l'image",
       "ariaLabel": "Onglets de l'image"
+    },
+    "copyright": {
+      "notice": "Mention de droits d'auteur",
+      "rightsStatement": "Déclaration de droits",
+      "none": "Aucune information sur les droits d'auteur n'est enregistrée pour cette image."
     },
     "shortcuts": {
       "title": "Raccourcis clavier",
@@ -366,13 +376,23 @@
       "hidePanel": "Masquer le panneau de texte",
       "loadingEditor": "Chargement de l'éditeur…",
       "machineDraft": "Rédigé par un modèle de langue ({model}). Il peut contenir des erreurs : vérifiez sur l'image.",
-      "machineDraftUnnamed": "Rédigé par un modèle de langue. Il peut contenir des erreurs : vérifiez sur l'image."
+      "machineDraftUnnamed": "Rédigé par un modèle de langue. Il peut contenir des erreurs : vérifiez sur l'image.",
+      "status": {
+        "Draft": "Brouillon",
+        "Review": "En relecture",
+        "Reviewed": "Relu",
+        "Live": "Publié"
+      }
     },
     "sections": {
       "msDesc": "Description du manuscrit",
       "legacyDescriptions": "Descriptions de catalogue / citations",
       "sourceAttribution": "D'après {source}",
       "text": "Texte",
+      "contents": "Contenu",
+      "contentsCopyDate": "Date de la copie : {date}",
+      "contentsProbableDates": "Dates probables : {dates}",
+      "contentsDatingNotes": "Notes de datation : {notes}",
       "images": "Images",
       "hands": "Mains",
       "record": "Notice"
@@ -485,6 +505,8 @@
     "delete": {
       "draftConfirm": "{kind, select, editorial {Supprimer ce brouillon d'annotation éditoriale ?} other {Supprimer ce brouillon d'annotation publique ?}}\n\nIl sera abandonné localement.",
       "savedConfirm": "{kind, select, editorial {Supprimer cette annotation éditoriale enregistrée ?} other {Supprimer cette annotation publique enregistrée ?}}\n\nAppuyez sur Enregistrer pour la déplacer dans la corbeille, où un administrateur peut la restaurer.",
+      "editorialDeniedTitle": "Impossible de supprimer cette annotation",
+      "editorialDeniedDescription": "Seul un administrateur peut supprimer les annotations éditoriales.",
       "bulkDrafts": "Supprimer les {total} annotations sélectionnées ?\n\n{draftCount, plural, =1 {# brouillon sera abandonné} other {# brouillons seront abandonnés}} localement.",
       "regionConfirm": "Supprimer cette région liée ?\n\nElle est déplacée dans la corbeille et disparaît de l'image. Son lien avec la transcription est conservé, afin qu'un administrateur puisse restaurer les deux.",
       "removeRegion": "Supprimer la région",
@@ -511,10 +533,24 @@
       "pageTooLarge": "Cette page est trop grande pour être parcourue à la taille où {letter} est écrit.",
       "failed": "La recherche n’a pas pu s’exécuter : {detail}"
     },
+    "modify": {
+      "deniedTitle": "Impossible de modifier cette annotation",
+      "editorialDeniedDescription": "Seul un administrateur peut modifier les annotations éditoriales.",
+      "signInDescription": "Connectez-vous pour modifier les annotations enregistrées."
+    },
     "entityCard": {
       "person": "Personne",
       "loading": "Chargement…",
       "idiographs": "{count} formes de lettres enregistrées"
+    },
+    "pager": {
+      "previous": "Image précédente",
+      "next": "Image suivante",
+      "position": "{current} / {total}",
+      "showAll": "{current} / {total} : afficher toutes les images",
+      "dialogTitle": "Toutes les images",
+      "dialogDescription": "{total, plural, one {# image} other {# images}} de ce manuscrit. Choisissez-en une pour l'ouvrir.",
+      "untitled": "Image {id}"
     }
   },
   "annotation": {
@@ -722,7 +758,8 @@
     },
     "publicationsList": {
       "noPostsFound": "Aucun article trouvé.",
-      "recentPosts": "Articles récents"
+      "recentPosts": "Articles récents",
+      "taggedTitle": "Articles avec le mot-clé « {tag} »"
     }
   },
   "collection": {
@@ -1159,6 +1196,7 @@
         "formats": "Formats",
         "sources": "Références bibliographiques",
         "annotations": "Annotations",
+        "texts": "Textes",
         "physicalVolumes": "Éléments",
         "users": "Utilisateurs",
         "searchEngine": "Indexation",
@@ -1351,7 +1389,8 @@
       "deleteDescription": "Cela peut échouer si le scribe a des mains associées.",
       "deleteConfirm": "Supprimer",
       "labelPeriod": "Période",
-      "selectNoPeriod": "Aucune"
+      "labelProbableDates": "Dates probables",
+      "labelDatingNotes": "Notes de datation"
     },
     "hands": {
       "title": "Mains",
@@ -1368,11 +1407,14 @@
       "labelScribe": "Scribe :",
       "labelItemPart": "Partie de l'élément :",
       "labelDate": "Date",
+      "labelProbableDates": "Dates probables",
+      "labelDatingNotes": "Notes de datation",
+      "labelInternalNote": "Note interne (personnel uniquement)",
+      "internalNoteHint": "Jamais affichée sur le site public ni dans les résultats de recherche.",
       "viewPublicPage": "Voir la page publique",
       "goToScribe": "Aller au scribe",
       "labelName": "Nom",
       "labelPlace": "Lieu",
-      "selectNoDate": "Aucune",
       "labelScript": "Écriture",
       "selectNoScript": "Aucune",
       "scriptsLoadFailed": "Impossible de charger les écritures.",
@@ -1436,17 +1478,13 @@
       "languageOptional": "(facultatif)",
       "languagePlaceholder": "ex. Latin",
       "fieldDate": "(facultatif)",
-      "datePlaceholder": "Sélectionner une date...",
-      "fieldProbableDate": "Date probable",
-      "probableDateOptional": "(facultatif)",
-      "probableDatePlaceholder": "ex. Probablement début du XIIIe siècle",
+      "fieldAttributedDate": "Date attribuée",
+      "fieldProbableDates": "Dates probables",
+      "probableDatesOptional": "(facultatif)",
       "fieldDatingNotes": "Notes de datation",
       "datingNotesOptional": "(facultatif)",
       "datingNotesPlaceholder": "Éléments et raisonnement pour la datation de ce document historique",
       "createButton": "Créer et modifier",
-      "typeAgreement": "Accord",
-      "typeCharter": "Charte",
-      "typeLetter": "Lettre",
       "toastCreated": "{label} créé(e)",
       "toastFailedCreate": "Échec de la création de {label}"
     },
@@ -2513,10 +2551,12 @@
       "featuresTitle": "Fonctionnalités",
       "featuresDescription": "Activez ou désactivez les fonctionnalités optionnelles du site. Désactiver une fonctionnalité ne fait que la masquer : aucune donnée n'est supprimée et la réactiver restaure tout.",
       "features": {
-        "manuscriptDescriptions": "Descriptions de manuscrits (TEI msDesc)"
+        "manuscriptDescriptions": "Descriptions de manuscrits (TEI msDesc)",
+        "handScribeDating": "Afficher les dates probables et les notes de datation sur les pages publiques des mains et des scribes"
       },
       "featureDescriptions": {
-        "manuscriptDescriptions": "Descriptions TEI structurées : la section de description sur les pages publiques de manuscrits et l'éditeur msDesc dans l'espace de travail des manuscrits. Rien n'est supprimé — la réactiver restaure tout. Les facettes de recherche se configurent séparément sous Catégories de recherche."
+        "manuscriptDescriptions": "Descriptions TEI structurées : la section de description sur les pages publiques de manuscrits et l'éditeur msDesc dans l'espace de travail des manuscrits. Rien n'est supprimé — la réactiver restaure tout. Les facettes de recherche se configurent séparément sous Catégories de recherche.",
+        "handScribeDating": "Désactivé par défaut. Les éditeurs voient toujours ces champs dans l'administration ; les visiteurs ne les voient que lorsque cette option est activée. Les notes de datation importées peuvent contenir des notes de travail : relisez-les avant de l'activer."
       },
       "theme": {
         "title": "Personnalisation de l'interface",
@@ -2556,6 +2596,12 @@
       "categorySummary": "{columns} col. · {facets} facettes",
       "columnsHeading": "Colonnes",
       "facetsHeading": "Facettes",
+      "textDisplay": {
+        "heading": "Texte des clauses",
+        "both": "Transcription et traduction",
+        "transcription": "Transcription seule",
+        "translation": "Traduction seule"
+      },
       "headingHint": "Rubrique personnalisée — affichée dès qu’elle contient une page publiée. Les rubriques se gèrent dans Pages."
     },
     "users": {
@@ -2610,6 +2656,10 @@
       "permStaffDesc": "Peut accéder à l'administration",
       "permSuperuserLabel": "Superutilisateur",
       "permSuperuserDesc": "Accès complet à tout, y compris l'administration Django",
+      "permCommentEmailsLabel": "E-mail pour les commentaires en attente d'approbation",
+      "permCommentEmailsTo": "Envoyé à {email}",
+      "permCommentEmailsNoAddress": "Ajoutez une adresse e-mail pour recevoir ces e-mails.",
+      "permCommentEmailsUnavailable": "Impossible de charger ce réglage : {reason}",
       "permActiveLabel": "Actif",
       "permActiveDesc": "Peut se connecter au site",
       "changePasswordSection": "Changer le mot de passe",
@@ -2631,6 +2681,7 @@
       "toastFailedCreate": "Échec de la création de l'utilisateur",
       "toastUserUpdated": "Utilisateur mis à jour",
       "toastFailedUpdate": "Échec de la mise à jour de l'utilisateur",
+      "toastFailedCommentEmails": "Utilisateur enregistré, mais le réglage des e-mails de commentaires n'a pas pu être enregistré",
       "toastUserDeleted": "Utilisateur supprimé",
       "toastFailedDelete": "Échec de la suppression de l'utilisateur",
       "failedLoad": "Échec du chargement des utilisateurs",
@@ -2692,7 +2743,7 @@
       "sectionGeneralTitle": "Configuration générale",
       "sectionGeneralDesc": "Éléments d'identité du site affichés dans l'en-tête et le pied de page, tels que le titre du site, le slogan et le texte du pied de page.",
       "sectionHomeTitle": "Page d'accueil",
-      "sectionHomeDesc": "Les textes et liens propres au projet sur la page d'accueil. Les liens acceptent un chemin du site (ex. /about/mon-projet) ou une URL http(s) ; laissez un lien vide pour masquer le bouton, la carte ou le lien qui l'utilise.",
+      "sectionHomeDesc": "Les textes et liens propres au projet sur la page d'accueil. Laissez un texte vide pour le masquer dans cette langue. Les liens acceptent un chemin du site (ex. /about/mon-projet) ou une URL http(s) ; laissez un lien vide pour masquer le bouton, la carte ou le lien qui l'utilise.",
       "sectionLabelsTitle": "Libellés d'applications, de modèles et de champs",
       "sectionLabelsDesc": "Ces libellés se trouvent désormais dans le frontend et remplacent les réglages d'affichage des applications/modèles/champs du backend.",
       "sectionSearchTitle": "Catégories de résultats de recherche",
@@ -2837,6 +2888,12 @@
       "fieldLabelPlaceholder": "BL",
       "fieldPlace": "Lieu",
       "placeOf": "Lieu de {name}",
+      "fieldAttribution": "Mention de droits d'auteur",
+      "fieldAttributionPlaceholder": "© British Library Board",
+      "fieldRightsStatement": "URL de la déclaration de droits",
+      "fieldRightsStatementPlaceholder": "https://creativecommons.org/…",
+      "fieldRightsNotes": "Notes sur les droits (usage interne)",
+      "fieldRightsNotesPlaceholder": "Qui a été contacté et sa réponse",
       "deleteDescription": "Ce dépôt ne contient aucun élément.",
       "deleteBlocked": "Suppression impossible : ce dépôt a {count, plural, one {# élément lié} other {# éléments liés}}. Déplacez-les ou supprimez-les d'abord."
     },
@@ -3121,10 +3178,13 @@
       "imageRemoved": "Image supprimée",
       "imageRemoveFailed": "Échec de la suppression de l'image",
       "editImage": "Modifier l'image",
-      "editImageDescription": "Mettez à jour le feuillet (locus) ou les étiquettes de cette image.",
+      "editImageDescription": "Mettez à jour le feuillet (locus), les étiquettes ou la mention de droits d'auteur de cette image.",
       "iiifImagePath": "Chemin de l'image IIIF",
       "tags": "Étiquettes",
       "tagsPlaceholder": "p. ex. endommagé, enluminé",
+      "attribution": "Mention de droits d'auteur",
+      "rightsStatement": "URL de la déclaration de droits",
+      "rightsInherited": "Laissez vide pour utiliser la valeur du dépôt.",
       "deleteImageConfirmTitle": "Supprimer cette image ?",
       "deleteImageConfirmDescription": "Cela supprimera l'image ainsi que les textes ou annotations associés.",
       "partAdded": "Partie ajoutée",
@@ -3133,6 +3193,7 @@
       "partUpdateFailed": "Échec de la mise à jour de la partie",
       "partRemoved": "Partie supprimée",
       "partRemoveFailed": "Échec de la suppression de la partie",
+      "viewPartPublicPage": "Voir la page publique de {label}",
       "partsHeading": "Parties ({count})",
       "addPart": "Ajouter une partie",
       "noPartsYet": "Aucune partie pour l'instant. Ajoutez une partie pour associer ce manuscrit à un élément.",
@@ -3155,6 +3216,34 @@
       "scribesLoadFailed": "Échec du chargement des scribes.",
       "handCreated": "Main ajoutée",
       "handCreateFailed": "Échec de l'ajout de la main",
+      "contentsHeading": "Contenu ({count})",
+      "addText": "Ajouter un texte",
+      "noTextsYet": "Aucun texte pour l'instant.",
+      "contentsText": "Texte",
+      "contentsActions": "Actions",
+      "textName": "Nom",
+      "textDate": "Date du texte",
+      "copyDate": "Date de la copie",
+      "textProbableDates": "Dates probables du texte",
+      "textDatingNotes": "Notes de datation",
+      "editTextTitle": "Modifier le texte",
+      "selectTextPlaceholder": "Sélectionner ou créer un texte",
+      "searchTextsPlaceholder": "Rechercher des textes par nom...",
+      "noTextsFound": "Aucun texte trouvé.",
+      "createTextNamed": "Créer « {name} »",
+      "newTextBadge": "Nouveau",
+      "textSharedNote": "Aussi dans {count, plural, one {# autre partie} other {# autres parties}}. Une modification du texte s'y affiche aussi.",
+      "textLoadFailed": "Échec du chargement du texte.",
+      "textAdded": "Texte ajouté",
+      "textAddFailed": "Échec de l'ajout du texte",
+      "textUpdated": "Texte mis à jour",
+      "textUpdateFailed": "Échec de la mise à jour du texte",
+      "textRemoved": "Texte retiré de cette partie",
+      "textRemoveFailed": "Échec du retrait du texte",
+      "removeTextTitle": "Retirer ce texte ?",
+      "removeTextDescription": "Retirer {name} de cette partie ? Le texte lui-même est conservé.",
+      "editTextAria": "Modifier {name} dans {part}",
+      "removeTextAria": "Retirer {name} de {part}",
       "savePart": "Enregistrer la partie",
       "deletePartConfirmTitle": "Supprimer cette partie ?",
       "deletePartConfirmDescription": "Cela supprimera cette partie et la dissociera du manuscrit. Les images rattachées à cette partie seront également supprimées.",
@@ -3185,6 +3274,26 @@
       "fieldDateString": "Chaîne de {dateLabel}",
       "fieldDatePlaceholder": "p. ex. s.xii",
       "deleteDescription": "Cela peut affecter les {historicalItemPlural} faisant référence à cette {dateLabel}."
+    },
+    "dateCombobox": {
+      "selectPlaceholder": "Sélectionner une date...",
+      "searchPlaceholder": "Rechercher par libellé ou année...",
+      "none": "Aucune",
+      "noResults": "Aucune date trouvée.",
+      "loadFailed": "Échec du chargement des dates.",
+      "overlapping": "Dates de la liste partagée qui recoupent {years}",
+      "sameYears": "mêmes années",
+      "createNew": "Créer une nouvelle date",
+      "createNamed": "Créer la date « {label} »",
+      "fieldLabel": "Date",
+      "fieldMinYear": "Année min.",
+      "fieldMaxYear": "Année max.",
+      "createHint": "Les années sont lues dans le libellé ; vérifiez-les avant d’enregistrer. La date est ajoutée à la liste partagée et sélectionnée ici.",
+      "alreadyListed": "Cette date est déjà dans la liste. Choisissez-la ci-dessus.",
+      "yearsReversed": "L’année min. ne doit pas être postérieure à l’année max.",
+      "createAndSelect": "Créer et sélectionner",
+      "created": "Date créée.",
+      "createFailed": "Échec de la création de la date."
     },
     "places": {
       "title": "Lieux",
@@ -3307,9 +3416,6 @@
       }
     },
     "manuscriptWorkspace": {
-      "typeAgreement": "Accord",
-      "typeCharter": "Charte",
-      "typeLetter": "Lettre",
       "toastSaved": "{label} enregistré",
       "toastFailedSave": "Échec de l'enregistrement : {label}",
       "failedLoad": "Échec du chargement : {label}",
@@ -3333,8 +3439,9 @@
       "fieldType": "Type",
       "fieldFormat": "Format",
       "selectNone": "Aucun",
-      "fieldProbableDate": "Date probable",
-      "probableDatePlaceholder": "p. ex. Probablement début du XIIIe siècle",
+      "fieldAttributedDate": "Date attribuée",
+      "fieldProbableDates": "Dates probables",
+      "fieldOldProbableDate": "Date probable (ancien texte libre)",
       "fieldLanguage": "Langue",
       "languagePlaceholder": "p. ex. latin",
       "fieldDatingNotes": "Notes de datation",
@@ -3506,6 +3613,10 @@
       "lastReview": "Les relire",
       "lastNone": "La dernière fois, rien ne valait d’être proposé",
       "lastFailed": "La dernière fois, cela s’est arrêté : {error}"
+    },
+    "datingFields": {
+      "add": "Ajouter une date probable…",
+      "remove": "Retirer {date}"
     }
   },
   "login": {
@@ -3539,6 +3650,8 @@
       "script": "Écriture",
       "scribe": "Scribe",
       "date": "Date",
+      "probableDates": "Dates probables",
+      "datingNotes": "Notes de datation",
       "place": "Lieu"
     },
     "emptyStates": {
@@ -3586,6 +3699,8 @@
     "fields": {
       "name": "Nom",
       "date": "Date",
+      "probableDates": "Dates probables",
+      "datingNotes": "Notes de datation",
       "scriptorium": "Scriptorium",
       "description": "Description",
       "itemPart": "Partie de l'élément",

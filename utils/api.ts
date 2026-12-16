@@ -23,6 +23,11 @@ export interface RemovedPublicationComment {
   removed: true;
 }
 
+export interface PublicationTag {
+  name: string;
+  slug: string;
+}
+
 export interface Publication {
   id: number | string;
   title: string;
@@ -30,6 +35,7 @@ export interface Publication {
   content: string;
   preview: string;
   keywords: string;
+  tags?: PublicationTag[];
   status: string;
   is_blog_post: boolean;
   is_news: boolean;
@@ -154,6 +160,8 @@ export type PublicationParams = {
   is_news?: boolean;
   is_featured?: boolean;
   is_blog_post?: boolean;
+  /** A tag's slug. */
+  keyword?: string;
   limit?: number;
   offset?: number;
 };
@@ -164,6 +172,7 @@ export async function getPublications(params: PublicationParams): Promise<Pagina
   if (params.is_news) searchParams.append('is_news', 'true');
   if (params.is_featured) searchParams.append('is_featured', 'true');
   if (params.is_blog_post) searchParams.append('is_blog_post', 'true');
+  if (params.keyword) searchParams.append('keyword', params.keyword);
 
   if (params.limit) searchParams.append('limit', params.limit.toString());
   if (params.offset) searchParams.append('offset', params.offset.toString());

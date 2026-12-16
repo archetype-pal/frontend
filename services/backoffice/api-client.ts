@@ -96,6 +96,19 @@ export function backofficePatch<T>(path: string, data: unknown): Promise<T> {
   });
 }
 
+/** OPTIONS with auth: DRF's metadata for an endpoint, e.g. a field's choices. */
+export function backofficeOptions<T>(path: string): Promise<T> {
+  return apiRequest<T>(path, { method: 'OPTIONS' });
+}
+
+/** The values a list endpoint accepts for its `type` field (they are configured in the API's settings). */
+export async function getTypeChoices(path: string): Promise<{ value: string; label: string }[]> {
+  const metadata = await backofficeOptions<{
+    actions: { POST: { type: { choices: { value: string; display_name: string }[] } } };
+  }>(path);
+  return metadata.actions.POST.type.choices.map((c) => ({ value: c.value, label: c.display_name }));
+}
+
 /** DELETE with auth */
 export function backofficeDelete(path: string): Promise<void> {
   return apiRequest<void>(path, { method: 'DELETE' });

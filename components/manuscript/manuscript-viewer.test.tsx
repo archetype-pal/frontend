@@ -5,6 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { Allograph } from '@/types/allographs';
 import type { BackendGraph } from '@/services/annotations';
+import type { ImageTextDetail } from '@/services/image-texts';
+import type { ViewerCapabilities } from '@/types/annotation-viewer';
 
 // The OpenSeadragon viewer is loaded via next/dynamic(ssr:false); stub it so the
 // test doesn't pull in the real (canvas-heavy) annotorious module — but capture
@@ -114,7 +116,10 @@ vi.mock('@/lib/manuscript-viewer-annotations', () => ({
   buildInitialViewerAnnotations: vi.fn(async () => []),
 }));
 
+const fetchAllographs = vi.fn(async () => [] as Allograph[]);
+
 vi.mock('@/services/manuscripts', () => ({
+  fetchAllographs: () => fetchAllographs(),
   // fetchHands returns a paginated envelope; the viewer reads `.results`.
   fetchHands: vi.fn(async () => ({ results: [] })),
 }));
@@ -133,9 +138,14 @@ vi.mock('@/services/image-texts', () => ({
   linkRegionToElement: vi.fn(),
 }));
 
+import { Toaster, toast } from 'sonner';
+
 import ManuscriptViewer from './manuscript-viewer';
 import { buildInitialViewerAnnotations } from '@/lib/manuscript-viewer-annotations';
-import { EDITING_CAPS } from '@/test/annotation-fixtures';
+import { a9sToBackendFeature } from '@/lib/anno-mapping';
+import type { Annotation as A9sAnnotation } from './manuscript-annotorious';
+import { fetchImageTextsForImage } from '@/services/image-texts';
+import { EDITING_CAPS, makeCaps } from '@/test/annotation-fixtures';
 
 // Full editing capabilities so the create/save/delete paths are active in tests.
 
@@ -167,6 +177,13 @@ const savedImageAnnotation = (id: string, allographId?: number, x = 0) => ({
   id,
   target: { selector: { type: 'FragmentSelector', value: `xywh=pixel:${x},${x},10,10` } },
   _meta: { annotationType: 'image', allographId },
+});
+
+const reshapedTextRegion = (x: number) => ({
+  id: 'db:42',
+  type: 'Annotation',
+  target: { selector: { type: 'FragmentSelector', value: `xywh=pixel:${x},0,10,10` } },
+  _meta: { annotationType: 'text' },
 });
 
 function backendGraph(id: number, allographId: number): BackendGraph {
@@ -201,6 +218,7 @@ function backendGraph(id: number, allographId: number): BackendGraph {
 
 describe('ManuscriptViewer smoke test', () => {
   afterEach(() => {
+    vi.useRealTimers();
     vi.clearAllMocks();
     authRef.current = false;
     userRef.current = null;
@@ -318,6 +336,105 @@ describe('ManuscriptViewer smoke test', () => {
 
     const saveAfter = await screen.findByRole('button', { name: 'Save (s)' });
     expect(saveAfter).toHaveProperty('disabled', false);
+  });
+
+  it('picks up backoffice allograph edits on window focus without losing unsaved work', async () => {
+    fetchBaseData.mockResolvedValueOnce({
+      image: fakeImage,
+      manuscript: fakeManuscript,
+      allographs: [allographA],
+      imageHeight: 2000,
+    });
+    fetchAllographs.mockResolvedValueOnce([{ ...allographA, name: 'Renamed' }, allographB]);
+
+    render(<ManuscriptViewer imageId="4432" mode="editor" capabilities={EDITING_CAPS} />);
+    await screen.findByRole('button', { name: 'Image tools' });
+    await act(async () => {
+      annotoriousPropsRef.current!.exposeApi?.(mockViewerApi);
+      annotoriousPropsRef.current!.onCreate?.(draftAnnotation('draft-created-1'));
+    });
+    const loads = vi.mocked(buildInitialViewerAnnotations).mock.calls.length;
+
+    await act(async () => {
+      window.dispatchEvent(new Event('focus'));
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Filter annotations' }));
+    expect(screen.getByRole('checkbox', { name: 'Show a, Renamed' })).toBeTruthy();
+    expect(screen.getByRole('checkbox', { name: 'Show b, Anglicana' })).toBeTruthy();
+    expect(vi.mocked(buildInitialViewerAnnotations).mock.calls.length).toBe(loads);
+    expect(screen.getByRole('button', { name: 'Save (s)' })).toHaveProperty('disabled', false);
+    // An annotation given the new allograph stays on the image.
+    expect(
+      annotoriousPropsRef.current!.annotationFilter?.(
+        savedImageAnnotation('db:7', allographB.id) as unknown as A9sAnnotation
+      )
+    ).toBe(true);
+  });
+
+  it('saves a reshaped text region once, after the reshape stops', async () => {
+    authRef.current = true;
+    render(<ManuscriptViewer imageId="4432" mode="editor" capabilities={EDITING_CAPS} />);
+    await screen.findByRole('button', { name: 'Image tools' });
+
+    vi.useFakeTimers();
+
+    const props = annotoriousPropsRef.current;
+    act(() => {
+      for (let x = 1; x <= 30; x += 1) props!.onUpdate?.(reshapedTextRegion(x));
+    });
+    act(() => {
+      vi.advanceTimersByTime(299);
+    });
+
+    expect(annotationServiceMocks.updateViewerAnnotation).not.toHaveBeenCalled();
+    act(() => {
+      vi.advanceTimersByTime(1);
+    });
+    expect(annotationServiceMocks.updateViewerAnnotation).toHaveBeenCalledTimes(1);
+    expect(annotationServiceMocks.updateViewerAnnotation).toHaveBeenCalledWith(42, {
+      annotation: a9sToBackendFeature(reshapedTextRegion(30) as A9sAnnotation, 2000),
+    });
+  });
+
+  it('saves a waiting region reshape when the viewer unmounts', async () => {
+    authRef.current = true;
+    const { unmount } = render(
+      <ManuscriptViewer imageId="4432" mode="editor" capabilities={EDITING_CAPS} />
+    );
+    await screen.findByRole('button', { name: 'Image tools' });
+
+    act(() => {
+      annotoriousPropsRef.current!.onUpdate?.(reshapedTextRegion(5));
+    });
+    expect(annotationServiceMocks.updateViewerAnnotation).not.toHaveBeenCalled();
+    unmount();
+
+    expect(annotationServiceMocks.updateViewerAnnotation).toHaveBeenCalledTimes(1);
+    expect(annotationServiceMocks.updateViewerAnnotation).toHaveBeenCalledWith(42, {
+      annotation: a9sToBackendFeature(reshapedTextRegion(5) as A9sAnnotation, 2000),
+    });
+  });
+
+  it('drops a waiting region reshape when the region is trashed', async () => {
+    authRef.current = true;
+    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    render(<ManuscriptViewer imageId="4432" mode="editor" capabilities={EDITING_CAPS} />);
+    await screen.findByRole('button', { name: 'Image tools' });
+    vi.useFakeTimers();
+
+    const props = annotoriousPropsRef.current;
+    act(() => {
+      props!.onUpdate?.(reshapedTextRegion(5));
+      props!.onDeleteTextRegion?.(reshapedTextRegion(5));
+    });
+    act(() => {
+      vi.advanceTimersByTime(300);
+    });
+
+    expect(annotationServiceMocks.deleteViewerAnnotation).toHaveBeenCalledWith(42);
+    expect(annotationServiceMocks.updateViewerAnnotation).not.toHaveBeenCalled();
+    confirmSpy.mockRestore();
   });
 
   it('toggles between select/drag and public draw tools when Space is pressed', async () => {
@@ -861,5 +978,254 @@ describe('ManuscriptViewer smoke test', () => {
       ).toBeTruthy();
       expect(screen.getByText('The ink is faint.')).toBeTruthy();
     });
+  });
+
+  describe('text panel', () => {
+    const transcription: ImageTextDetail = {
+      id: 7,
+      item_image: fakeImage.id,
+      type: 'Transcription',
+      content: '<p>Willelmus rex</p>',
+      status: 'Live',
+      language: 'la',
+      created: '2026-01-01T00:00:00Z',
+      modified: '2026-01-01T00:00:00Z',
+    };
+
+    const renderWithText = (capabilities?: ViewerCapabilities) => {
+      localStorage.setItem('annotationViewerSettings', JSON.stringify({ viewMode: 'text' }));
+      vi.mocked(fetchImageTextsForImage).mockResolvedValue([transcription]);
+      render(
+        <ManuscriptViewer
+          imageId="4432"
+          mode={capabilities ? 'editor' : 'public'}
+          capabilities={capabilities}
+        />
+      );
+    };
+
+    const pressKeysWithSpyApi = async (keys: string[], spies: Record<string, () => void>) => {
+      const exposeApi = annotoriousPropsRef.current?.exposeApi;
+      expect(exposeApi).toBeDefined();
+      const enablePan = vi.fn();
+      const api = new Proxy<Record<string, () => void>>(
+        { ...spies, enablePan },
+        { get: (target, prop) => (typeof prop === 'string' && target[prop]) || (() => undefined) }
+      );
+      act(() => {
+        exposeApi!(api);
+      });
+      const panCalls = enablePan.mock.calls.length;
+
+      keys.forEach((key) => fireEvent.keyDown(window, { key }));
+      fireEvent.keyDown(window, { key: 'g' });
+      await waitFor(() => expect(enablePan.mock.calls.length).toBeGreaterThan(panCalls));
+    };
+
+    afterEach(() => {
+      localStorage.clear();
+      vi.mocked(fetchImageTextsForImage).mockResolvedValue([]);
+    });
+
+    it('opens a clause hit on the text, with its region and phrase selected', async () => {
+      window.history.replaceState(null, '', '/m/1/images/4432?graph=9#mode=text&panel=both');
+      vi.mocked(fetchImageTextsForImage).mockResolvedValue([
+        {
+          ...transcription,
+          content: '<p><seg type="address" corresp="#gid-9">Omnibus hominibus</seg> rex</p>',
+        },
+      ]);
+      vi.mocked(buildInitialViewerAnnotations).mockResolvedValueOnce([
+        { id: 'db:9', target: {}, _meta: { annotationType: 'text' } },
+      ] as never);
+      render(<ManuscriptViewer imageId="4432" mode="public" />);
+      const phrase = await screen.findByText('Omnibus hominibus');
+
+      const spies = { selectAnnotationById: vi.fn(), centerOnAnnotation: vi.fn() };
+      act(() => {
+        annotoriousPropsRef.current!.exposeApi!(
+          new Proxy<Record<string, () => void>>(spies, {
+            get: (target, prop) => target[prop as string] ?? (() => undefined),
+          })
+        );
+      });
+
+      await waitFor(() => expect(spies.selectAnnotationById).toHaveBeenCalledWith('db:9'));
+      expect(spies.centerOnAnnotation).toHaveBeenCalledWith('db:9');
+      await waitFor(() => expect(phrase.getAttribute('data-graph-linked')).toBe('true'));
+      window.history.replaceState(null, '', '/');
+    });
+
+    it('shows the text read only to a user who may annotate but not manage', async () => {
+      renderWithText(makeCaps({ canEditTexts: false }));
+
+      expect(await screen.findByText('Willelmus rex')).toBeTruthy();
+      expect(screen.getByRole('link', { name: 'Download Transcription as TEI' })).toBeTruthy();
+      expect(screen.queryByRole('link', { name: 'Open in the full editor' })).toBeNull();
+    });
+
+    it('offers the full editor and region drawing to a user who may manage', async () => {
+      renderWithText(EDITING_CAPS);
+
+      expect(await screen.findByRole('link', { name: 'Open in the full editor' })).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'Draw region to link (d / space)' })).toBeTruthy();
+    });
+
+    it('offers no region drawing to a user who may annotate but not manage', async () => {
+      renderWithText(makeCaps({ canEditTexts: false }));
+      await screen.findByText('Willelmus rex');
+
+      expect(screen.queryByRole('button', { name: 'Draw region to link (d / space)' })).toBeNull();
+
+      const enableDraw = vi.fn();
+      await pressKeysWithSpyApi(['d', ' '], { enableDraw });
+      expect(enableDraw).not.toHaveBeenCalled();
+    });
+
+    it('drops a Draw armed before the texts load once the view turns to Text', async () => {
+      localStorage.setItem('annotationViewerSettings', JSON.stringify({ viewMode: 'text' }));
+      let showTexts: (texts: ImageTextDetail[]) => void = () => undefined;
+      vi.mocked(fetchImageTextsForImage).mockReturnValue(
+        new Promise((resolve) => {
+          showTexts = resolve;
+        })
+      );
+      render(
+        <ManuscriptViewer
+          imageId="4432"
+          mode="editor"
+          capabilities={makeCaps({ canEditTexts: false })}
+        />
+      );
+      await screen.findByRole('button', { name: 'Draw (d / space)' });
+
+      const enablePan = vi.fn();
+      const enableDraw = vi.fn();
+      const api = new Proxy<Record<string, () => void>>(
+        { enablePan, enableDraw },
+        { get: (target, prop) => (typeof prop === 'string' && target[prop]) || (() => undefined) }
+      );
+      act(() => {
+        annotoriousPropsRef.current!.exposeApi!(api);
+      });
+      fireEvent.keyDown(window, { key: 'd' });
+      await waitFor(() => expect(enableDraw).toHaveBeenCalledTimes(1));
+      const panCalls = enablePan.mock.calls.length;
+
+      act(() => showTexts([transcription]));
+      await screen.findByText('Willelmus rex');
+
+      await waitFor(() => expect(enablePan.mock.calls.length).toBeGreaterThan(panCalls));
+    });
+
+    it('offers no region reshaping to a visitor', async () => {
+      renderWithText();
+      await screen.findByText('Willelmus rex');
+
+      expect(screen.queryByRole('button', { name: 'Reshape region (m)' })).toBeNull();
+
+      const enableModify = vi.fn();
+      await pressKeysWithSpyApi(['m'], { enableModify });
+      expect(enableModify).not.toHaveBeenCalled();
+    });
+
+    it('offers region reshaping to a user who may annotate', async () => {
+      renderWithText(makeCaps({ canEditTexts: false }));
+
+      expect(await screen.findByRole('button', { name: 'Reshape region (m)' })).toBeTruthy();
+    });
+  });
+
+  it('keeps Modify outside Text view for a visitor', async () => {
+    render(<ManuscriptViewer imageId="4432" mode="public" />);
+
+    expect(await screen.findByRole('button', { name: 'Modify (m)' })).toBeTruthy();
+  });
+
+  it('keeps drawing outside Text view for a user who may annotate but not manage', async () => {
+    render(
+      <ManuscriptViewer
+        imageId="4432"
+        mode="editor"
+        capabilities={makeCaps({ canEditTexts: false })}
+      />
+    );
+
+    expect(await screen.findByRole('button', { name: 'Draw (d / space)' })).toBeTruthy();
+  });
+
+  it('lets Modify change only what the user may save', async () => {
+    const saved = { ...draftAnnotation('db:1'), _meta: { annotationType: 'public' } };
+    const editorial = { ...draftAnnotation('db:2'), _meta: { annotationType: 'editorial' } };
+    const draft = draftAnnotation('local-1');
+    const canModifyFor = async (capabilities?: ViewerCapabilities) => {
+      const { unmount } = render(
+        <ManuscriptViewer
+          imageId="4432"
+          mode={capabilities ? 'editor' : 'public'}
+          capabilities={capabilities}
+        />
+      );
+      await screen.findByRole('button', { name: 'Modify (m)' });
+      const canModify = annotoriousPropsRef.current?.canModifyAnnotation;
+      const result = [draft, saved, editorial].map((annotation) => canModify?.(annotation));
+      unmount();
+      return result;
+    };
+
+    expect(await canModifyFor()).toEqual([true, false, false]);
+    expect(
+      await canModifyFor(
+        makeCaps({ canCreateEditorialAnnotations: false, canPersistEditorialAnnotations: false })
+      )
+    ).toEqual([true, true, false]);
+    expect(await canModifyFor(EDITING_CAPS)).toEqual([true, true, true]);
+  });
+
+  it('warns when Modify meets a shape the user may not change', async () => {
+    const saved = { ...draftAnnotation('db:1'), _meta: { annotationType: 'public' } };
+    const editorial = { ...draftAnnotation('db:2'), _meta: { annotationType: 'editorial' } };
+    const annotator = makeCaps({
+      canCreateEditorialAnnotations: false,
+      canPersistEditorialAnnotations: false,
+    });
+    const modifyThenSelect = async (
+      annotation: typeof saved,
+      capabilities?: ViewerCapabilities
+    ) => {
+      const view = render(
+        <>
+          <Toaster />
+          <ManuscriptViewer
+            imageId="4432"
+            mode={capabilities ? 'editor' : 'public'}
+            capabilities={capabilities}
+          />
+        </>
+      );
+      fireEvent.click(await screen.findByRole('button', { name: 'Modify (m)' }));
+      act(() => {
+        annotoriousPropsRef.current!.onSelect?.(annotation);
+      });
+      return view;
+    };
+
+    const visitor = await modifyThenSelect(saved);
+    expect(await screen.findByText('Sign in to edit saved annotations.')).toBeTruthy();
+    visitor.unmount();
+    act(() => {
+      toast.dismiss();
+    });
+
+    const editorialRefused = await modifyThenSelect(editorial, annotator);
+    expect(await screen.findByText('Only an admin can edit editorial annotations.')).toBeTruthy();
+    editorialRefused.unmount();
+    act(() => {
+      toast.dismiss();
+    });
+
+    await modifyThenSelect(saved, annotator);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(screen.queryByText('Cannot edit this annotation')).toBeNull();
   });
 });

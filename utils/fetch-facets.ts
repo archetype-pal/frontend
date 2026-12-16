@@ -1,6 +1,6 @@
 import { API_BASE_URL } from '@/lib/api-fetch';
 import { env } from '@/lib/env';
-import { SEARCH_RESULT_CONFIG, type ResultType } from '@/lib/search-types';
+import { SEARCH_RESULT_CONFIG, getDateFacet, type ResultType } from '@/lib/search-types';
 import {
   buildApiUrl,
   normalizeKeyword,
@@ -103,6 +103,8 @@ export const searchKeys = {
   resultType: (resultType: ResultType) => [...searchKeys.all, resultType] as const,
   facets: (resultType: ResultType, url: string) =>
     [...searchKeys.resultType(resultType), 'facets', url] as const,
+  dateBounds: (resultType: ResultType) =>
+    [...searchKeys.resultType(resultType), 'date-bounds'] as const,
   globalSuggestions: (resultType: ResultType) =>
     [...searchKeys.all, 'global-suggestions', resultType] as const,
   suggestions: (path: string) => [...searchKeys.all, 'suggestions', path] as const,
@@ -202,6 +204,42 @@ export async function fetchCount(
   } catch {
     return 0;
   }
+}
+
+export type DateBounds = [number, number];
+
+export async function fetchDateBounds(
+  resultType: ResultType,
+  signal?: AbortSignal
+): Promise<DateBounds | null> {
+  const field = getDateFacet(resultType)?.field ?? 'date';
+  const params = new URLSearchParams({
+    limit: '1',
+    facets: `${field}_min,${field}_max`,
+    attributes_to_retrieve: 'id',
+  });
+  const res = await fetch(`${getSearchBaseFacetUrl(resultType)}?${params.toString()}`, {
+    cache: 'no-store',
+    signal,
+  });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const data = (await res.json()) as { facetStats?: Record<string, Record<string, number>> };
+  const min = data.facetStats?.[`${field}_min`]?.min;
+  const max = data.facetStats?.[`${field}_max`]?.max;
+  return typeof min === 'number' && typeof max === 'number' ? [min, max] : null;
+}
+
+export function withFixedDateBounds(
+  facets: FacetData,
+  bounds: DateBounds | null,
+  visibleFacets: readonly string[],
+  facetKey = 'text_date'
+): FacetData {
+  if (!bounds || !visibleFacets.includes(facetKey)) return facets;
+  return {
+    ...facets,
+    [facetKey]: { kind: 'range', range: bounds, defaultValue: bounds, full: true },
+  };
 }
 
 export async function fetchFacetsAndResults(

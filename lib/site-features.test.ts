@@ -22,7 +22,8 @@ import {
   type FeatureKey,
   type SectionKey,
 } from './site-features';
-import { SEARCH_RESULT_TYPES } from './search-types';
+import { getFacetOrder, SEARCH_RESULT_TYPES } from './search-types';
+import { COLUMN_HEADERS_BY_TYPE } from '@/components/search/results-table';
 
 describe('normalizeSectionOrder', () => {
   it.each([undefined, []])('returns the canonical order when input is %s', (input) => {
@@ -108,11 +109,23 @@ describe('getDefaultConfig', () => {
     }
   });
 
-  it('enables every feature flag by default', () => {
-    const cfg = getDefaultConfig();
-    for (const key of ALL_FEATURE_KEYS) {
-      expect(cfg.features[key]).toBe(true);
-    }
+  it('offers the graphs hand date column and filter but leaves them off', () => {
+    const graphs = getDefaultConfig().searchCategories.graphs;
+
+    expect(COLUMN_HEADERS_BY_TYPE.graphs).toContain('Hand Date');
+    expect(getFacetOrder('graphs')).toContain('hand_date');
+    expect(graphs.visibleColumns).not.toContain('Hand Date');
+    expect(graphs.visibleFacets).not.toContain('hand_date');
+    expect(getDefaultConfig().searchCategories.manuscripts.visibleFacets).toEqual([
+      ...getFacetOrder('manuscripts'),
+    ]);
+  });
+
+  it('gives each feature flag its own default', () => {
+    expect(getDefaultConfig().features).toEqual({
+      manuscriptDescriptions: true,
+      handScribeDating: false,
+    });
   });
 
   it('enables manuscriptDescriptions — a shipped feature must survive its own flag', () => {
@@ -183,10 +196,14 @@ describe('mergeFeatureFlags', () => {
   it('applies boolean overrides key by key', () => {
     expect(mergeFeatureFlags(getDefaultFeatures(), { manuscriptDescriptions: false })).toEqual({
       manuscriptDescriptions: false,
+      handScribeDating: false,
     });
     expect(
-      mergeFeatureFlags({ manuscriptDescriptions: false }, { manuscriptDescriptions: true })
-    ).toEqual({ manuscriptDescriptions: true });
+      mergeFeatureFlags(
+        { manuscriptDescriptions: false, handScribeDating: true },
+        { manuscriptDescriptions: true }
+      )
+    ).toEqual({ manuscriptDescriptions: true, handScribeDating: true });
   });
 
   it('ignores non-plain-object payloads instead of spreading them into index keys', () => {
@@ -201,13 +218,14 @@ describe('mergeFeatureFlags', () => {
       manuscriptDescriptions: false,
       somethingBogus: true,
     });
-    expect(merged).toEqual({ manuscriptDescriptions: false });
+    expect(merged).toEqual({ manuscriptDescriptions: false, handScribeDating: false });
     expect(Object.keys(merged)).toEqual([...ALL_FEATURE_KEYS]);
   });
 
   it('ignores non-boolean values for known keys', () => {
     expect(mergeFeatureFlags(getDefaultFeatures(), { manuscriptDescriptions: 'false' })).toEqual({
       manuscriptDescriptions: true,
+      handScribeDating: false,
     });
   });
 

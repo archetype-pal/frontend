@@ -28,6 +28,7 @@
         "Repository City",
         "Repository",
         "Shelfmark",
+        "Locus",
         "Catalogue Num.",
         "Text Date",
         "Doc. Type",
@@ -73,7 +74,7 @@
     "scribes": {
       "enabled": true,
       "visibleColumns": ["Scribe Name", "Date", "Scriptorium"],
-      "visibleFacets": ["text_date", "scriptorium"]
+      "visibleFacets": ["scriptorium"]
     },
     "hands": {
       "enabled": true,
