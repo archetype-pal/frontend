@@ -7,7 +7,7 @@ function item(itemPartId: number): CompareItem {
 }
 
 beforeEach(() => {
-  useCompareStore.setState({ items: [] });
+  useCompareStore.setState({ items: [], views: {}, activeSetupId: null, viewRevision: 0 });
   sessionStorage.clear();
 });
 
@@ -54,6 +54,40 @@ describe('useCompareStore', () => {
   });
 });
 
+describe('useCompareStore views and saved setups', () => {
+  it('forgets a removed manuscript’s view', () => {
+    useCompareStore.getState().addItem(item(1));
+    useCompareStore.getState().addItem(item(2));
+    useCompareStore.getState().setViews({ 1: { canvasImageId: 5 }, 2: { canvasImageId: 6 } });
+    useCompareStore.getState().removeItem(1);
+    expect(useCompareStore.getState().views).toEqual({ 2: { canvasImageId: 6 } });
+  });
+
+  it('clears the views and the active setup with the items', () => {
+    useCompareStore.getState().replaceSelection([item(1)], { 1: { canvasImageId: 5 } }, 'setup-1');
+    useCompareStore.getState().clear();
+    expect(useCompareStore.getState()).toMatchObject({ items: [], views: {}, activeSetupId: null });
+  });
+
+  it('replaces the selection, caps it, drops stray views and bumps the revision', () => {
+    const items = Array.from({ length: MAX_COMPARE_ITEMS + 1 }, (_, i) => item(i + 1));
+    useCompareStore
+      .getState()
+      .replaceSelection(items, { 1: { canvasImageId: 5 }, 99: { canvasImageId: 6 } }, 'setup-1');
+
+    const state = useCompareStore.getState();
+    expect(state.items).toHaveLength(MAX_COMPARE_ITEMS);
+    expect(state.views).toEqual({ 1: { canvasImageId: 5 } });
+    expect(state.activeSetupId).toBe('setup-1');
+    expect(state.viewRevision).toBe(1);
+  });
+
+  it('records views without bumping the revision', () => {
+    useCompareStore.getState().setViews({ 1: { canvasImageId: 5 } });
+    expect(useCompareStore.getState().viewRevision).toBe(0);
+  });
+});
+
 describe('useCompareStore hydration', () => {
   it('does not read sessionStorage at import time, only on explicit rehydrate()', async () => {
     sessionStorage.setItem(
@@ -69,5 +103,27 @@ describe('useCompareStore hydration', () => {
 
     await fresh.useCompareStore.persist.rehydrate();
     expect(fresh.useCompareStore.getState().items.map((i) => i.itemPartId)).toEqual([7]);
+  });
+
+  it('restores views and the active setup, dropping malformed views', async () => {
+    sessionStorage.setItem(
+      'compare-selection',
+      JSON.stringify({
+        state: {
+          items: [item(7)],
+          views: { 7: { canvasImageId: 3 }, 8: { canvasImageId: 'x' } },
+          activeSetupId: 'setup-1',
+        },
+        version: 0,
+      })
+    );
+    vi.resetModules();
+    const fresh = await import('./compare-store');
+    await fresh.useCompareStore.persist.rehydrate();
+
+    expect(fresh.useCompareStore.getState()).toMatchObject({
+      views: { 7: { canvasImageId: 3 } },
+      activeSetupId: 'setup-1',
+    });
   });
 });
