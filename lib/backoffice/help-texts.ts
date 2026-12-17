@@ -6,7 +6,7 @@
  * an example value or a note about expected format.
  *
  * To add a new entry, just add a key here — the HelpTooltip component
- * will render it automatically.
+ * will render it automatically, and the key becomes a valid `HelpFieldKey`.
  */
 
 export interface HelpEntry {
@@ -16,7 +16,7 @@ export interface HelpEntry {
   example?: string;
 }
 
-export const helpTexts: Record<string, HelpEntry> = {
+export const helpTexts = {
   // -- Manuscripts / Historical Items --
   'manuscript.type': {
     description: 'The type of historical item, such as Charter, Manuscript, or Document.',
@@ -81,4 +81,7 @@ export const helpTexts: Record<string, HelpEntry> = {
   // -- Hands --
 
   // -- Common --
-};
+} as const satisfies Record<string, HelpEntry>;
+
+/** A key of the help-texts dictionary: a misspelled key fails to compile. */
+export type HelpFieldKey = keyof typeof helpTexts;
