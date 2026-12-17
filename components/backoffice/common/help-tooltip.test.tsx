@@ -54,6 +54,12 @@ describe('HelpTooltip', () => {
     const tooltip = await screen.findByRole('tooltip');
     expect(tooltip.textContent).toContain(helpTexts['manuscript.hair_type'].description);
     expect(tooltip.textContent).toContain('Example: HFHF');
+    const code = tooltip.querySelector('code');
+    expect(code?.closest('p')?.className).toContain('text-primary-foreground');
+    expect(code?.closest('p')?.className).not.toContain('text-muted-foreground');
+    expect(code?.className).toContain('bg-primary-foreground/');
+    expect(code?.className).toContain('text-primary-foreground');
+    expect(code?.className).not.toContain('bg-muted');
   });
 
   it('shows no example when its field has none', async () => {

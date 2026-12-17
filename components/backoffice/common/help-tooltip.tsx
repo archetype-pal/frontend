@@ -59,8 +59,11 @@ export function HelpTooltip({ field, variant = 'default', className }: HelpToolt
       <TooltipContent side="top" className="max-w-xs text-xs leading-relaxed">
         <p>{help.description}</p>
         {help.example && (
-          <p className="mt-1 text-muted-foreground">
-            {t('helpTooltip.example')} <code className="rounded bg-muted px-1">{help.example}</code>
+          <p className="mt-1.5 text-primary-foreground/85">
+            {t('helpTooltip.example')}{' '}
+            <code className="rounded bg-primary-foreground/15 px-1 py-0.5 text-primary-foreground">
+              {help.example}
+            </code>
           </p>
         )}
       </TooltipContent>
