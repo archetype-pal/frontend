@@ -30,7 +30,7 @@ interface HelpTooltipProps {
  * ```tsx
  * <th scope="col">
  *   <span className="inline-flex items-center gap-1">
- *     Locus <HelpTooltip field="itemPart.locus" variant="header" />
+ *     Locus <HelpTooltip field="contents.locus" variant="header" />
  *   </span>
  * </th>
  * ```

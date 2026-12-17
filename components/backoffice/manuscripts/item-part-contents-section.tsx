@@ -18,7 +18,7 @@ import {
 import { ConfirmDialog } from '@/components/backoffice/common/confirm-dialog';
 import { DateCombobox } from '@/components/backoffice/common/date-combobox';
 import { DateListField } from '@/components/backoffice/common/date-list-field';
-import { FieldLabel } from '@/components/backoffice/common/help-tooltip';
+import { FieldLabel, HelpTooltip } from '@/components/backoffice/common/help-tooltip';
 import { BackofficeInlineError } from '@/components/backoffice/common/query-state';
 import { useAuth } from '@/contexts/auth-context';
 import { useDates } from '@/hooks/backoffice/use-lookups';
@@ -94,16 +94,28 @@ export function ItemPartContentsSection({
             <thead className="text-xs text-muted-foreground">
               <tr className="border-b">
                 <th scope="col" className="px-3 py-1.5 text-left font-medium">
-                  {t('manuscriptsNew.fieldLocus')}
+                  <span className="inline-flex items-center gap-1">
+                    {t('manuscriptsNew.fieldLocus')}
+                    <HelpTooltip field="contents.locus" variant="header" />
+                  </span>
                 </th>
                 <th scope="col" className="px-3 py-1.5 text-left font-medium">
-                  {t('manuscriptsDetail.contentsText')}
+                  <span className="inline-flex items-center gap-1">
+                    {t('manuscriptsDetail.contentsText')}
+                    <HelpTooltip field="contents.text" variant="header" />
+                  </span>
                 </th>
                 <th scope="col" className="px-3 py-1.5 text-left font-medium">
-                  {t('manuscriptsDetail.textDate')}
+                  <span className="inline-flex items-center gap-1">
+                    {t('manuscriptsDetail.textDate')}
+                    <HelpTooltip field="contents.textDate" variant="header" />
+                  </span>
                 </th>
                 <th scope="col" className="px-3 py-1.5 text-left font-medium">
-                  {t('manuscriptsDetail.copyDate')}
+                  <span className="inline-flex items-center gap-1">
+                    {t('manuscriptsDetail.copyDate')}
+                    <HelpTooltip field="contents.copyDate" variant="header" />
+                  </span>
                 </th>
                 <th scope="col" className="w-px px-2 py-1.5">
                   <span className="sr-only">{t('manuscriptsDetail.contentsActions')}</span>
@@ -249,23 +261,29 @@ function AddTextDialog({
         </DialogHeader>
         <DialogBody className="space-y-4">
           <div className="space-y-1.5">
-            <FieldLabel required htmlFor="new-text-picker">
+            <FieldLabel required htmlFor="new-text-picker" helpField="contents.text">
               {t('manuscriptsDetail.contentsText')}
             </FieldLabel>
             <TextCombobox id="new-text-picker" value={choice} onChange={setChoice} />
           </div>
           {choice?.id === null && (
             <div className="space-y-1.5">
-              <FieldLabel htmlFor="new-text-date">{t('manuscriptsDetail.textDate')}</FieldLabel>
+              <FieldLabel htmlFor="new-text-date" helpField="contents.textDate">
+                {t('manuscriptsDetail.textDate')}
+              </FieldLabel>
               <DateCombobox id="new-text-date" value={textDate} onChange={setTextDate} />
             </div>
           )}
           <div className="space-y-1.5">
-            <FieldLabel htmlFor="new-text-copy-date">{t('manuscriptsDetail.copyDate')}</FieldLabel>
+            <FieldLabel htmlFor="new-text-copy-date" helpField="contents.copyDate">
+              {t('manuscriptsDetail.copyDate')}
+            </FieldLabel>
             <DateCombobox id="new-text-copy-date" value={copyDate} onChange={setCopyDate} />
           </div>
           <div className="space-y-1.5">
-            <FieldLabel htmlFor="new-text-locus">{t('manuscriptsNew.fieldLocus')}</FieldLabel>
+            <FieldLabel htmlFor="new-text-locus" helpField="contents.locus">
+              {t('manuscriptsNew.fieldLocus')}
+            </FieldLabel>
             <Input
               id="new-text-locus"
               value={locus}
@@ -389,7 +407,7 @@ function EditTextDialog({
         </DialogHeader>
         <DialogBody className="space-y-4">
           <div className="space-y-1.5">
-            <FieldLabel required htmlFor="edit-text-name">
+            <FieldLabel required htmlFor="edit-text-name" helpField="contents.text">
               {t('manuscriptsDetail.textName')}
             </FieldLabel>
             <Input
@@ -400,7 +418,9 @@ function EditTextDialog({
             />
           </div>
           <div className="space-y-1.5">
-            <FieldLabel htmlFor="edit-text-date">{t('manuscriptsDetail.textDate')}</FieldLabel>
+            <FieldLabel htmlFor="edit-text-date" helpField="contents.textDate">
+              {t('manuscriptsDetail.textDate')}
+            </FieldLabel>
             <DateCombobox
               id="edit-text-date"
               value={textDate}
@@ -412,7 +432,7 @@ function EditTextDialog({
             />
           </div>
           <div className="space-y-1.5">
-            <FieldLabel htmlFor="edit-text-probable-dates">
+            <FieldLabel htmlFor="edit-text-probable-dates" helpField="contents.probableDates">
               {t('manuscriptsDetail.textProbableDates')}
             </FieldLabel>
             <DateListField
@@ -424,7 +444,7 @@ function EditTextDialog({
             />
           </div>
           <div className="space-y-1.5">
-            <FieldLabel htmlFor="edit-text-dating-notes">
+            <FieldLabel htmlFor="edit-text-dating-notes" helpField="contents.datingNotes">
               {t('manuscriptsDetail.textDatingNotes')}
             </FieldLabel>
             <textarea
@@ -447,7 +467,9 @@ function EditTextDialog({
             />
           )}
           <div className="space-y-1.5">
-            <FieldLabel htmlFor="edit-text-copy-date">{t('manuscriptsDetail.copyDate')}</FieldLabel>
+            <FieldLabel htmlFor="edit-text-copy-date" helpField="contents.copyDate">
+              {t('manuscriptsDetail.copyDate')}
+            </FieldLabel>
             <DateCombobox
               id="edit-text-copy-date"
               value={copyDate}
@@ -456,7 +478,9 @@ function EditTextDialog({
             />
           </div>
           <div className="space-y-1.5">
-            <FieldLabel htmlFor="edit-text-locus">{t('manuscriptsNew.fieldLocus')}</FieldLabel>
+            <FieldLabel htmlFor="edit-text-locus" helpField="contents.locus">
+              {t('manuscriptsNew.fieldLocus')}
+            </FieldLabel>
             <Input
               id="edit-text-locus"
               value={locus}
