@@ -12,7 +12,7 @@ import {
 
 type ModelLabelsContextValue = {
   config: ModelLabelsConfig;
-  getLabel: (key: ModelLabelKey) => string;
+  getLabel: (key: ModelLabelKey, locale?: ModelLabelLocale) => string;
   getPluralLabel: (key: ModelLabelKey) => string;
 };
 
@@ -33,8 +33,8 @@ export function ModelLabelsProvider({
   const config = initialConfig ?? defaults;
 
   const getLabel = useCallback(
-    (key: ModelLabelKey) =>
-      getModelLabel(config.labels[key] ? config.labels : defaults.labels, key, locale),
+    (key: ModelLabelKey, labelLocale: ModelLabelLocale = locale) =>
+      getModelLabel(config.labels[key] ? config.labels : defaults.labels, key, labelLocale),
     [config, defaults, locale]
   );
   const getPluralLabel = useCallback(

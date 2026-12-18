@@ -1,5 +1,5 @@
 import { escapeCsvField } from '@/lib/backoffice/csv-escape';
-import { getColumnLabel, type ResultType } from '@/lib/search-types';
+import { getColumnLabel, ITEM_DATE_COLUMNS, type ResultType } from '@/lib/search-types';
 
 /**
  * Maps column display headers → raw Meilisearch field keys per result type.
@@ -109,6 +109,11 @@ export const COLUMN_FIELD_MAP: Record<ResultType, Record<string, string>> = {
   },
 };
 
+function exportHeading(resultType: ResultType, column: string, itemDateName?: string): string {
+  if (itemDateName && column === ITEM_DATE_COLUMNS[resultType]) return itemDateName;
+  return getColumnLabel(resultType, column);
+}
+
 function formatCell(value: unknown): string {
   if (value == null) return '';
   if (Array.isArray(value)) return value.join('; ');
@@ -118,14 +123,15 @@ function formatCell(value: unknown): string {
 export function buildFormattedCsv(
   resultType: ResultType,
   rows: Record<string, unknown>[],
-  visibleColumns: string[]
+  visibleColumns: string[],
+  itemDateName?: string
 ): string {
   const fieldMap = COLUMN_FIELD_MAP[resultType];
   const columns = visibleColumns.filter((col) => col in fieldMap);
   if (columns.length === 0) return '';
 
   const headerLine = columns
-    .map((col) => escapeCsvField(getColumnLabel(resultType, col)))
+    .map((col) => escapeCsvField(exportHeading(resultType, col, itemDateName)))
     .join(',');
   const dataLines = rows.map((row) =>
     columns.map((col) => escapeCsvField(formatCell(row[fieldMap[col]]))).join(',')
@@ -136,14 +142,15 @@ export function buildFormattedCsv(
 export function buildFormattedJson(
   resultType: ResultType,
   rows: Record<string, unknown>[],
-  visibleColumns: string[]
+  visibleColumns: string[],
+  itemDateName?: string
 ): string {
   const fieldMap = COLUMN_FIELD_MAP[resultType];
   const columns = visibleColumns.filter((col) => col in fieldMap);
   const mapped = rows.map((row) => {
     const out: Record<string, unknown> = {};
     for (const col of columns) {
-      out[getColumnLabel(resultType, col)] = row[fieldMap[col]] ?? null;
+      out[exportHeading(resultType, col, itemDateName)] = row[fieldMap[col]] ?? null;
     }
     return out;
   });

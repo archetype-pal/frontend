@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { COLUMN_FIELD_MAP, buildFormattedCsv, buildFormattedJson } from './search-export';
-import { SEARCH_RESULT_TYPES } from './search-types';
+import { SEARCH_RESULT_TYPES, type ResultType } from './search-types';
 import { COLUMN_HEADERS_BY_TYPE } from '@/components/search/results-table';
 
 describe('export column field map', () => {
@@ -45,6 +45,48 @@ describe('buildFormattedCsv', () => {
     );
 
     expect(JSON.parse(json)).toEqual([{ 'Hand Title': 'Hand 1', 'Hand Date': 's. xii' }]);
+  });
+
+  it("heads the item date column with the site's name, and keeps Hand Date on Hands", () => {
+    const columns: Array<[ResultType, string]> = [
+      ['manuscripts', 'Text Date'],
+      ['images', 'Date'],
+      ['graphs', 'Document Date'],
+      ['texts', 'MS Date'],
+      ['clauses', 'Text Date'],
+      ['people', 'Text Date'],
+      ['places', 'Text Date'],
+    ];
+    for (const [type, column] of columns) {
+      expect(buildFormattedCsv(type, [{ date: '1160' }], [column], 'Manuscript Date')).toBe(
+        'Manuscript Date\n1160'
+      );
+    }
+    expect(buildFormattedCsv('hands', [{ date: 's. xii' }], ['Date'], 'Manuscript Date')).toBe(
+      'Hand Date\ns. xii'
+    );
+  });
+
+  it("keys the item date by the site's name in JSON, next to the hand date", () => {
+    const json = buildFormattedJson(
+      'graphs',
+      [{ date: '1160', hand_date: 's. xii med.' }],
+      ['Document Date', 'Hand Date'],
+      'Manuscript Date'
+    );
+
+    expect(JSON.parse(json)).toEqual([{ 'Manuscript Date': '1160', 'Hand Date': 's. xii med.' }]);
+  });
+
+  it('heads the stored scribes Date column with Period', () => {
+    const csv = buildFormattedCsv(
+      'scribes',
+      [{ name: 'Scribe 1', period: 's. xi' }],
+      ['Scribe Name', 'Date'],
+      'Manuscript Date'
+    );
+
+    expect(csv).toBe('Scribe Name,Period\nScribe 1,s. xi');
   });
 
   it('exports the graphs Hand Date column', () => {
