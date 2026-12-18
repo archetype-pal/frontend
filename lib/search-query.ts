@@ -493,6 +493,9 @@ const FACET_LABEL_OVERRIDES: Record<string, Record<string, string>> = {
   hands: {
     text_date: 'Hand Date',
   },
+  scribes: {
+    text_date: 'Period',
+  },
   graphs: {
     hand_date: 'Hand Date',
   },

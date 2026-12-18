@@ -84,7 +84,10 @@ export const SEARCH_RESULT_CONFIG = {
     label: 'Scribes',
     apiPath: 'scribes',
     defaultVisibleColumns: ['Scribe Name', 'Date', 'Scriptorium'],
-    facets: [{ key: 'scriptorium', render: 'checkbox' }],
+    facets: [
+      { key: 'text_date', render: 'range' },
+      { key: 'scriptorium', render: 'checkbox' },
+    ],
   },
   hands: {
     label: 'Hands',

@@ -62,6 +62,7 @@ const SORT_FIELD_ORDER: string[] = [
 
 const SORT_LABEL_KEYS: Record<string, Record<string, string>> = {
   hands: { date_min: 'hand_date_min', date_max: 'hand_date_max' },
+  scribes: { date_min: 'period_min', date_max: 'period_max' },
 };
 
 export function sortLabelKey(attribute: string, resultType?: string): string {
