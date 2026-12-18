@@ -130,6 +130,18 @@ describe('search-query utilities', () => {
     expect(formatFacetTitle('text_date', 'hands')).toBe('Hand Date');
     expect(formatFacetTitle('text_date', 'manuscripts')).toBe('Text Date');
   });
+
+  it('names the scribes date tag and filter after the period', () => {
+    const tags = buildActiveQueryTags({
+      submittedKeyword: '',
+      dateParams: { min_date: '1000', max_date: '1100' },
+      selectedFacets: [],
+      searchType: 'scribes',
+    });
+
+    expect(tags.map((t) => [t.facetKey, t.label])).toEqual([['__date__', 'Period: 1000 - 1100']]);
+    expect(formatFacetTitle('text_date', 'scribes')).toBe('Period');
+  });
 });
 
 describe('resetQueryForTypeChange', () => {
