@@ -38,7 +38,7 @@ describe('resolveFacetTitle', () => {
 
   it('keeps the date filters that do not filter by the item date', () => {
     expect(resolveFacetTitle('text_date', 'hands', siteLabel)).toBe('Hand Date');
-    expect(resolveFacetTitle('text_date', 'scribes', siteLabel)).toBe('Text Date');
+    expect(resolveFacetTitle('text_date', 'scribes', siteLabel)).toBe('Period');
     expect(resolveFacetTitle('hand_date', 'graphs', siteLabel)).toBe('Hand Date');
   });
 
