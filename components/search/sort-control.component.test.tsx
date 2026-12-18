@@ -55,6 +55,17 @@ describe('<SortControl>', () => {
     })),
   };
 
+  it('gives the chosen sort up to 16rem on large screens, room for a long date name', () => {
+    render(
+      <ModelLabelsProvider>
+        <SortControl ordering={ordering} value="shelfmark" onChange={vi.fn()} />
+      </ModelLabelsProvider>
+    );
+
+    const trigger = screen.getByRole('combobox', { name: 'Sort results by' });
+    expect(trigger.className).toContain('lg:max-w-64');
+  });
+
   it.each([
     ['hands', 'date_min', 'Hand Date (earliest)'],
     ['hands', 'date_max', 'Hand Date (latest)'],
