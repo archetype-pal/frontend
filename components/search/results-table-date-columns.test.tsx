@@ -55,6 +55,13 @@ describe('ResultsTable date columns', () => {
     }
   );
 
+  it('heads the stored scribes Date column with Period', () => {
+    render(<ResultsTable results={[]} resultType="scribes" visibleColumns={['Date']} />);
+
+    expect(screen.getByRole('columnheader', { name: 'Period' })).toBeTruthy();
+    expect(screen.queryByRole('columnheader', { name: 'Date' })).toBeNull();
+  });
+
   it('heads the stored hands Date column with Hand Date', () => {
     render(<ResultsTable results={[]} resultType="hands" visibleColumns={['Date']} />);
 

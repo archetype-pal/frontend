@@ -18,6 +18,11 @@ describe('resolveColumnLabel', () => {
     expect(resolveColumnLabel(type, column, siteLabel)).toBe('Manuscript Date');
   });
 
+  it('names the scribes Date column Period', () => {
+    expect(resolveColumnLabel('scribes', 'Date', siteLabel)).toBe('Period');
+    expect(resolveColumnLabel('scribes', 'Date')).toBe('Period');
+  });
+
   it('keeps the stored name when no labels are given', () => {
     expect(resolveColumnLabel('manuscripts', 'Text Date')).toBe('Text Date');
     expect(resolveColumnLabel('images', 'Date')).toBe('Date');
@@ -25,7 +30,6 @@ describe('resolveColumnLabel', () => {
 
   it.each([
     ['hands', 'Date', 'Hand Date'],
-    ['scribes', 'Date', 'Date'],
     ['graphs', 'Hand Date', 'Hand Date'],
     ['images', 'Locus', 'Locus'],
     ['manuscripts', 'Shelfmark', 'Shelfmark'],

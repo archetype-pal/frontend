@@ -78,6 +78,17 @@ describe('buildFormattedCsv', () => {
     expect(JSON.parse(json)).toEqual([{ 'Manuscript Date': '1160', 'Hand Date': 's. xii med.' }]);
   });
 
+  it('heads the stored scribes Date column with Period', () => {
+    const csv = buildFormattedCsv(
+      'scribes',
+      [{ name: 'Scribe 1', period: 's. xi' }],
+      ['Scribe Name', 'Date'],
+      'Manuscript Date'
+    );
+
+    expect(csv).toBe('Scribe Name,Period\nScribe 1,s. xi');
+  });
+
   it('exports the graphs Hand Date column', () => {
     const csv = buildFormattedCsv(
       'graphs',
