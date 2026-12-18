@@ -26,7 +26,8 @@ type Hook = ReturnType<typeof useSearchQuery>;
  */
 function mountHook(
   initialQueryState: QueryState = INITIAL,
-  resultType: 'manuscripts' | 'graphs' = 'manuscripts'
+  resultType: 'manuscripts' | 'graphs' = 'manuscripts',
+  itemDateName?: string
 ) {
   const ref: { current: Hook | null } = { current: null };
 
@@ -40,6 +41,7 @@ function mountHook(
       setDraftKeyword: noop,
       setSubmittedKeyword: noop,
       handleClearKeyword: noop,
+      itemDateName,
     });
     return null;
   }
@@ -138,6 +140,19 @@ describe('useSearchQuery — sort key convention', () => {
     } finally {
       h.unmount();
     }
+  });
+});
+
+describe('useSearchQuery item date tag', () => {
+  it("names the item date tag after the site's item date", () => {
+    const view = mountHook(
+      { ...INITIAL, dateParams: { min_date: '1100', max_date: '1200' } },
+      'graphs',
+      'Document Date'
+    );
+
+    expect(view.hook.activeTags.map((tag) => tag.label)).toEqual(['Document Date: 1100 - 1200']);
+    view.unmount();
   });
 });
 
