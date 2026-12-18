@@ -41,15 +41,20 @@ describe('ResultsTable item date name', () => {
     expect(screen.getByRole('columnheader', { name: 'Text Date' })).toBeTruthy();
   });
 
-  it.each(['manuscripts', 'clauses', 'people', 'places'] as const)(
-    "heads the %s item date column with the site's name",
-    (resultType) => {
-      renderTable(resultType, SITE_LABELS);
+  it.each([
+    ['manuscripts', 'Text Date'],
+    ['images', 'Date'],
+    ['graphs', 'Document Date'],
+    ['texts', 'MS Date'],
+    ['clauses', 'Text Date'],
+    ['people', 'Text Date'],
+    ['places', 'Text Date'],
+  ] as const)("heads the %s item date column with the site's name", (resultType, stored) => {
+    renderTable(resultType, SITE_LABELS);
 
-      expect(screen.getByRole('columnheader', { name: 'Manuscript Date' })).toBeTruthy();
-      expect(screen.queryByRole('columnheader', { name: 'Text Date' })).toBeNull();
-    }
-  );
+    expect(screen.getByRole('columnheader', { name: 'Manuscript Date' })).toBeTruthy();
+    expect(screen.queryByRole('columnheader', { name: stored })).toBeNull();
+  });
 
   it("shows a saved Text Date column under the site's name and sorts it by date", () => {
     const onSort = vi.fn();
@@ -61,14 +66,20 @@ describe('ResultsTable item date name', () => {
   });
 
   it.each([
-    ['hands', 'Hand Date'],
     ['images', 'Date'],
     ['graphs', 'Document Date'],
     ['texts', 'MS Date'],
-  ] as const)('keeps the %s date column headed %s', (resultType, heading) => {
-    renderTable(resultType, SITE_LABELS);
+  ] as const)("shows a saved %s %s column under the site's name", (resultType, column) => {
+    renderTable(resultType, SITE_LABELS, { visibleColumns: [column] });
 
-    expect(screen.getByRole('columnheader', { name: heading })).toBeTruthy();
+    expect(screen.getByRole('columnheader', { name: 'Manuscript Date' })).toBeTruthy();
+    expect(screen.queryByRole('columnheader', { name: column })).toBeNull();
+  });
+
+  it('keeps the hands date column headed Hand Date', () => {
+    renderTable('hands', SITE_LABELS);
+
+    expect(screen.getByRole('columnheader', { name: 'Hand Date' })).toBeTruthy();
     expect(screen.queryByRole('columnheader', { name: 'Manuscript Date' })).toBeNull();
   });
 });
