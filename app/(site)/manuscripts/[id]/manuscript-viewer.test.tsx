@@ -268,21 +268,23 @@ describe('ManuscriptViewer — Contents', () => {
     texts: [],
   } as ManuscriptImage;
 
-  it('lists the texts of the part, with the copy date only when there is one', () => {
+  it('lists the texts of the part in a table with labelled columns', () => {
     const { container } = renderViewer(false, [], { ...MANUSCRIPT, texts: CONTENTS });
     const section = container.querySelector('section#contents');
 
     expect(section?.querySelector('h2')?.textContent).toBe('Contents');
-    const rows = Array.from(section?.querySelectorAll('li') ?? []);
-    expect(rows.map((row) => row.firstElementChild?.textContent)).toEqual([
-      'fols 1r-20v',
-      'fol. 21r',
+    expect(
+      Array.from(section?.querySelectorAll('thead th[scope="col"]') ?? []).map(
+        (th) => th.textContent
+      )
+    ).toEqual(['Locus', 'Text', 'Text date', 'Copy date']);
+    const rows = Array.from(section?.querySelectorAll('tbody tr') ?? []).map((row) =>
+      Array.from(row.querySelectorAll('td')).map((td) => td.textContent)
+    );
+    expect(rows).toEqual([
+      ['fols 1r-20v', 'Gospel of Mark', 's. xii', ''],
+      ['fol. 21r', 'Psalter', '', '1150'],
     ]);
-    expect(rows[0].textContent).toContain('Gospel of Mark');
-    expect(rows[0].textContent).toContain('s. xii');
-    expect(rows[0].textContent).not.toContain('Copy date');
-    expect(rows[1].textContent).toContain('Psalter');
-    expect(rows[1].textContent).toContain('Copy date: 1150');
     expect(container.querySelector('a[href="#contents"]')).not.toBeNull();
   });
 
@@ -299,7 +301,7 @@ describe('ManuscriptViewer — Contents', () => {
       CONTENTS[1],
     ];
     const { container } = renderViewer(false, [], { ...MANUSCRIPT, texts });
-    const rows = Array.from(container.querySelectorAll('section#contents li'));
+    const rows = Array.from(container.querySelectorAll('section#contents tbody tr'));
 
     expect(rows[0].textContent).toContain('Probable dates: 1150; s. xii ex.');
     expect(rows[0].textContent).toContain('Dating notes: Script of the 1150s.');
