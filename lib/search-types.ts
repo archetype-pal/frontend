@@ -267,6 +267,16 @@ const COLUMN_LABELS: Partial<Record<ResultType, Record<string, string>>> = {
   hands: { Date: 'Hand Date' },
 };
 
+export const ITEM_DATE_COLUMNS: Partial<Record<ResultType, string>> = {
+  manuscripts: 'Text Date',
+  images: 'Date',
+  graphs: 'Document Date',
+  texts: 'MS Date',
+  clauses: 'Text Date',
+  people: 'Text Date',
+  places: 'Text Date',
+};
+
 export function getColumnLabel(resultType: ResultType, column: string): string {
   return COLUMN_LABELS[resultType]?.[column] ?? column;
 }
