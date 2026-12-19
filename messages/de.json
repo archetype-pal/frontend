@@ -139,6 +139,8 @@
       "date_max": "Datum (späteste)",
       "hand_date_min": "Datum der Hand (früheste)",
       "hand_date_max": "Datum der Hand (späteste)",
+      "period_min": "Zeitraum (frühester)",
+      "period_max": "Zeitraum (spätester)",
       "manuscript_date_min": "{itemDate} (früheste)",
       "manuscript_date_max": "{itemDate} (späteste)",
       "type": "Dokumenttyp",

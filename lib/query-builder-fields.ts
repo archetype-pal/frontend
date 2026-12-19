@@ -71,7 +71,7 @@ const FILTERABLE_FIELDS_BY_TYPE: Record<ResultType, string[]> = {
     'component_features',
     'positions',
   ],
-  scribes: ['id', 'name', 'period', 'scriptorium'],
+  scribes: ['id', 'name', 'period', 'scriptorium', 'date_min', 'date_max'],
   hands: [
     'id',
     'name',
@@ -161,7 +161,7 @@ const FILTERABLE_FIELDS_BY_TYPE: Record<ResultType, string[]> = {
 const NUMERIC_FIELDS_BY_TYPE: Partial<Record<ResultType, string[]>> = {
   manuscripts: ['number_of_images', 'id', 'date_min', 'date_max', 'date'],
   images: ['number_of_annotations', 'id', 'date'],
-  scribes: ['id'],
+  scribes: ['id', 'date_min', 'date_max'],
   hands: ['id', 'date'],
   graphs: ['id', 'date'],
   texts: ['id', 'date_min', 'date_max', 'date'],
