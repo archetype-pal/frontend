@@ -11,6 +11,8 @@
  * keeps the module a plain unit under test.
  */
 
+import { ITEM_DATE_COLUMNS } from './search-types';
+
 export type SearchOrdering =
   { current: string; options: Array<{ name: string; text: string; url: string }> } | undefined;
 
@@ -60,7 +62,15 @@ const SORT_FIELD_ORDER: string[] = [
   'number_of_annotations',
 ];
 
+const ITEM_DATE_SORT_LABEL_KEYS = {
+  date_min: 'manuscript_date_min',
+  date_max: 'manuscript_date_max',
+};
+
 const SORT_LABEL_KEYS: Record<string, Record<string, string>> = {
+  ...Object.fromEntries(
+    Object.keys(ITEM_DATE_COLUMNS).map((type) => [type, ITEM_DATE_SORT_LABEL_KEYS])
+  ),
   hands: { date_min: 'hand_date_min', date_max: 'hand_date_max' },
   scribes: { date_min: 'period_min', date_max: 'period_max' },
 };

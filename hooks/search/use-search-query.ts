@@ -44,6 +44,7 @@ export function useSearchQuery(opts: {
   setDraftKeyword: (value: string) => void;
   setSubmittedKeyword: (value: string) => void;
   handleClearKeyword: () => void;
+  itemDateName?: string;
 }) {
   const {
     initialQueryState,
@@ -54,6 +55,7 @@ export function useSearchQuery(opts: {
     setDraftKeyword,
     setSubmittedKeyword,
     handleClearKeyword,
+    itemDateName,
   } = opts;
 
   const [queryState, setQueryState] = React.useState<QueryState>(initialQueryState);
@@ -103,6 +105,7 @@ export function useSearchQuery(opts: {
       selectedFacets: queryState.selected_facets,
       searchType: resultType,
       extraParams: queryState.extraParams,
+      itemDateName,
     });
   }, [
     submittedKeyword,
@@ -110,6 +113,7 @@ export function useSearchQuery(opts: {
     queryState.selected_facets,
     queryState.extraParams,
     resultType,
+    itemDateName,
   ]);
   const activeFilterCount = activeTags.length;
 

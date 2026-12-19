@@ -99,6 +99,7 @@ export function useSearchPageState(initialType?: ResultType) {
     setDraftKeyword,
     setSubmittedKeyword,
     handleClearKeyword,
+    itemDateName: getLabel('fieldItemDate'),
   });
 
   const { data, dataResultType, isFetching, isLoading } = useSearchResults(
@@ -178,6 +179,7 @@ export function useSearchPageState(initialType?: ResultType) {
     draftKeyword,
     resultType,
     baseFacetURL,
+    itemDateName: getLabel('fieldItemDate'),
   });
 
   const dataHook = useSearchData({
