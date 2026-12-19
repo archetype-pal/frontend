@@ -173,7 +173,7 @@ function SortHeader({
 
 export default function UsersPage() {
   const t = useTranslations('backoffice');
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, user: currentUser, logout } = useAuth();
   const queryClient = useQueryClient();
 
   // Dialog / mutation targets
@@ -323,22 +323,48 @@ export default function UsersPage() {
   });
 
   const updateMut = useMutation({
-    mutationFn: async (vars?: { id: number; data: UserUpdatePayload }) => {
-      if (vars) return updateUser(vars.id, vars.data);
+    mutationFn: async () => {
       const payload: UserUpdatePayload = { ...editForm };
       if (!payload.password) delete payload.password;
-      const saved = await updateUser(editTarget!.id, payload);
-      if (editForm.is_superuser && commentEmails !== null && commentEmails !== savedCommentEmails) {
-        await setUserCommentEmailSetting(editTarget!.id, commentEmails).catch((err) =>
-          toastApiError(t('users.toastFailedCommentEmails'), err)
-        );
+      const endsOwnSession =
+        editTarget!.id === currentUser?.id &&
+        (Boolean(payload.password?.trim()) || payload.is_active === false);
+      let commentEmailError: unknown = null;
+      const saveCommentEmails = async () => {
+        if (
+          editForm.is_superuser &&
+          commentEmails !== null &&
+          commentEmails !== savedCommentEmails
+        ) {
+          await setUserCommentEmailSetting(editTarget!.id, commentEmails).then(
+            (saved) => {
+              queryClient.setQueryData(
+                backofficeKeys.userCommentEmailSetting(editTarget!.id),
+                saved
+              );
+            },
+            (err) => {
+              commentEmailError = err;
+            }
+          );
+        }
+      };
+      if (endsOwnSession) await saveCommentEmails();
+      await updateUser(editTarget!.id, payload);
+      if (!endsOwnSession) await saveCommentEmails();
+      if (commentEmailError) {
+        toastApiError(t('users.toastFailedCommentEmails'), commentEmailError);
       }
-      return saved;
+      return endsOwnSession;
     },
-    onSuccess: () => {
+    onSuccess: (endedOwnSession) => {
       toast.success(t('users.toastUserUpdated'));
-      invalidate();
-      queryClient.invalidateQueries({ queryKey: backofficeKeys.commentEmailSetting() });
+      if (endedOwnSession) {
+        logout();
+      } else {
+        invalidate();
+        queryClient.invalidateQueries({ queryKey: backofficeKeys.commentEmailSetting() });
+      }
       setEditTarget(null);
     },
     onError: (err) => {
@@ -348,9 +374,10 @@ export default function UsersPage() {
 
   const deleteMut = useMutation({
     mutationFn: (id: number) => deleteUser(id),
-    onSuccess: () => {
+    onSuccess: (_, id) => {
       toast.success(t('users.toastUserDeleted'));
-      invalidate();
+      if (id === currentUser?.id) logout();
+      else invalidate();
       setDeleteTarget(null);
     },
     onError: (err) => {
@@ -358,18 +385,40 @@ export default function UsersPage() {
     },
   });
 
+  async function runOwnRowLast(
+    ids: string[],
+    actOnUser: (id: number) => Promise<unknown>,
+    pastTense: string
+  ) {
+    const ownId = String(currentUser?.id);
+    const otherRows = new Map(
+      ids.filter((id) => id !== ownId).map((id) => [id, actOnUser(Number(id))] as const)
+    );
+    const otherRowsSettled = Promise.allSettled(otherRows.values());
+    let ownRowDone = false;
+    await runBulkAction({
+      ids,
+      action: (id) =>
+        otherRows.get(id) ??
+        otherRowsSettled
+          .then(() => actOnUser(Number(id)))
+          .then(() => {
+            ownRowDone = true;
+          }),
+      invalidate: () => {
+        if (!ownRowDone) invalidate();
+      },
+      pastTense,
+      noun: 'user',
+    });
+    if (ownRowDone) logout();
+  }
+
   // Use `runBulkAction` so a single failed delete doesn't black-hole the
   // cache invalidation — successful deletes still need to be reflected in
   // the table even when one row 4xx/5xxs.
   const bulkDeleteMut = useMutation({
-    mutationFn: (ids: string[]) =>
-      runBulkAction({
-        ids,
-        action: (id) => deleteUser(Number(id)),
-        invalidate,
-        pastTense: 'deleted',
-        noun: 'user',
-      }),
+    mutationFn: (ids: string[]) => runOwnRowLast(ids, (id) => deleteUser(id), 'deleted'),
     onSuccess: () => {
       setBulkDeleteIds([]);
       clearSelection();
@@ -403,13 +452,7 @@ export default function UsersPage() {
   }
 
   async function handleBulkDeactivate() {
-    await runBulkAction({
-      ids: selectedIds,
-      action: (id) => updateUser(Number(id), { is_active: false }),
-      invalidate,
-      pastTense: 'deactivated',
-      noun: 'user',
-    });
+    await runOwnRowLast(selectedIds, (id) => updateUser(id, { is_active: false }), 'deactivated');
     clearSelection();
   }
 

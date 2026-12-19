@@ -84,7 +84,10 @@ export const SEARCH_RESULT_CONFIG = {
     label: 'Scribes',
     apiPath: 'scribes',
     defaultVisibleColumns: ['Scribe Name', 'Date', 'Scriptorium'],
-    facets: [{ key: 'scriptorium', render: 'checkbox' }],
+    facets: [
+      { key: 'text_date', render: 'range' },
+      { key: 'scriptorium', render: 'checkbox' },
+    ],
   },
   hands: {
     label: 'Hands',
@@ -269,6 +272,17 @@ export function getDefaultVisibleColumns(resultType: ResultType): readonly strin
 
 const COLUMN_LABELS: Partial<Record<ResultType, Record<string, string>>> = {
   hands: { Date: 'Hand Date' },
+  scribes: { Date: 'Period' },
+};
+
+export const ITEM_DATE_COLUMNS: Partial<Record<ResultType, string>> = {
+  manuscripts: 'Text Date',
+  images: 'Date',
+  graphs: 'Document Date',
+  texts: 'MS Date',
+  clauses: 'Text Date',
+  people: 'Text Date',
+  places: 'Text Date',
 };
 
 export function getColumnLabel(resultType: ResultType, column: string): string {

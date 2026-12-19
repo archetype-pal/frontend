@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { ModelLabelsProvider } from '@/contexts/model-labels-context';
 import { parseModelLabels, type ModelLabelsConfig } from '@/lib/model-labels';
+import type { ResultType } from '@/lib/search-types';
 import { FieldVisibilityMenu } from './field-visibility-menu';
 
 const SITE_LABELS = parseModelLabels({
@@ -12,11 +13,13 @@ const SITE_LABELS = parseModelLabels({
 }) as ModelLabelsConfig;
 
 function openMenu({
+  resultType = 'manuscripts',
   labels,
   visibleColumns = [],
   onColumnsChange = () => {},
   onFacetsChange = () => {},
 }: {
+  resultType?: ResultType;
   labels?: ModelLabelsConfig;
   visibleColumns?: string[];
   onColumnsChange?: (next: string[]) => void;
@@ -25,7 +28,7 @@ function openMenu({
   render(
     <ModelLabelsProvider initialConfig={labels}>
       <FieldVisibilityMenu
-        resultType="manuscripts"
+        resultType={resultType}
         visibleColumns={visibleColumns}
         visibleFacets={[]}
         onColumnsChange={onColumnsChange}
@@ -59,6 +62,16 @@ describe('FieldVisibilityMenu item date name', () => {
     expect(onColumnsChange).toHaveBeenCalledWith(['Text Date']);
     expect(onFacetsChange).toHaveBeenCalledWith(['text_date']);
     expect(screen.queryByText('Text Date')).toBeNull();
+  });
+
+  it("names the Images date column by the site's label and still reports its stored id", () => {
+    const onColumnsChange = vi.fn();
+    openMenu({ resultType: 'images', labels: SITE_LABELS, onColumnsChange });
+
+    fireEvent.click(section('Columns').getByRole('checkbox', { name: 'Manuscript Date' }));
+
+    expect(onColumnsChange).toHaveBeenCalledWith(['Date']);
+    expect(section('Columns').queryByRole('checkbox', { name: 'Date' })).toBeNull();
   });
 
   it("shows a saved Text Date column as chosen, under the site's name", () => {

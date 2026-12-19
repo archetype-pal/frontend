@@ -126,7 +126,8 @@ const fieldMeta: LabelFieldMeta[] = [
   {
     key: 'fieldItemDate',
     title: 'Field: Item Date',
-    description: "Display label for the item's date in search result columns and date filters.",
+    description:
+      "Display label for the item's date in search result columns, date filters, filter tags, Sort by and formatted exports. Exports use the English value.",
   },
 ];
 

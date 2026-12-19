@@ -3,7 +3,7 @@
  */
 import type { FacetClickAction } from '@/types/facets';
 import { newId } from '@/lib/id';
-import { DATE_FIELDS, getDateFacet } from '@/lib/search-types';
+import { DATE_FIELDS, getDateFacet, ITEM_DATE_COLUMNS } from '@/lib/search-types';
 
 export type QueryState = {
   limit: number;
@@ -422,7 +422,8 @@ function buildExclusionTagsFromExtraParams(
 export function buildDateFilterTag(
   dateParams: Record<string, string>,
   searchType?: string,
-  field = 'date'
+  field = 'date',
+  itemDateName?: string
 ): ActiveFacetTag | null {
   const param = (name: DateParamName) => dateParams[dateParamKey(field, name)]?.trim();
   const min = param('min_date');
@@ -442,7 +443,7 @@ export function buildDateFilterTag(
     id: tagKey,
     facetKey: tagKey,
     value: labelSuffix,
-    label: `${dateTagName(facetKey, searchType)}: ${labelSuffix || 'Custom range'}`,
+    label: `${dateTagName(facetKey, searchType, itemDateName)}: ${labelSuffix || 'Custom range'}`,
   };
 }
 
@@ -452,12 +453,14 @@ export function buildActiveQueryTags({
   selectedFacets,
   searchType,
   extraParams,
+  itemDateName,
 }: {
   submittedKeyword: string;
   dateParams: Record<string, string>;
   selectedFacets: string[];
   searchType?: string;
   extraParams?: Record<string, string | string[]>;
+  itemDateName?: string;
 }): ActiveFacetTag[] {
   const tags: ActiveFacetTag[] = [];
   const keywordValue = normalizeKeyword(submittedKeyword);
@@ -471,7 +474,7 @@ export function buildActiveQueryTags({
   }
   const tabField = getDateFacet(searchType)?.field ?? 'date';
   for (const field of tabField === 'date' ? ['date'] : ['date', tabField]) {
-    const dateTag = buildDateFilterTag(dateParams, searchType, field);
+    const dateTag = buildDateFilterTag(dateParams, searchType, field, itemDateName);
     if (dateTag) tags.push(dateTag);
   }
   tags.push(...buildExclusionTagsFromExtraParams(extraParams, searchType));
@@ -492,6 +495,9 @@ const FACET_LABEL_OVERRIDES: Record<string, Record<string, string>> = {
   },
   hands: {
     text_date: 'Hand Date',
+  },
+  scribes: {
+    text_date: 'Period',
   },
   graphs: {
     hand_date: 'Hand Date',
@@ -520,8 +526,17 @@ export function formatFacetTitle(facetKey: string, searchType?: string): string 
   return facetKey.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
-function dateTagName(facetKey: string, searchType?: string): string {
-  return FACET_LABEL_OVERRIDES[searchType ?? '']?.[facetKey] ?? 'Date';
+function dateTagName(facetKey: string, searchType?: string, itemDateName?: string): string {
+  const override = FACET_LABEL_OVERRIDES[searchType ?? '']?.[facetKey];
+  if (override) return override;
+  if (
+    facetKey === 'text_date' &&
+    itemDateName &&
+    Object.hasOwn(ITEM_DATE_COLUMNS, searchType ?? '')
+  ) {
+    return itemDateName;
+  }
+  return 'Date';
 }
 
 export function getSuggestionsPool(results: unknown[]): string[] {

@@ -130,6 +130,18 @@ describe('search-query utilities', () => {
     expect(formatFacetTitle('text_date', 'hands')).toBe('Hand Date');
     expect(formatFacetTitle('text_date', 'manuscripts')).toBe('Text Date');
   });
+
+  it('names the scribes date tag and filter after the period', () => {
+    const tags = buildActiveQueryTags({
+      submittedKeyword: '',
+      dateParams: { min_date: '1000', max_date: '1100' },
+      selectedFacets: [],
+      searchType: 'scribes',
+    });
+
+    expect(tags.map((t) => [t.facetKey, t.label])).toEqual([['__date__', 'Period: 1000 - 1100']]);
+    expect(formatFacetTitle('text_date', 'scribes')).toBe('Period');
+  });
 });
 
 describe('resetQueryForTypeChange', () => {
@@ -336,6 +348,37 @@ describe('resolveFacetClick', () => {
     });
 
     expect(result).toEqual({ type: 'keyword', value: 'DCD Misc. Ch. 624' });
+  });
+});
+
+describe('item date tag name', () => {
+  const dateParams = { min_date: '1100', max_date: '1200' };
+  const tagLabels = (searchType: string, params: Record<string, string> = dateParams) =>
+    buildActiveQueryTags({
+      submittedKeyword: '',
+      dateParams: params,
+      selectedFacets: [],
+      searchType,
+      itemDateName: 'Manuscript Date',
+    }).map((tag) => tag.label);
+
+  it.each(['manuscripts', 'images', 'graphs', 'texts', 'clauses', 'people', 'places'])(
+    "names the %s item date tag after the site's item date",
+    (searchType) => {
+      expect(tagLabels(searchType)).toEqual(['Manuscript Date: 1100 - 1200']);
+    }
+  );
+
+  it('keeps the hand date tags under their own name, and Scribes off the item date', () => {
+    expect(tagLabels('hands')).toEqual(['Hand Date: 1100 - 1200']);
+    expect(tagLabels('scribes')).not.toContain('Manuscript Date: 1100 - 1200');
+    expect(
+      tagLabels('graphs', {
+        ...dateParams,
+        hand_date__min_date: '900',
+        hand_date__max_date: '1000',
+      })
+    ).toEqual(['Manuscript Date: 1100 - 1200', 'Hand Date: 900 - 1000']);
   });
 });
 

@@ -1,5 +1,6 @@
 import { apiFetch } from '@/lib/api-fetch';
 import { env } from '@/lib/env';
+import { throwIfNotOk } from '@/services/backoffice/api-client';
 import type { CarouselItem, PartnerItem } from '@/types/backoffice';
 import type { UserProfile } from '@/types';
 
@@ -154,6 +155,34 @@ export async function getUserProfile(): Promise<UserProfile | null> {
   }
 
   return ((await response.json()) as { user: UserProfile | null }).user;
+}
+
+export interface UserProfileChanges {
+  first_name: string;
+  last_name: string;
+  email: string;
+}
+
+export async function updateUserProfile(changes: UserProfileChanges): Promise<UserProfile> {
+  const response = await fetch('/api/auth/me', {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(changes),
+  });
+  await throwIfNotOk(response);
+  return ((await response.json()) as { user: UserProfile }).user;
+}
+
+export async function changeUserPassword(passwords: {
+  current_password: string;
+  new_password: string;
+}): Promise<void> {
+  const response = await fetch('/api/auth/change-password', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(passwords),
+  });
+  await throwIfNotOk(response);
 }
 
 export type PublicationParams = {

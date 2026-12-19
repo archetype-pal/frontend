@@ -305,7 +305,7 @@ const COLUMNS = {
 
   scribes: [
     makeColumn('Scribe Name', (s: ScribeListItem) => s.name, 'name_exact'),
-    makeColumn('Date', (s: ScribeListItem) => s.period),
+    makeColumn('Date', (s: ScribeListItem) => s.period || '—', 'date_min', undefined, 'period'),
     makeColumn('Scriptorium', (s: ScribeListItem) => s.scriptorium, 'scriptorium_exact'),
   ],
 

@@ -73,6 +73,15 @@ describe('ModelLabelsProvider with initialConfig', () => {
     expect(deResult.current.getLabel('appManuscripts')).toBe('Urkunden');
   });
 
+  it('getLabel returns the value for a requested locale', () => {
+    const cfg = getDefaultModelLabelsConfig();
+    cfg.labels.fieldItemDate = { en: 'Document Date', fr: 'Date du document', de: 'Datum' };
+    const { result } = renderHook(() => useModelLabels(), { wrapper: withProvider(cfg, 'fr') });
+
+    expect(result.current.getLabel('fieldItemDate')).toBe('Date du document');
+    expect(result.current.getLabel('fieldItemDate', 'en')).toBe('Document Date');
+  });
+
   it('getLabel falls back to English when the French value is blank', () => {
     const cfg = getDefaultModelLabelsConfig();
     cfg.labels.appManuscripts = { en: 'Charters', fr: '', de: '' };

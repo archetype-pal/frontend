@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { TooltipProvider } from '@/components/ui/tooltip';
@@ -45,6 +45,7 @@ vi.mock('@/components/ui/dropdown-menu', () => {
     DropdownMenu: Pass,
     DropdownMenuTrigger: Pass,
     DropdownMenuContent: Pass,
+    DropdownMenuLabel: Pass,
     DropdownMenuSeparator: () => null,
     DropdownMenuItem: ({
       children,
@@ -133,6 +134,42 @@ describe('signing out with uploads in flight', () => {
 
     fireEvent.click(screen.getByText('uploads.signOutConfirm'));
     await waitFor(() => expect(logout).toHaveBeenCalledTimes(1));
+  });
+});
+
+describe('user menu', () => {
+  it('shows who is signed in', () => {
+    renderHeader();
+
+    expect(screen.getByText('@ali')).toBeTruthy();
+    expect(screen.getByText('ali@example.org')).toBeTruthy();
+  });
+});
+
+describe('account settings', () => {
+  function openAccountSettings() {
+    fireEvent.click(screen.getByRole('button', { name: 'settings' }));
+    return screen.findByRole('dialog');
+  }
+
+  it('opens from the user menu', async () => {
+    renderHeader();
+
+    expect(await openAccountSettings()).toBeTruthy();
+  });
+
+  it.each([
+    ['holds a password change back while uploads run', 1, true],
+    ['allows a password change when nothing is uploading', 0, false],
+  ])('%s', async (_case, uploads, disabled) => {
+    activeCount = uploads;
+    renderHeader();
+    const dialog = within(await openAccountSettings());
+
+    fireEvent.mouseDown(dialog.getByRole('tab', { name: 'passwordTab' }), { button: 0 });
+
+    const submit = dialog.getByRole('button', { name: 'updatePassword' }) as HTMLButtonElement;
+    expect(submit.disabled).toBe(disabled);
   });
 });
 

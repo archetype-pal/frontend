@@ -6,7 +6,7 @@
  * an example value or a note about expected format.
  *
  * To add a new entry, just add a key here — the HelpTooltip component
- * will render it automatically.
+ * will render it automatically, and the key becomes a valid `HelpFieldKey`.
  */
 
 export interface HelpEntry {
@@ -16,7 +16,7 @@ export interface HelpEntry {
   example?: string;
 }
 
-export const helpTexts: Record<string, HelpEntry> = {
+export const helpTexts = {
   // -- Manuscripts / Historical Items --
   'manuscript.type': {
     description: 'The type of historical item, such as Charter, Manuscript, or Document.',
@@ -74,6 +74,34 @@ export const helpTexts: Record<string, HelpEntry> = {
     example: 'Charter of King William (original)',
   },
 
+  // -- Contents (texts in an item part) --
+  'contents.locus': {
+    description:
+      "Where this text appears within this part. Not the same as the part's own locus in its volume.",
+    example: 'face, f. 5v, fols 1r-20v',
+  },
+  'contents.text': {
+    description:
+      'A named work or document this part contains, such as a charter or a gospel — not the image transcriptions and translations under Texts in the sidebar. One text can appear in several parts, so renaming or editing it updates it everywhere.',
+  },
+  'contents.textDate': {
+    description:
+      'When the text itself was composed or issued, regardless of this copy. Shared by every part containing this text.',
+    example: 's. xii',
+  },
+  'contents.copyDate': {
+    description:
+      'When this copy of the text was written, recorded for this part only. Can be later than the text date (e.g. a cartulary copy of an older charter).',
+    example: 's. xii ex.',
+  },
+  'contents.probableDates': {
+    description: 'Other dates proposed for the text. Shared by every part containing this text.',
+  },
+  'contents.datingNotes': {
+    description:
+      'Optional editorial notes explaining dating evidence or uncertainty for this text. Shared by every part containing this text.',
+  },
+
   // -- Images --
 
   // -- Symbols / Palaeography --
@@ -81,4 +109,7 @@ export const helpTexts: Record<string, HelpEntry> = {
   // -- Hands --
 
   // -- Common --
-};
+} as const satisfies Record<string, HelpEntry>;
+
+/** A key of the help-texts dictionary: a misspelled key fails to compile. */
+export type HelpFieldKey = keyof typeof helpTexts;

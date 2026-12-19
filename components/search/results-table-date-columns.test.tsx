@@ -1,9 +1,11 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
+import { COLUMN_FIELD_MAP } from '@/lib/search-export';
+import { ITEM_DATE_COLUMNS, SEARCH_RESULT_TYPES } from '@/lib/search-types';
 import { renderWithQueryClient } from '@/test/render';
 import type { GraphListItem } from '@/types/search';
-import { ResultsTable } from './results-table';
+import { COLUMN_HEADERS_BY_TYPE, getColumnSortKey, ResultsTable } from './results-table';
 
 vi.mock('@/contexts/model-labels-context', () => import('@/test/mocks/model-labels-context'));
 vi.mock('next/navigation', () => import('@/test/mocks/next-navigation'));
@@ -19,9 +21,10 @@ vi.mock('@/contexts/collection-context', () => ({
 describe('ResultsTable date columns', () => {
   it.each([
     ['manuscripts', 'fieldItemDate'],
-    ['images', 'Date'],
+    ['images', 'fieldItemDate'],
     ['hands', 'Hand Date'],
-    ['texts', 'MS Date'],
+    ['graphs', 'fieldItemDate'],
+    ['texts', 'fieldItemDate'],
     ['clauses', 'fieldItemDate'],
     ['people', 'fieldItemDate'],
     ['places', 'fieldItemDate'],
@@ -32,6 +35,31 @@ describe('ResultsTable date columns', () => {
     fireEvent.click(screen.getByRole('button', { name: heading }));
 
     expect(onSort).toHaveBeenCalledWith({ sortKey: 'date_min', sortUrl: undefined });
+  });
+
+  it.each(SEARCH_RESULT_TYPES.filter((type) => type !== 'hands'))(
+    'lists the %s item date column, and only it, as the item date',
+    (resultType) => {
+      const itemDate = ITEM_DATE_COLUMNS[resultType];
+      const exportedAsDate = Object.entries(COLUMN_FIELD_MAP[resultType])
+        .filter(([, field]) => field === 'date')
+        .map(([column]) => column);
+      expect(exportedAsDate).toEqual(itemDate ? [itemDate] : []);
+
+      if (resultType !== 'scribes') {
+        const sortedByDate = COLUMN_HEADERS_BY_TYPE[resultType].filter(
+          (column) => getColumnSortKey(resultType, column) === 'date_min'
+        );
+        expect(sortedByDate).toEqual(itemDate ? [itemDate] : []);
+      }
+    }
+  );
+
+  it('heads the stored scribes Date column with Period', () => {
+    render(<ResultsTable results={[]} resultType="scribes" visibleColumns={['Date']} />);
+
+    expect(screen.getByRole('columnheader', { name: 'Period' })).toBeTruthy();
+    expect(screen.queryByRole('columnheader', { name: 'Date' })).toBeNull();
   });
 
   it('heads the stored hands Date column with Hand Date', () => {

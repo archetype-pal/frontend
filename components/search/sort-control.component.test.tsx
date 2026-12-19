@@ -55,10 +55,20 @@ describe('<SortControl>', () => {
     })),
   };
 
+  it('gives the chosen sort up to 16rem on large screens, room for a long date name', () => {
+    render(
+      <ModelLabelsProvider>
+        <SortControl ordering={ordering} value="shelfmark" onChange={vi.fn()} />
+      </ModelLabelsProvider>
+    );
+
+    const trigger = screen.getByRole('combobox', { name: 'Sort results by' });
+    expect(trigger.className).toContain('lg:max-w-64');
+  });
+
   it.each([
     ['hands', 'date_min', 'Hand Date (earliest)'],
     ['hands', 'date_max', 'Hand Date (latest)'],
-    ['manuscripts', 'date_min', 'Date (earliest)'],
   ])('names the %s %s sort %s', (resultType, value, label) => {
     render(
       <ModelLabelsProvider>
@@ -73,6 +83,38 @@ describe('<SortControl>', () => {
 
     expect(screen.getByText(label)).toBeTruthy();
   });
+
+  const itemDateOrdering: SearchOrdering = {
+    current: '-id',
+    options: ['date_min', '-date_min', 'date_max', '-date_max'].map((name) => ({
+      name,
+      text: name,
+      url: `/search?ordering=${name}`,
+    })),
+  };
+
+  it.each([
+    ['manuscripts', undefined, 'date_min', 'Text Date (earliest)'],
+    ['graphs', undefined, '-date_max', 'Text Date (latest)'],
+    ['images', SITE_LABELS, 'date_min', 'Manuscript Date (earliest)'],
+    ['texts', SITE_LABELS, '-date_max', 'Manuscript Date (latest)'],
+  ])(
+    "names the %s item date sort after the site's item date",
+    (resultType, labels, value, label) => {
+      render(
+        <ModelLabelsProvider initialConfig={labels}>
+          <SortControl
+            ordering={itemDateOrdering}
+            value={value}
+            onChange={vi.fn()}
+            resultType={resultType}
+          />
+        </ModelLabelsProvider>
+      );
+
+      expect(screen.getByText(label)).toBeTruthy();
+    }
+  );
 
   it.each([
     [undefined, 'manuscript_date_min', 'Text Date (earliest)'],

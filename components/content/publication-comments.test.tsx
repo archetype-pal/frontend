@@ -276,6 +276,34 @@ describe('PublicationComments form', () => {
 
   const thread = [comment(1, null, '<p>Question</p>'), comment(2, 1, '<p>Answer</p>')];
 
+  it('posts the form, so a submit before the page script loads keeps the email out of the URL', () => {
+    render(<PublicationComments slug="a-post" allowComments comments={[]} />);
+    const form = screen.getByRole('form', { name: 'Leave a comment' }) as HTMLFormElement;
+
+    expect(form.method).toBe('post');
+    expect(screen.getByLabelText('Name').getAttribute('name')).toBe('author_name');
+    expect(screen.getByLabelText('Email').getAttribute('name')).toBe('author_email');
+    expect(screen.getByLabelText('Comment').getAttribute('name')).toBe('content');
+  });
+
+  it('sends the comment through the API and cancels the browser submit', async () => {
+    const fetchMock = stubFetch(201);
+    render(<PublicationComments slug="a-post" allowComments comments={[]} />);
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'B. Reader' } });
+    fireEvent.change(screen.getByLabelText('Comment'), { target: { value: 'Thanks' } });
+    const submits: Event[] = [];
+    const recordSubmit = (event: Event) => submits.push(event);
+    window.addEventListener('submit', recordSubmit);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Post comment' }));
+    window.removeEventListener('submit', recordSubmit);
+
+    expect(submits).toHaveLength(1);
+    expect(submits[0].defaultPrevented).toBe(true);
+    await waitFor(() => expect(toastMock.success).toHaveBeenCalled());
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
   it('limits a comment to the 10,000 characters the server accepts', () => {
     render(<PublicationComments slug="a-post" allowComments comments={[]} />);
     expect(screen.getByLabelText('Comment').getAttribute('maxlength')).toBe('10000');
