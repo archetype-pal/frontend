@@ -1,7 +1,9 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { AUTH_TOKEN_COOKIE } from '@/lib/auth-token-cookie';
+import { env } from '@/lib/env';
 
-// Security headers and the backoffice sign-in redirect, nothing else. Site
+// Security headers, the backoffice sign-in redirect and the image and media
+// upstreams (`rewrites()` would fix their hosts at build time). Site
 // configuration is read where it is used: each switchable section 404s itself
 // from its layout (`lib/route-gates.ts`), and search redirects to an enabled
 // category from its pages.
@@ -44,7 +46,36 @@ function attachSecurityHeaders(response: NextResponse, nonce: string, csp: strin
   return response;
 }
 
+// Node ≥17 resolves `localhost` IPv6-first, and on WSL/Windows dev machines an
+// unrelated process can shadow the port on ::1 (observed: a Windows service on
+// [::]:1024 answering 404s in SIPI's place). The Next server fetches these
+// upstreams in Node, so pin loopback to IPv4.
+const toIPv4Loopback = (url: string) =>
+  url.replace(/^(https?:\/\/)localhost(?=[:/]|$)/, '$1127.0.0.1');
+
+/**
+ * Where the Next server fetches a same-origin image or media path from, or null
+ * for a path it serves itself. `/media` needs this only when the API is on
+ * another origin; on one domain, nginx serves it.
+ */
+function upstreamUrl({ pathname, search }: { pathname: string; search: string }): string | null {
+  if (pathname.startsWith('/iiif-proxy/')) {
+    const upstream = toIPv4Loopback(env.iiifUpstream.replace(/\/$/, ''));
+    return `${upstream}${pathname.slice('/iiif-proxy'.length)}${search}`;
+  }
+  if (
+    pathname.startsWith('/media/') &&
+    new URL(env.apiUrl).origin !== new URL(env.siteUrl).origin
+  ) {
+    return `${env.apiUrl.replace(/\/$/, '')}${pathname}${search}`;
+  }
+  return null;
+}
+
 export function proxy(request: NextRequest) {
+  const upstream = upstreamUrl(request.nextUrl);
+  if (upstream) return NextResponse.rewrite(upstream);
+
   const { pathname } = request.nextUrl;
 
   const nonce = Buffer.from(crypto.randomUUID()).toString('base64');
@@ -78,6 +109,9 @@ export function proxy(request: NextRequest) {
 // bloats the request.
 export const config = {
   matcher: [
+    // Unconditional: a prefetched image still needs its upstream.
+    '/iiif-proxy/:path*',
+    '/media/:path*',
     {
       source: '/((?!api|_next/static|_next/image|favicon.ico).*)',
       missing: [

@@ -6,7 +6,7 @@
  * an example value or a note about expected format.
  *
  * To add a new entry, just add a key here — the HelpTooltip component
- * will render it automatically.
+ * will render it automatically, and the key becomes a valid `HelpFieldKey`.
  */
 
 export interface HelpEntry {
@@ -16,20 +16,22 @@ export interface HelpEntry {
   example?: string;
 }
 
-export const helpTexts: Record<string, HelpEntry> = {
+export const helpTexts = {
   // -- Manuscripts / Historical Items --
   'manuscript.type': {
     description: 'The type of historical item, such as Charter, Manuscript, or Document.',
   },
   'manuscript.date': {
     description:
-      'The approximate date or date range for this item. Select from the reference date list.',
+      'The date this item is attributed to: shown first and used by search. Select from the reference date list.',
     example: 's.xi (mid)',
+  },
+  'manuscript.probableDates': {
+    description: 'Other dates proposed for this item, shown on its public page.',
   },
   'manuscript.probableTextDate': {
     description:
-      'An optional human-readable probable date for records where the firm date needs qualification.',
-    example: 'Probably early 13th century',
+      'The probable date as free text, from before probable dates could be listed. Add the matching date to the probable dates, then clear this field.',
   },
   'manuscript.datingNotes': {
     description:
@@ -72,6 +74,34 @@ export const helpTexts: Record<string, HelpEntry> = {
     example: 'Charter of King William (original)',
   },
 
+  // -- Contents (texts in an item part) --
+  'contents.locus': {
+    description:
+      "Where this text appears within this part. Not the same as the part's own locus in its volume.",
+    example: 'face, f. 5v, fols 1r-20v',
+  },
+  'contents.text': {
+    description:
+      'A named work or document this part contains, such as a charter or a gospel — not the image transcriptions and translations under Texts in the sidebar. One text can appear in several parts, so renaming or editing it updates it everywhere.',
+  },
+  'contents.textDate': {
+    description:
+      'When the text itself was composed or issued, regardless of this copy. Shared by every part containing this text.',
+    example: 's. xii',
+  },
+  'contents.copyDate': {
+    description:
+      'When this copy of the text was written, recorded for this part only. Can be later than the text date (e.g. a cartulary copy of an older charter).',
+    example: 's. xii ex.',
+  },
+  'contents.probableDates': {
+    description: 'Other dates proposed for the text. Shared by every part containing this text.',
+  },
+  'contents.datingNotes': {
+    description:
+      'Optional editorial notes explaining dating evidence or uncertainty for this text. Shared by every part containing this text.',
+  },
+
   // -- Images --
 
   // -- Symbols / Palaeography --
@@ -79,4 +109,7 @@ export const helpTexts: Record<string, HelpEntry> = {
   // -- Hands --
 
   // -- Common --
-};
+} as const satisfies Record<string, HelpEntry>;
+
+/** A key of the help-texts dictionary: a misspelled key fails to compile. */
+export type HelpFieldKey = keyof typeof helpTexts;

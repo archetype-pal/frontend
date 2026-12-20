@@ -67,6 +67,8 @@ export function ItemImageEditDialog({
 
   const [locus, setLocus] = useState(image.locus);
   const [tags, setTags] = useState((image.tags ?? []).join(', '));
+  const [attribution, setAttribution] = useState(image.attribution ?? '');
+  const [rightsStatement, setRightsStatement] = useState(image.rights_statement ?? '');
   const [targetPart, setTargetPart] = useState<PartChoice | null>(null);
   const [deleteOpen, setDeleteOpen] = useState(false);
 
@@ -76,12 +78,14 @@ export function ItemImageEditDialog({
     if (open) {
       setLocus(image.locus); // oxlint-disable-line react-hooks/set-state-in-effect
       setTags(tagsKey);
+      setAttribution(image.attribution ?? '');
+      setRightsStatement(image.rights_statement ?? '');
       setTargetPart(null);
     }
     // `tagsKey` (not `image.tags`) so an equal-content refetch — which
     // returns a new array reference — doesn't re-trigger this and wipe an
     // in-progress edit; strings compare by value like `image.locus` already does.
-  }, [open, image.id, image.locus, tagsKey]);
+  }, [open, image.id, image.locus, tagsKey, image.attribution, image.rights_statement]);
 
   const invalidate = () =>
     queryClient.invalidateQueries({
@@ -96,6 +100,8 @@ export function ItemImageEditDialog({
           .split(',')
           .map((tag) => tag.trim())
           .filter(Boolean),
+        attribution: attribution.trim(),
+        rights_statement: rightsStatement.trim(),
         ...(targetPart ? { item_part: targetPart.id } : {}),
       }),
     onSuccess: () => {
@@ -207,6 +213,34 @@ export function ItemImageEditDialog({
                 value={tags}
                 onChange={(e) => setTags(e.target.value)}
                 placeholder={t('manuscriptsDetail.tagsPlaceholder')}
+                className="h-9"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor={`attribution-${image.id}`} className="text-xs">
+                {t('manuscriptsDetail.attribution')}
+              </Label>
+              <Input
+                id={`attribution-${image.id}`}
+                value={attribution}
+                onChange={(e) => setAttribution(e.target.value)}
+                placeholder={t('manuscriptsDetail.rightsInherited')}
+                maxLength={255}
+                className="h-9"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor={`rights-statement-${image.id}`} className="text-xs">
+                {t('manuscriptsDetail.rightsStatement')}
+              </Label>
+              <Input
+                id={`rights-statement-${image.id}`}
+                type="url"
+                value={rightsStatement}
+                onChange={(e) => setRightsStatement(e.target.value)}
+                placeholder={t('manuscriptsDetail.rightsInherited')}
                 className="h-9"
               />
             </div>

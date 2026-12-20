@@ -65,20 +65,25 @@ describe('SiteFeaturesProvider with initialConfig', () => {
     expect(result.current.isSectionEnabled('about')).toBe(true);
   });
 
-  it('isFeatureEnabled returns true unless explicitly disabled', () => {
+  it('isFeatureEnabled follows an explicit value', () => {
     const cfg = getDefaultConfig();
     expect(cfg.features.manuscriptDescriptions).toBe(true);
     cfg.features.manuscriptDescriptions = false;
+    cfg.features.handScribeDating = true;
     const { result } = renderHook(() => useSiteFeatures(), { wrapper: withProvider(cfg) });
     expect(result.current.isFeatureEnabled('manuscriptDescriptions')).toBe(false);
+    expect(result.current.isFeatureEnabled('handScribeDating')).toBe(true);
   });
 
-  it('isFeatureEnabled treats a missing key as enabled (only `false` disables)', () => {
+  it('isFeatureEnabled falls back to the default of a missing key', () => {
     const cfg = getDefaultConfig();
     // @ts-expect-error — testing runtime behavior with a synthetic missing key
     delete cfg.features.manuscriptDescriptions;
+    // @ts-expect-error — testing runtime behavior with a synthetic missing key
+    delete cfg.features.handScribeDating;
     const { result } = renderHook(() => useSiteFeatures(), { wrapper: withProvider(cfg) });
     expect(result.current.isFeatureEnabled('manuscriptDescriptions')).toBe(true);
+    expect(result.current.isFeatureEnabled('handScribeDating')).toBe(false);
   });
 
   it('isFeatureEnabled survives a config serialized before flags existed', () => {
@@ -89,6 +94,7 @@ describe('SiteFeaturesProvider with initialConfig', () => {
     delete cfg.features;
     const { result } = renderHook(() => useSiteFeatures(), { wrapper: withProvider(cfg) });
     expect(result.current.isFeatureEnabled('manuscriptDescriptions')).toBe(true);
+    expect(result.current.isFeatureEnabled('handScribeDating')).toBe(false);
   });
 
   it('getCategoryConfig returns the per-type config when present', () => {

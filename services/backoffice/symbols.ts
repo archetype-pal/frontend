@@ -1,4 +1,4 @@
-import { backofficePost } from './api-client';
+import { backofficePost, getTypeChoices } from './api-client';
 import { createCrudService } from './crud-factory';
 import type {
   CharacterListItem,
@@ -11,21 +11,19 @@ import type {
 
 // ── Characters ──────────────────────────────────────────────────────────
 
-const charactersCrud = createCrudService<CharacterListItem[], CharacterDetail>(
-  '/api/v1/symbols_structure/management/symbols/characters/'
-);
+const CHARACTERS_PATH = '/api/v1/symbols_structure/management/symbols/characters/';
+
+const charactersCrud = createCrudService<CharacterListItem[], CharacterDetail>(CHARACTERS_PATH);
 
 export const getCharacters = () => charactersCrud.list();
+export const getCharacterTypes = () => getTypeChoices(CHARACTERS_PATH);
 
 export const getCharacter = charactersCrud.get;
 export const createCharacter = charactersCrud.create;
 export const deleteCharacter = charactersCrud.remove;
 
 export function updateCharacterStructure(id: number, data: CharacterStructurePayload) {
-  return backofficePost<CharacterDetail>(
-    `/api/v1/symbols_structure/management/symbols/characters/${id}/update-structure/`,
-    data
-  );
+  return backofficePost<CharacterDetail>(`${CHARACTERS_PATH}${id}/update-structure/`, data);
 }
 
 // ── Components ──────────────────────────────────────────────────────────

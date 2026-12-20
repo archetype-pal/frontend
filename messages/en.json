@@ -85,7 +85,8 @@
       "logIn": "Log in",
       "partners": "Partners",
       "githubLabel": "GitHub",
-      "projectWebsiteLabel": "Project website"
+      "projectWebsiteLabel": "Project website",
+      "poweredBy": "Powered by Archetype 3"
     }
   },
   "search": {
@@ -100,6 +101,7 @@
     "noFilters": "No filters for this type",
     "activeFiltersCount": "Active filters ({count})",
     "loadingTimeline": "Loading timeline…",
+    "timelineNoYear": "Not shown (no year recorded): {count}",
     "loadingCharts": "Loading charts…",
     "distributionError": "Could not load distribution stats. Please retry by toggling the Charts view.",
     "noResults": "Nothing in the archive matches",
@@ -114,7 +116,6 @@
       "atCapTitle": "Compare is full",
       "atCapDescription": "You can compare up to {max} manuscripts at once. Remove one from the Compare page first."
     },
-    "actions": "Actions",
     "actionsTitle": "Search actions — saved searches, view, and export",
     "actionsLabel": "Search actions",
     "savedSearches": "Saved searches",
@@ -141,6 +142,12 @@
       "locus": "Locus",
       "date_min": "Date (earliest)",
       "date_max": "Date (latest)",
+      "hand_date_min": "Hand Date (earliest)",
+      "hand_date_max": "Hand Date (latest)",
+      "period_min": "Period (earliest)",
+      "period_max": "Period (latest)",
+      "manuscript_date_min": "{itemDate} (earliest)",
+      "manuscript_date_max": "{itemDate} (latest)",
       "type": "Document Type",
       "catalogue_numbers": "Catalogue Numbers",
       "name": "Name",
@@ -302,13 +309,18 @@
   },
   "manuscript": {
     "origin": "Origin",
+    "probableDates": "Probable dates",
+    "probableDate": "Probable date",
     "tabs": {
       "selectedImage": "Selected Image",
       "annotations": "Annotations",
-      "texts": "Texts",
-      "otherImages": "Other Images",
       "imageCopyright": "Image Copyright",
       "ariaLabel": "Image tabs"
+    },
+    "copyright": {
+      "notice": "Copyright notice",
+      "rightsStatement": "Rights statement",
+      "none": "No copyright information has been recorded for this image."
     },
     "shortcuts": {
       "title": "Keyboard shortcuts",
@@ -366,13 +378,26 @@
       "hidePanel": "Hide text panel",
       "loadingEditor": "Loading editor…",
       "machineDraft": "Drafted by a language model ({model}). It may contain errors: check it against the image.",
-      "machineDraftUnnamed": "Drafted by a language model. It may contain errors: check it against the image."
+      "machineDraftUnnamed": "Drafted by a language model. It may contain errors: check it against the image.",
+      "status": {
+        "Draft": "Draft",
+        "Review": "Review",
+        "Reviewed": "Reviewed",
+        "Live": "Live"
+      }
     },
     "sections": {
       "msDesc": "Manuscript description",
       "legacyDescriptions": "Catalogue descriptions / citations",
       "sourceAttribution": "From {source}",
       "text": "Text",
+      "contents": "Contents",
+      "contentsLocus": "Locus",
+      "contentsText": "Text",
+      "contentsTextDate": "Text date",
+      "contentsCopyDate": "Copy date",
+      "contentsProbableDates": "Probable dates: {dates}",
+      "contentsDatingNotes": "Dating notes: {notes}",
       "images": "Images",
       "hands": "Hands",
       "record": "Record"
@@ -485,6 +510,8 @@
     "delete": {
       "draftConfirm": "{kind, select, editorial {Delete this editorial draft annotation?} other {Delete this public draft annotation?}}\n\nThis will discard it locally.",
       "savedConfirm": "{kind, select, editorial {Delete this saved editorial annotation?} other {Delete this saved public annotation?}}\n\nPress Save to move it to the trash, where an admin can restore it.",
+      "editorialDeniedTitle": "Cannot delete this annotation",
+      "editorialDeniedDescription": "Only an admin can delete editorial annotations.",
       "bulkDrafts": "Delete {total} selected annotations?\n\nThis will discard {draftCount, plural, =1 {# draft annotation} other {# draft annotations}} locally.",
       "regionConfirm": "Delete this linked region?\n\nIt moves to the trash and disappears from the image. Its link to the transcription is kept, so an admin can restore both.",
       "removeRegion": "Remove region",
@@ -511,10 +538,24 @@
       "pageTooLarge": "This page is too large to search at the size {letter} is written.",
       "failed": "The search could not run: {detail}"
     },
+    "modify": {
+      "deniedTitle": "Cannot edit this annotation",
+      "editorialDeniedDescription": "Only an admin can edit editorial annotations.",
+      "signInDescription": "Sign in to edit saved annotations."
+    },
     "entityCard": {
       "person": "Person",
       "loading": "Loading…",
       "idiographs": "{count} recorded letter-forms"
+    },
+    "pager": {
+      "previous": "Previous image",
+      "next": "Next image",
+      "position": "{current} / {total}",
+      "showAll": "{current} / {total}: show all images",
+      "dialogTitle": "All images",
+      "dialogDescription": "{total, plural, one {# image} other {# images}} of this manuscript. Choose one to open it.",
+      "untitled": "Image {id}"
     }
   },
   "annotation": {
@@ -722,7 +763,8 @@
     },
     "publicationsList": {
       "noPostsFound": "No posts found.",
-      "recentPosts": "Recent Posts"
+      "recentPosts": "Recent Posts",
+      "taggedTitle": "Posts tagged “{tag}”"
     }
   },
   "collection": {
@@ -1159,6 +1201,7 @@
         "formats": "Formats",
         "sources": "Bibliographic References",
         "annotations": "Annotations",
+        "texts": "Texts",
         "physicalVolumes": "Items",
         "users": "Users",
         "searchEngine": "Indexing",
@@ -1351,7 +1394,8 @@
       "deleteDescription": "This may fail if the scribe has hands associated.",
       "deleteConfirm": "Delete",
       "labelPeriod": "Period",
-      "selectNoPeriod": "None"
+      "labelProbableDates": "Probable dates",
+      "labelDatingNotes": "Dating notes"
     },
     "hands": {
       "title": "Hands",
@@ -1368,11 +1412,14 @@
       "labelScribe": "Scribe:",
       "labelItemPart": "Item Part:",
       "labelDate": "Date",
+      "labelProbableDates": "Probable dates",
+      "labelDatingNotes": "Dating notes",
+      "labelInternalNote": "Internal note (staff only)",
+      "internalNoteHint": "Never shown on the public site or in search results.",
       "viewPublicPage": "View Public Page",
       "goToScribe": "Go to Scribe",
       "labelName": "Name",
       "labelPlace": "Place",
-      "selectNoDate": "None",
       "labelScript": "Script",
       "selectNoScript": "None",
       "scriptsLoadFailed": "Could not load the scripts.",
@@ -1436,17 +1483,13 @@
       "languageOptional": "(optional)",
       "languagePlaceholder": "e.g. Latin",
       "fieldDate": "(optional)",
-      "datePlaceholder": "Select date...",
-      "fieldProbableDate": "Probable date",
-      "probableDateOptional": "(optional)",
-      "probableDatePlaceholder": "e.g. Probably early 13th century",
+      "fieldAttributedDate": "Attributed date",
+      "fieldProbableDates": "Probable dates",
+      "probableDatesOptional": "(optional)",
       "fieldDatingNotes": "Dating notes",
       "datingNotesOptional": "(optional)",
       "datingNotesPlaceholder": "Evidence and reasoning for this historical item's date",
       "createButton": "Create & Edit",
-      "typeAgreement": "Agreement",
-      "typeCharter": "Charter",
-      "typeLetter": "Letter",
       "toastCreated": "{label} created",
       "toastFailedCreate": "Failed to create {label}"
     },
@@ -2513,10 +2556,12 @@
       "featuresTitle": "Features",
       "featuresDescription": "Turn optional site features on or off. Disabling a feature only hides it — no data is deleted, and switching it back on restores everything.",
       "features": {
-        "manuscriptDescriptions": "Manuscript descriptions (TEI msDesc)"
+        "manuscriptDescriptions": "Manuscript descriptions (TEI msDesc)",
+        "handScribeDating": "Show probable dates and dating notes on public hand and scribe pages"
       },
       "featureDescriptions": {
-        "manuscriptDescriptions": "Structured TEI descriptions: the description section on public manuscript pages and the msDesc editor in the manuscript workspace. Nothing is deleted — turning this back on restores everything. Search facets are configured separately under Search Categories."
+        "manuscriptDescriptions": "Structured TEI descriptions: the description section on public manuscript pages and the msDesc editor in the manuscript workspace. Nothing is deleted — turning this back on restores everything. Search facets are configured separately under Search Categories.",
+        "handScribeDating": "Off by default. Editors always see these fields in the backoffice; visitors see them only while this is on. Imported dating notes may hold working notes, so review them before turning this on."
       },
       "theme": {
         "title": "UI Customization",
@@ -2556,6 +2601,12 @@
       "categorySummary": "{columns} col · {facets} facets",
       "columnsHeading": "Columns",
       "facetsHeading": "Facets",
+      "textDisplay": {
+        "heading": "Clause text",
+        "both": "Transcription and translation",
+        "transcription": "Transcription only",
+        "translation": "Translation only"
+      },
       "headingHint": "Custom menu heading — shown when it has a published page. Manage headings under Pages."
     },
     "users": {
@@ -2601,7 +2652,7 @@
       "fieldEmail": "Email",
       "emailPlaceholder": "jdoe@example.com",
       "fieldPassword": "Password",
-      "passwordHint": "Minimum 8 characters recommended",
+      "passwordHint": "At least 8 characters, not too similar to the user's name, username or email, not only numbers, and not a common password.",
       "sectionPersonal": "Personal Information",
       "fieldFirstName": "First Name",
       "fieldLastName": "Last Name",
@@ -2610,6 +2661,10 @@
       "permStaffDesc": "Can access the backoffice",
       "permSuperuserLabel": "Superuser",
       "permSuperuserDesc": "Full access to everything, including Django admin",
+      "permCommentEmailsLabel": "Email about comments awaiting approval",
+      "permCommentEmailsTo": "Sent to {email}",
+      "permCommentEmailsNoAddress": "Add an email address to receive these emails.",
+      "permCommentEmailsUnavailable": "Could not load this setting: {reason}",
       "permActiveLabel": "Active",
       "permActiveDesc": "Can sign in to the site",
       "changePasswordSection": "Change Password",
@@ -2631,6 +2686,7 @@
       "toastFailedCreate": "Failed to create user",
       "toastUserUpdated": "User updated",
       "toastFailedUpdate": "Failed to update user",
+      "toastFailedCommentEmails": "User saved, but the comment email setting could not be saved",
       "toastUserDeleted": "User deleted",
       "toastFailedDelete": "Failed to delete user",
       "failedLoad": "Failed to load users",
@@ -2692,7 +2748,7 @@
       "sectionGeneralTitle": "General configuration",
       "sectionGeneralDesc": "Site-wide branding shown in the header and footer, such as the site title, tagline, and footer text.",
       "sectionHomeTitle": "Home page",
-      "sectionHomeDesc": "The project-specific copy and links on the home page. Links accept a site path (e.g. /about/my-project) or an http(s) URL; leave a link empty to hide the button, card or link that uses it.",
+      "sectionHomeDesc": "The project-specific copy and links on the home page. Leave a text empty to hide it in that language. Links accept a site path (e.g. /about/my-project) or an http(s) URL; leave a link empty to hide the button, card or link that uses it.",
       "sectionLabelsTitle": "App, model, and field labels",
       "sectionLabelsDesc": "These labels now live in the frontend and replace backend app/model/field display settings.",
       "sectionSearchTitle": "Search result categories",
@@ -2837,6 +2893,12 @@
       "fieldLabelPlaceholder": "BL",
       "fieldPlace": "Place",
       "placeOf": "Place of {name}",
+      "fieldAttribution": "Copyright notice",
+      "fieldAttributionPlaceholder": "© British Library Board",
+      "fieldRightsStatement": "Rights statement URL",
+      "fieldRightsStatementPlaceholder": "https://creativecommons.org/…",
+      "fieldRightsNotes": "Rights notes (staff only)",
+      "fieldRightsNotesPlaceholder": "Who was asked, and what they answered",
       "deleteDescription": "This repository holds no items.",
       "deleteBlocked": "Can't delete: this repository has {count, plural, one {# linked item} other {# linked items}}. Move or delete them first."
     },
@@ -3121,10 +3183,13 @@
       "imageRemoved": "Image removed",
       "imageRemoveFailed": "Failed to remove image",
       "editImage": "Edit image",
-      "editImageDescription": "Update the locus or tags for this image.",
+      "editImageDescription": "Update the locus, tags or copyright notice for this image.",
       "iiifImagePath": "IIIF image path",
       "tags": "Tags",
       "tagsPlaceholder": "e.g. damaged, illuminated",
+      "attribution": "Copyright notice",
+      "rightsStatement": "Rights statement URL",
+      "rightsInherited": "Leave empty to use the repository's.",
       "deleteImageConfirmTitle": "Delete this image?",
       "deleteImageConfirmDescription": "This will remove the image and any associated texts or annotations.",
       "partAdded": "Part added",
@@ -3133,6 +3198,7 @@
       "partUpdateFailed": "Failed to update part",
       "partRemoved": "Part removed",
       "partRemoveFailed": "Failed to remove part",
+      "viewPartPublicPage": "View the public page of {label}",
       "partsHeading": "Parts ({count})",
       "addPart": "Add Part",
       "noPartsYet": "No parts yet. Add a part to link this manuscript to an item.",
@@ -3155,6 +3221,34 @@
       "scribesLoadFailed": "Failed to load scribes.",
       "handCreated": "Hand added",
       "handCreateFailed": "Failed to add hand",
+      "contentsHeading": "Contents ({count})",
+      "addText": "Add text",
+      "noTextsYet": "No texts yet.",
+      "contentsText": "Text",
+      "contentsActions": "Actions",
+      "textName": "Name",
+      "textDate": "Text date",
+      "copyDate": "Copy date",
+      "textProbableDates": "Probable text dates",
+      "textDatingNotes": "Dating notes",
+      "editTextTitle": "Edit text",
+      "selectTextPlaceholder": "Select or create a text",
+      "searchTextsPlaceholder": "Search texts by name...",
+      "noTextsFound": "No texts found.",
+      "createTextNamed": "Create \"{name}\"",
+      "newTextBadge": "New",
+      "textSharedNote": "Also in {count, plural, one {# other part} other {# other parts}}. A change to the text shows there too.",
+      "textLoadFailed": "Failed to load the text.",
+      "textAdded": "Text added",
+      "textAddFailed": "Failed to add text",
+      "textUpdated": "Text updated",
+      "textUpdateFailed": "Failed to update text",
+      "textRemoved": "Text removed from this part",
+      "textRemoveFailed": "Failed to remove text",
+      "removeTextTitle": "Remove this text?",
+      "removeTextDescription": "Remove {name} from this part? The text itself is kept.",
+      "editTextAria": "Edit {name} in {part}",
+      "removeTextAria": "Remove {name} from {part}",
       "savePart": "Save Part",
       "deletePartConfirmTitle": "Delete this part?",
       "deletePartConfirmDescription": "This will remove this part and unlink it from the manuscript. Images attached to this part will also be removed.",
@@ -3185,6 +3279,26 @@
       "fieldDateString": "{dateLabel} string",
       "fieldDatePlaceholder": "e.g. s.xii",
       "deleteDescription": "This may affect {historicalItemPlural} that reference this {dateLabel}."
+    },
+    "dateCombobox": {
+      "selectPlaceholder": "Select date...",
+      "searchPlaceholder": "Search by label or year...",
+      "none": "None",
+      "noResults": "No dates found.",
+      "loadFailed": "Failed to load the dates.",
+      "overlapping": "Dates in the shared list that overlap {years}",
+      "sameYears": "same years",
+      "createNew": "Create new date",
+      "createNamed": "Create date “{label}”",
+      "fieldLabel": "Date",
+      "fieldMinYear": "Min year",
+      "fieldMaxYear": "Max year",
+      "createHint": "Years are read from the label; check them before saving. The date is added to the shared list and selected here.",
+      "alreadyListed": "This date is already in the list. Pick it above.",
+      "yearsReversed": "The min year must not be after the max year.",
+      "createAndSelect": "Create and select",
+      "created": "Date created.",
+      "createFailed": "Failed to create date."
     },
     "places": {
       "title": "Places",
@@ -3307,9 +3421,6 @@
       }
     },
     "manuscriptWorkspace": {
-      "typeAgreement": "Agreement",
-      "typeCharter": "Charter",
-      "typeLetter": "Letter",
       "toastSaved": "{label} saved",
       "toastFailedSave": "Failed to save {label}",
       "failedLoad": "Failed to load {label}",
@@ -3333,8 +3444,9 @@
       "fieldType": "Type",
       "fieldFormat": "Format",
       "selectNone": "None",
-      "fieldProbableDate": "Probable date",
-      "probableDatePlaceholder": "e.g. Probably early 13th century",
+      "fieldAttributedDate": "Attributed date",
+      "fieldProbableDates": "Probable dates",
+      "fieldOldProbableDate": "Probable date (old free text)",
       "fieldLanguage": "Language",
       "languagePlaceholder": "e.g. Latin",
       "fieldDatingNotes": "Dating notes",
@@ -3506,11 +3618,14 @@
       "lastReview": "Review them",
       "lastNone": "Last time, nothing worth proposing was found",
       "lastFailed": "Last time it stopped: {error}"
+    },
+    "datingFields": {
+      "add": "Add a probable date…",
+      "remove": "Remove {date}"
     }
   },
   "login": {
     "title": "Sign In",
-    "description": "Connect to access the administration",
     "usernamePlaceholder": "Username",
     "usernameLabel": "Username",
     "passwordPlaceholder": "Password",
@@ -3519,6 +3634,29 @@
     "hidePassword": "Hide password",
     "showPassword": "Show password",
     "signingIn": "Signing in…"
+  },
+  "account": {
+    "menuLabel": "Account menu: {name}",
+    "settings": "Account settings",
+    "profileTab": "Profile",
+    "passwordTab": "Password",
+    "firstName": "First name",
+    "lastName": "Last name",
+    "email": "Email",
+    "currentPassword": "Current password",
+    "newPassword": "New password",
+    "confirmPassword": "Confirm new password",
+    "passwordHint": "At least 8 characters, not only numbers, and not a common password.",
+    "showPasswords": "Show passwords",
+    "updatePassword": "Update password",
+    "updatingPassword": "Updating…",
+    "uploadsInFlight": "Uploads are in progress. Change your password once they finish.",
+    "passwordMismatch": "The new passwords do not match.",
+    "currentPasswordIncorrect": "The current password is incorrect.",
+    "tooManyAttempts": "Too many attempts. Wait a minute and try again.",
+    "saveFailed": "Could not save. Try again.",
+    "profileSaved": "Profile saved.",
+    "passwordChanged": "Password changed. Your other sessions are signed out."
   },
   "hand": {
     "breadcrumb": "Hands",
@@ -3539,6 +3677,8 @@
       "script": "Script",
       "scribe": "Scribe",
       "date": "Date",
+      "probableDates": "Probable dates",
+      "datingNotes": "Dating notes",
       "place": "Place"
     },
     "emptyStates": {
@@ -3586,6 +3726,8 @@
     "fields": {
       "name": "Name",
       "date": "Date",
+      "probableDates": "Probable dates",
+      "datingNotes": "Dating notes",
       "scriptorium": "Scriptorium",
       "description": "Description",
       "itemPart": "Item Part",

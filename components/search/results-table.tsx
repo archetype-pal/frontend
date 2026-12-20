@@ -7,6 +7,7 @@ import { IiifImage } from '@/components/ui/iiif-image';
 import Link from 'next/link';
 import { ArrowUp, ArrowDown, ScanSearch } from 'lucide-react';
 import type { ResultType } from '@/lib/search-types';
+import type { TextDisplayMode } from '@/types/annotation-viewer';
 import type {
   ClauseListItem,
   GraphListItem,
@@ -31,8 +32,16 @@ import type { ManuscriptCompareSelection } from '@/hooks/search/use-manuscript-c
 import { clauseToGraphCollectionItem } from '@/lib/collection-item';
 import { similarGlyphsHref } from '@/lib/similar-glyphs';
 import type { CollectionItem } from '@/lib/collection-storage';
-import { getAnnotatedHitDetailUrl, getImageDetailUrl, getGraphDetailUrl } from '@/lib/media-url';
+import { clauseTexts } from '@/lib/clause-texts';
+import {
+  getAnnotatedHitDetailUrl,
+  getClauseDetailUrl,
+  getImageDetailUrl,
+  getGraphDetailUrl,
+  withSearchTerm,
+} from '@/lib/media-url';
 import { SEARCH_RESULT_TYPES } from '@/lib/search-types';
+import { resolveColumnLabel } from '@/lib/search-label-helpers';
 import { GraphDetailLink } from '@/components/search/graph-detail-link';
 import { stripHtmlToPlainText } from '@/lib/sanitize-html';
 
@@ -97,13 +106,27 @@ function handDescriptionPreview(description: string | undefined): string {
   return preview || '—';
 }
 
+function ManuscriptDescriptionCell({ manuscript }: { manuscript: ManuscriptListItem }) {
+  const description = manuscript.description?.[0];
+  if (!description) return '—';
+  const formatted: unknown = getFormattedFields(manuscript)?.description;
+  const text =
+    Array.isArray(formatted) && typeof formatted[0] === 'string' ? formatted[0] : description;
+  return (
+    <>
+      <MatchSnippet formatted={text} />
+      {manuscript.description_source && ` (${manuscript.description_source})`}
+    </>
+  );
+}
+
 const documentTypeColumn = <T extends { type: string }>(): Column<T> =>
   makeColumn('Document Type', (item) => item.type, 'type_exact');
 
 const textDateColumn = <T extends { date?: string | null }>(): Column<T> =>
-  makeColumn('Text Date', (item) => item.date ?? '—');
+  makeColumn('Text Date', (item) => item.date ?? '—', 'date_min', undefined, 'date');
 
-const textTypeColumn = <T extends { text_type: string }>(): Column<T> =>
+const textTypeColumn = <T extends { text_type: string | string[] }>(): Column<T> =>
   makeColumn('Text Type', (item) => item.text_type);
 
 const catalogueNumColumn = <T extends { catalogue_numbers: string[] }>(): Column<T> =>
@@ -213,6 +236,7 @@ const COLUMNS = {
     repositoryCityColumn<ManuscriptListItem>(),
     repositoryColumn<ManuscriptListItem>(),
     shelfmarkColumn<ManuscriptListItem>(),
+    makeColumn('Locus', (m: ManuscriptListItem) => m.locus ?? '—', 'locus_exact'),
     makeColumn(
       'Catalogue Num.',
       (m: ManuscriptListItem) => m.catalogue_numbers,
@@ -221,7 +245,7 @@ const COLUMNS = {
       undefined,
       'catalogueNumber'
     ),
-    makeColumn('Text Date', (m: ManuscriptListItem) => m.date),
+    makeColumn('Text Date', (m: ManuscriptListItem) => m.date, 'date_min', undefined, 'date'),
     makeColumn('Doc. Type', (m: ManuscriptListItem) => m.type, 'type_exact'),
     {
       header: 'Images',
@@ -232,6 +256,9 @@ const COLUMNS = {
     },
     makeColumn('Format', (m: ManuscriptListItem) => m.format ?? '—', 'format_exact'),
     makeColumn('Display Label', (m: ManuscriptListItem) => m.display_label ?? '—'),
+    makeColumn('Description', (m: ManuscriptListItem) => (
+      <ManuscriptDescriptionCell manuscript={m} />
+    )),
   ],
 
   images: [
@@ -271,14 +298,14 @@ const COLUMNS = {
       className: 'text-center',
       sortKey: 'number_of_annotations_exact',
     },
-    makeColumn('Date', (i: ImageListItem) => i.date ?? '—'),
+    makeColumn('Date', (i: ImageListItem) => i.date ?? '—', 'date_min', undefined, 'date'),
     makeColumn('Locus', (i: ImageListItem) => i.locus ?? '—'),
     makeColumn('Tags', (i: ImageListItem) => i.tags?.join(', ') ?? '—'),
   ],
 
   scribes: [
     makeColumn('Scribe Name', (s: ScribeListItem) => s.name, 'name_exact'),
-    makeColumn('Date', (s: ScribeListItem) => s.period),
+    makeColumn('Date', (s: ScribeListItem) => s.period || '—', 'date_min', undefined, 'period'),
     makeColumn('Scriptorium', (s: ScribeListItem) => s.scriptorium, 'scriptorium_exact'),
   ],
 
@@ -288,7 +315,7 @@ const COLUMNS = {
     repositoryColumn<HandListItem>(),
     shelfmarkColumn<HandListItem>(),
     makeColumn('Place', (h: HandListItem) => h.place, 'place_exact'),
-    makeColumn('Date', (h: HandListItem) => h.date ?? '—'),
+    makeColumn('Date', (h: HandListItem) => h.date ?? '—', 'date_min', undefined, 'date'),
     {
       header: 'Catalogue Num.',
       labelKey: 'catalogueNumber' as ModelLabelKey,
@@ -316,6 +343,13 @@ const COLUMNS = {
     },
     // Opt-in columns (below the default-visible prefix).
     makeColumn(
+      'Hand Date',
+      (g: GraphListItem) => g.hand_date ?? '—',
+      'hand_date_min',
+      undefined,
+      'hand_date'
+    ),
+    makeColumn(
       'Character Type',
       (g: GraphListItem) => g.character_type ?? '—',
       'character_type_exact'
@@ -331,7 +365,7 @@ const COLUMNS = {
     repositoryColumn<TextListItem>(),
     shelfmarkColumn<TextListItem>(),
     makeColumn('Text Type', (t: TextListItem) => t.text_type, 'text_type_exact'),
-    makeColumn('MS Date', (t: TextListItem) => t.date ?? '—'),
+    makeColumn('MS Date', (t: TextListItem) => t.date ?? '—', 'date_min', undefined, 'date'),
     makeColumn('Locus', (t: TextListItem) => t.locus ?? '—'),
     makeColumn('Status', (t: TextListItem) => t.status ?? '—', 'status_exact'),
     makeColumn('Language', (t: TextListItem) => t.language ?? '—', 'language_exact'),
@@ -383,9 +417,18 @@ export const COLUMN_HEADERS_BY_TYPE: Record<ResultType, string[]> = Object.fromE
   SEARCH_RESULT_TYPES.map((type) => [type, COLUMNS[type].map((column) => column.header)])
 ) as Record<ResultType, string[]>;
 
+export function getColumnSortKey(resultType: ResultType, header: string): string | undefined {
+  const columns: readonly { header: string; sortKey?: string }[] = COLUMNS[resultType];
+  return columns.find((column) => column.header === header)?.sortKey;
+}
+
 /* ---------- sub-row accessors (legacy two-row pattern) ---------- */
 
-type SubRowAccessor<T> = (item: T) => string;
+/** Each sub-row's text, with the document field its `_formatted` highlight is under. */
+type SubRowAccessor<T> = (
+  item: T,
+  textDisplay?: TextDisplayMode
+) => Array<{ field: string; text: string }>;
 type PreviewAccessor<T> = (item: T, size: ThumbnailSize) => React.ReactNode;
 
 type ResultTypeDescriptor<K extends ResultType> = {
@@ -432,8 +475,8 @@ const RESULT_TYPE_DESCRIPTORS = {
   },
   clauses: {
     columns: COLUMNS.clauses,
-    detailUrl: (item: ClauseListItem) => getAnnotatedHitDetailUrl(item),
-    subRowAccessor: (item: ClauseListItem) => item.content,
+    detailUrl: (item: ClauseListItem) => getClauseDetailUrl(item),
+    subRowAccessor: clauseTexts,
     previewAccessor: (item: ClauseListItem, size: ThumbnailSize) => (
       <AnnotationInlinePreview
         thumbnailIiif={item.thumbnail_iiif}
@@ -447,7 +490,7 @@ const RESULT_TYPE_DESCRIPTORS = {
   people: {
     columns: COLUMNS.people,
     detailUrl: (item: PersonListItem) => getAnnotatedHitDetailUrl(item),
-    subRowAccessor: (item: PersonListItem) => item.name,
+    subRowAccessor: (item: PersonListItem) => [{ field: 'name', text: item.name }],
     previewAccessor: (item: PersonListItem, size: ThumbnailSize) => (
       <AnnotationInlinePreview
         thumbnailIiif={item.thumbnail_iiif}
@@ -460,7 +503,7 @@ const RESULT_TYPE_DESCRIPTORS = {
   places: {
     columns: COLUMNS.places,
     detailUrl: (item: PlaceListItem) => getAnnotatedHitDetailUrl(item),
-    subRowAccessor: (item: PlaceListItem) => item.name,
+    subRowAccessor: (item: PlaceListItem) => [{ field: 'name', text: item.name }],
     previewAccessor: (item: PlaceListItem, size: ThumbnailSize) => (
       <AnnotationInlinePreview
         thumbnailIiif={item.thumbnail_iiif}
@@ -517,6 +560,7 @@ function ResultsTableComponent<K extends ResultType>({
   showThumbnails = true,
   manuscriptSelection,
   thumbnailSize = 'medium',
+  textDisplay,
 }: {
   resultType: K;
   results: ResultMap[K][];
@@ -532,12 +576,15 @@ function ResultsTableComponent<K extends ResultType>({
   manuscriptSelection?: ManuscriptCompareSelection;
   showThumbnails?: boolean;
   thumbnailSize?: ThumbnailSize;
+  /** Which of a clause's texts its row shows; both by default. */
+  textDisplay?: TextDisplayMode;
 }) {
   const { getLabel } = useModelLabels();
   const t = useTranslations('search');
   const resolveHeader = React.useCallback(
-    (col: Column<ResultMap[K]>) => (col.labelKey ? getLabel(col.labelKey) : col.header),
-    [getLabel]
+    (col: Column<ResultMap[K]>) =>
+      col.labelKey ? getLabel(col.labelKey) : resolveColumnLabel(resultType, col.header, getLabel),
+    [getLabel, resultType]
   );
   const descriptor = React.useMemo(() => getDescriptor(resultType), [resultType]);
   const allCols = descriptor.columns;
@@ -593,7 +640,7 @@ function ResultsTableComponent<K extends ResultType>({
       if (rowUrl && highlightKeyword.trim() && TEXT_HIT_TYPES.includes(resultType)) {
         const term = highlightKeyword.trim().replace(/^["']|["']$/g, '');
         if (term) {
-          rowHref = `${rowUrl}${rowUrl.includes('?') ? '&' : '?'}q=${encodeURIComponent(term)}`;
+          rowHref = withSearchTerm(rowUrl, term);
         }
       }
       const preview = previewAccessor ? previewAccessor(row, thumbnailSize) : null;
@@ -609,7 +656,7 @@ function ResultsTableComponent<K extends ResultType>({
               (() => {
                 const manuscript = row as ManuscriptListItem;
                 const label =
-                  manuscript.shelfmark || manuscript.display_label || `#${manuscript.id}`;
+                  manuscript.display_label || manuscript.shelfmark || `#${manuscript.id}`;
                 return (
                   <TableCell className="w-10 py-1.5">
                     <Checkbox
@@ -671,8 +718,10 @@ function ResultsTableComponent<K extends ResultType>({
             highlightKeyword.trim() &&
             (() => {
               const ff = getFormattedFields(row);
-              const content = ff?.content;
-              if (typeof content !== 'string' || !content.includes('__hl_start__')) return null;
+              const match = [ff?.content, ff?.translation].find(
+                (text) => typeof text === 'string' && text.includes('__hl_start__')
+              );
+              if (typeof match !== 'string') return null;
               return (
                 <TableRow key={`${String(rowKey)}-snippet`}>
                   <TableCell
@@ -682,7 +731,7 @@ function ResultsTableComponent<K extends ResultType>({
                     <span className="mb-0.5 block text-[10px] font-semibold uppercase text-muted-foreground">
                       Text match
                     </span>
-                    <MatchSnippet formatted={content} />
+                    <MatchSnippet formatted={match} />
                   </TableCell>
                 </TableRow>
               );
@@ -722,34 +771,34 @@ function ResultsTableComponent<K extends ResultType>({
               </TableCell>
             </TableRow>
           )}
-          {subRowAccessor && (
-            <TableRow className="cursor-pointer group-hover:bg-muted/50 transition-colors">
-              <TableCell
-                colSpan={totalColSpan}
-                className="py-1.5 pl-20 text-sm italic text-muted-foreground"
+          {subRowAccessor?.(row, textDisplay).map(({ field, text }) => {
+            const formattedText = getFormattedFields(row)?.[field];
+            return (
+              <TableRow
+                key={field}
+                className="cursor-pointer group-hover:bg-muted/50 transition-colors"
               >
-                <Link href={rowHref}>
-                  {highlightKeyword ? (
-                    <Highlight
-                      text={subRowAccessor(row)}
-                      keyword={highlightKeyword}
-                      formattedText={(() => {
-                        const f = getFormattedFields(row);
-                        const keys = ['content', 'display_label', 'shelfmark', 'name'] as const;
-                        for (const k of keys) {
-                          const v = f?.[k];
-                          if (typeof v === 'string' && v.includes('__hl_start__')) return v;
+                <TableCell
+                  colSpan={totalColSpan}
+                  className="py-1.5 pl-20 text-sm italic text-muted-foreground"
+                >
+                  <Link href={rowHref}>
+                    {highlightKeyword ? (
+                      <Highlight
+                        text={text}
+                        keyword={highlightKeyword}
+                        formattedText={
+                          typeof formattedText === 'string' ? formattedText : undefined
                         }
-                        return undefined;
-                      })()}
-                    />
-                  ) : (
-                    subRowAccessor(row)
-                  )}
-                </Link>
-              </TableCell>
-            </TableRow>
-          )}
+                      />
+                    ) : (
+                      text
+                    )}
+                  </Link>
+                </TableCell>
+              </TableRow>
+            );
+          })}
         </tbody>
       );
     },
@@ -767,6 +816,7 @@ function ResultsTableComponent<K extends ResultType>({
       showThumbnails,
       subRowAccessor,
       t,
+      textDisplay,
       thumbnailSize,
       totalColSpan,
     ]

@@ -30,6 +30,8 @@ const IMAGE: ItemPartImage = {
   image_path: 'uploads/f1r.jp2',
   locus: 'f.1r',
   tags: [],
+  rights_statement: '',
+  attribution: '© The Photographer',
   text_count: 0,
 };
 
@@ -105,5 +107,29 @@ describe('ItemImageEditDialog item part', () => {
 
     expect(await screen.findByText('#1 · 1 image')).toBeTruthy();
     expect(screen.getByText('#26 · 0 images · 1080s')).toBeTruthy();
+  });
+});
+
+describe('ItemImageEditDialog copyright notice', () => {
+  it('sends the override, and an emptied one so the image inherits again', async () => {
+    renderDialog();
+
+    const notice = screen.getByLabelText('Copyright notice') as HTMLInputElement;
+    expect(notice.value).toBe('© The Photographer');
+    fireEvent.change(notice, { target: { value: '' } });
+    fireEvent.change(screen.getByLabelText('Rights statement URL'), {
+      target: { value: 'https://creativecommons.org/publicdomain/mark/1.0/' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() =>
+      expect(updateItemImageMock).toHaveBeenCalledWith(
+        1,
+        expect.objectContaining({
+          attribution: '',
+          rights_statement: 'https://creativecommons.org/publicdomain/mark/1.0/',
+        })
+      )
+    );
   });
 });

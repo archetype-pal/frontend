@@ -7,6 +7,7 @@ import {
   buildActiveQueryTags,
   clearAllFacetFilters,
   clearDateFilters,
+  dateTagField,
   removeExclusionFromExtraParams,
   resolveFacetClick,
   stateFromUrl,
@@ -43,6 +44,7 @@ export function useSearchQuery(opts: {
   setDraftKeyword: (value: string) => void;
   setSubmittedKeyword: (value: string) => void;
   handleClearKeyword: () => void;
+  itemDateName?: string;
 }) {
   const {
     initialQueryState,
@@ -53,6 +55,7 @@ export function useSearchQuery(opts: {
     setDraftKeyword,
     setSubmittedKeyword,
     handleClearKeyword,
+    itemDateName,
   } = opts;
 
   const [queryState, setQueryState] = React.useState<QueryState>(initialQueryState);
@@ -102,6 +105,7 @@ export function useSearchQuery(opts: {
       selectedFacets: queryState.selected_facets,
       searchType: resultType,
       extraParams: queryState.extraParams,
+      itemDateName,
     });
   }, [
     submittedKeyword,
@@ -109,6 +113,7 @@ export function useSearchQuery(opts: {
     queryState.selected_facets,
     queryState.extraParams,
     resultType,
+    itemDateName,
   ]);
   const activeFilterCount = activeTags.length;
 
@@ -116,17 +121,21 @@ export function useSearchQuery(opts: {
     (item: ActiveFacetTag) => {
       const specialRemovers: Record<string, () => void> = {
         __keyword__: handleClearKeyword,
-        __date__: handleClearDateFiltersLocal,
       };
       const remove = specialRemovers[item.facetKey];
       if (remove) return remove();
+      const dateField = dateTagField(item.facetKey);
+      if (dateField) {
+        setQueryState((prev) => clearDateFilters(prev, dateField));
+        return;
+      }
       if (item.exclude) {
         setQueryState((prev) => removeExclusionFromExtraParams(prev, item.facetKey, item.value));
         return;
       }
       handleFacetClick('', { type: 'deselectFacet', facetKey: item.facetKey, value: item.value });
     },
-    [handleClearDateFiltersLocal, handleClearKeyword, handleFacetClick]
+    [handleClearKeyword, handleFacetClick]
   );
 
   const handleSort = React.useCallback(

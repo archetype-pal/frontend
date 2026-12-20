@@ -27,6 +27,8 @@ import {
   BreadcrumbSeparator,
 } from '@/components/ui/breadcrumb';
 import { cn } from '@/lib/utils';
+import { showsOldProbableDate } from '@/lib/probable-dates';
+import { ContentsSection, CONTENTS_SECTION_ID } from './contents-section';
 import { MsDescSection, MSDESC_SECTION_ID } from './msdesc-section';
 import { SectionHeading } from './section-heading';
 import { useSiteFeatures } from '@/contexts/site-features-context';
@@ -228,6 +230,8 @@ export function ManuscriptViewer({
   );
   const catalogueNumbers = historical.catalogue_numbers ?? [];
   const origins = historical.origins ?? [];
+  const probableDates = historical.probable_dates ?? [];
+  const contents = manuscript.texts ?? [];
   const totalAnnotations = orderedImages.reduce((sum, img) => sum + annotationCount(img), 0);
 
   // Structured TEI description (roadmap 5.2). The API only ever serves
@@ -258,6 +262,7 @@ export function ManuscriptViewer({
     msdescAreas.length > 0 && { id: MSDESC_SECTION_ID, label: t('sections.msDesc') },
     descriptions.length > 0 && { id: 'description', label: t('sections.legacyDescriptions') },
     editions.length > 0 && { id: 'text', label: t('sections.text') },
+    contents.length > 0 && { id: CONTENTS_SECTION_ID, label: t('sections.contents') },
     orderedImages.length > 0 && { id: 'images', label: t('sections.images') },
     hands.length > 0 && { id: 'hands', label: t('sections.hands') },
     { id: 'record', label: t('sections.record') },
@@ -350,6 +355,7 @@ export function ManuscriptViewer({
             <BackofficeLink
               kind="item-part"
               id={manuscript.id}
+              historicalItemId={historical.id}
               className="ml-auto border-l border-border pl-3"
             />
           </div>
@@ -502,6 +508,9 @@ export function ManuscriptViewer({
         </section>
       ) : null}
 
+      {/* ── Contents: the texts on this part ──────────────────────────── */}
+      <ContentsSection entries={contents} />
+
       {/* ── Images: plate gallery ─────────────────────────────────────── */}
       {orderedImages.length > 0 ? (
         <section id="images" className="mt-20 scroll-mt-24">
@@ -584,8 +593,11 @@ export function ManuscriptViewer({
             {nonEmpty(historical.format) ? (
               <DetailRow term="Format">{historical.format}</DetailRow>
             ) : null}
-            {nonEmpty(historical.probable_text_date) ? (
-              <DetailRow term="Probable date">{historical.probable_text_date}</DetailRow>
+            {probableDates.length > 0 ? (
+              <DetailRow term={t('probableDates')}>{probableDates.join('; ')}</DetailRow>
+            ) : null}
+            {showsOldProbableDate(historical.probable_text_date, probableDates) ? (
+              <DetailRow term={t('probableDate')}>{historical.probable_text_date}</DetailRow>
             ) : null}
             {nonEmpty(historical.dating_notes) ? (
               <DetailRow term="Dating notes">{historical.dating_notes}</DetailRow>

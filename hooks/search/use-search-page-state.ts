@@ -2,13 +2,14 @@
 
 import * as React from 'react';
 import { useSearchParams } from 'next/navigation';
-import type { ResultType } from '@/lib/search-types';
+import { getDateFacet, type ResultType } from '@/lib/search-types';
 import { useSiteFeatures } from '@/contexts/site-features-context';
-import { useSearchVisibility } from '@/lib/search-visibility';
+import { hiddenDateSortField, useSearchVisibility } from '@/lib/search-visibility';
 import { useModelLabels } from '@/contexts/model-labels-context';
 import { useSearchResults } from '@/hooks/search/use-search-results';
 import { resetQueryForTypeChange, stateFromSearchParams } from '@/lib/search-query';
-import { isOrderingUnsupported } from '@/lib/search-sort';
+import { splitYearZero } from '@/lib/date-distribution';
+import { isOrderingUnsupported, withoutDateSorts } from '@/lib/search-sort';
 import {
   DEFAULT_ADVANCED_SEARCH_STATE,
   type AdvancedSearchState,
@@ -19,7 +20,7 @@ import {
   mergeAdvancedIntoExtraParams,
   stripAdvancedExtraParams,
 } from '@/lib/search-query';
-import { getSearchBaseFacetUrl } from '@/utils/fetch-facets';
+import { getSearchBaseFacetUrl, withFixedDateBounds } from '@/utils/fetch-facets';
 import { isTableOnlyType } from '@/hooks/search/use-search-view-mode';
 import { useSearchViewMode } from '@/hooks/search/use-search-view-mode';
 import { useSearchKeyword } from '@/hooks/search/use-search-keyword';
@@ -30,6 +31,7 @@ import { useSearchUrlSync } from '@/hooks/search/use-search-url-sync';
 import { useSearchHotkeys } from '@/hooks/search/use-search-hotkeys';
 import { useSearchData } from '@/hooks/search/use-search-data';
 import { useResultsScroll } from '@/hooks/search/use-results-scroll';
+import { useSearchDateBounds } from '@/hooks/search/use-search-date-bounds';
 import { useSelectionSet } from '@/hooks/use-selection-set';
 
 export function useSearchPageState(initialType?: ResultType) {
@@ -97,6 +99,7 @@ export function useSearchPageState(initialType?: ResultType) {
     setDraftKeyword,
     setSubmittedKeyword,
     handleClearKeyword,
+    itemDateName: getLabel('fieldItemDate'),
   });
 
   const { data, dataResultType, isFetching, isLoading } = useSearchResults(
@@ -115,7 +118,15 @@ export function useSearchPageState(initialType?: ResultType) {
   // (Scribe, Allograph…) the incoming index has never heard of — and picking one
   // writes an attribute the backend silently drops. Withhold the block until the
   // response for the type actually being displayed arrives.
-  const sortOrdering = dataResultType === resultType ? data.ordering : undefined;
+  const hiddenDateSort = hiddenDateSortField(resultType, {
+    visibleColumns: visibility.availableColumns,
+    visibleFacets: visibility.availableFacets,
+  });
+  const sortOrdering = React.useMemo(
+    () =>
+      dataResultType === resultType ? withoutDateSorts(data.ordering, hiddenDateSort) : undefined,
+    [dataResultType, resultType, data.ordering, hiddenDateSort]
+  );
 
   // Self-heal an `ordering` this index rejects: a bookmarked `?ordering=scribe`
   // opened on /search/manuscripts, or a field picked during the window above.
@@ -143,6 +154,17 @@ export function useSearchPageState(initialType?: ResultType) {
   // previous type's facets, and its totals.
   const awaitingResults = isLoading || dataResultType !== resultType;
   const timelineDistribution = data.facetDistribution?.date_min ?? {};
+  const dateBounds = useSearchDateBounds(resultType, visibility.visibleFacets);
+  const facets = React.useMemo(
+    () =>
+      withFixedDateBounds(
+        data.facets,
+        dateBounds,
+        visibility.visibleFacets,
+        getDateFacet(resultType)?.key
+      ),
+    [data.facets, dateBounds, visibility.visibleFacets, resultType]
+  );
 
   const exportHook = useSearchExport({
     queryState: queryHook.queryState,
@@ -157,6 +179,7 @@ export function useSearchPageState(initialType?: ResultType) {
     draftKeyword,
     resultType,
     baseFacetURL,
+    itemDateName: getLabel('fieldItemDate'),
   });
 
   const dataHook = useSearchData({
@@ -256,7 +279,7 @@ export function useSearchPageState(initialType?: ResultType) {
   // --- Computed values ---
 
   const showGridToggle = !isTableOnlyType(resultType);
-  const hasTimelineData = timelineDistribution && Object.keys(timelineDistribution).length > 0;
+  const hasTimelineData = Object.keys(splitYearZero(timelineDistribution).years).length > 0;
   const showTimelineToggle = !isTableOnlyType(resultType);
   const showDistributionToggle = true;
   const distributionEnabled = resultType === 'graphs';
@@ -297,6 +320,7 @@ export function useSearchPageState(initialType?: ResultType) {
     // Data
     baseFacetURL,
     data,
+    facets,
     sortOrdering,
     isFetching,
     isLoading,

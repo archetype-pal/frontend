@@ -7,16 +7,17 @@ import { Download, ExternalLink, X } from 'lucide-react';
 
 import { useTranslations } from 'next-intl';
 import { ImageTextViewer } from '@/components/text/image-text-viewer';
+import { TextStatusBadge } from '@/components/text/text-status-badge';
 import { showActionNotification } from '@/components/ui/action-toast';
 import { Button } from '@/components/ui/button';
 import { useTextCardSplit } from '@/hooks/use-text-card-split';
-import { API_BASE_URL } from '@/lib/api-fetch';
 import { cn } from '@/lib/utils';
 import { updateImageText, type ImageTextDetail } from '@/services/image-texts';
 import { ViewerLinkBar, type ActiveRegion } from './viewer-link-bar';
 import type { Mode } from '@/components/backoffice/tei-text-editor';
 import type { EditorLinkSelection } from '@/lib/tei-tiptap';
 import type { TextDisplayMode } from '@/types/annotation-viewer';
+import { PUBLIC_STATUSES } from '@/types/image-text';
 import { errorMessage } from '@/lib/error-message';
 import { scrollIntoNearestScroller } from '@/lib/scroll-utils';
 
@@ -314,6 +315,7 @@ function TextEditorCard({
             <span className="font-mono text-muted-foreground normal-case">{text.language}</span>
           ) : null}
         </span>
+        {PUBLIC_STATUSES.has(text.status) ? null : <TextStatusBadge status={text.status} />}
         <div className="ml-auto flex items-center gap-1">
           {/* Rich/Preview + validity (editors) portal in here. */}
           {canEdit ? (
@@ -329,8 +331,9 @@ function TextEditorCard({
               <ExternalLink className="h-4 w-4" />
             </Link>
           ) : null}
+          {/* Through the proxy, so staff get unpublished texts too. No trailing slash: see `proxyFetch`. */}
           <a
-            href={`${API_BASE_URL}/api/v1/manuscripts/image-texts/${text.id}/tei/`}
+            href={`/api/proxy/api/v1/manuscripts/image-texts/${text.id}/tei`}
             className="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
             title={t('text.downloadTei', { type: text.type })}
             aria-label={t('text.downloadTei', { type: text.type })}

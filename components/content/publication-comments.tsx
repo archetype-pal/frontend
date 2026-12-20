@@ -169,6 +169,7 @@ function CommentForm({
 
   return (
     <form
+      method="post"
       onSubmit={handleSubmit}
       aria-labelledby="comment-form-heading"
       aria-busy={sending}

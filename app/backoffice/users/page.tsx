@@ -51,10 +51,14 @@ import {
   BackofficeLoadingState,
 } from '@/components/backoffice/common/query-state';
 import { createUser, updateUser, deleteUser } from '@/services/backoffice/users';
+import {
+  getUserCommentEmailSetting,
+  setUserCommentEmailSetting,
+} from '@/services/backoffice/comment-email-setting';
 import { walkPaginated } from '@/lib/backoffice/walk-paginated';
 import { usePageSize } from '@/hooks/backoffice/use-page-size';
 import { backofficeKeys } from '@/lib/backoffice/query-keys';
-import { toastApiError } from '@/lib/backoffice/format-api-error';
+import { formatApiError, toastApiError } from '@/lib/backoffice/format-api-error';
 import { runBulkAction } from '@/lib/backoffice/bulk-action';
 import { cn } from '@/lib/utils';
 import { useSelectionSet } from '@/hooks/use-selection-set';
@@ -169,7 +173,7 @@ function SortHeader({
 
 export default function UsersPage() {
   const t = useTranslations('backoffice');
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, user: currentUser, logout } = useAuth();
   const queryClient = useQueryClient();
 
   // Dialog / mutation targets
@@ -180,6 +184,7 @@ export default function UsersPage() {
 
   const [createForm, setCreateForm] = useState<UserCreatePayload>({ ...emptyCreate });
   const [editForm, setEditForm] = useState<UserUpdatePayload>({});
+  const [commentEmails, setCommentEmails] = useState<boolean | null>(null);
 
   // Table view state
   const [search, setSearch] = useState('');
@@ -198,6 +203,14 @@ export default function UsersPage() {
     enabled: isAuthenticated,
   });
 
+  const commentEmailSetting = useQuery({
+    queryKey: backofficeKeys.userCommentEmailSetting(editTarget?.id ?? 0),
+    queryFn: () => getUserCommentEmailSetting(editTarget!.id),
+    enabled: !!editTarget,
+    staleTime: 0,
+  });
+  const savedCommentEmails = commentEmailSetting.data?.email_enabled;
+
   const users = useMemo(() => data ?? [], [data]);
 
   const totalCount = users.length;
@@ -215,7 +228,7 @@ export default function UsersPage() {
       if (preset === 'staff' && !u.is_staff) return false;
       if (preset === 'inactive' && u.is_active) return false;
       if (q) {
-        const haystack = `${u.username} ${u.email} ${fullName(u)}`.toLowerCase();
+        const haystack = `${u.username} ${fullName(u)}`.toLowerCase();
         if (!haystack.includes(q)) return false;
       }
       return true;
@@ -310,15 +323,48 @@ export default function UsersPage() {
   });
 
   const updateMut = useMutation({
-    mutationFn: (vars?: { id: number; data: UserUpdatePayload }) => {
-      if (vars) return updateUser(vars.id, vars.data);
+    mutationFn: async () => {
       const payload: UserUpdatePayload = { ...editForm };
       if (!payload.password) delete payload.password;
-      return updateUser(editTarget!.id, payload);
+      const endsOwnSession =
+        editTarget!.id === currentUser?.id &&
+        (Boolean(payload.password?.trim()) || payload.is_active === false);
+      let commentEmailError: unknown = null;
+      const saveCommentEmails = async () => {
+        if (
+          editForm.is_superuser &&
+          commentEmails !== null &&
+          commentEmails !== savedCommentEmails
+        ) {
+          await setUserCommentEmailSetting(editTarget!.id, commentEmails).then(
+            (saved) => {
+              queryClient.setQueryData(
+                backofficeKeys.userCommentEmailSetting(editTarget!.id),
+                saved
+              );
+            },
+            (err) => {
+              commentEmailError = err;
+            }
+          );
+        }
+      };
+      if (endsOwnSession) await saveCommentEmails();
+      await updateUser(editTarget!.id, payload);
+      if (!endsOwnSession) await saveCommentEmails();
+      if (commentEmailError) {
+        toastApiError(t('users.toastFailedCommentEmails'), commentEmailError);
+      }
+      return endsOwnSession;
     },
-    onSuccess: () => {
+    onSuccess: (endedOwnSession) => {
       toast.success(t('users.toastUserUpdated'));
-      invalidate();
+      if (endedOwnSession) {
+        logout();
+      } else {
+        invalidate();
+        queryClient.invalidateQueries({ queryKey: backofficeKeys.commentEmailSetting() });
+      }
       setEditTarget(null);
     },
     onError: (err) => {
@@ -328,9 +374,10 @@ export default function UsersPage() {
 
   const deleteMut = useMutation({
     mutationFn: (id: number) => deleteUser(id),
-    onSuccess: () => {
+    onSuccess: (_, id) => {
       toast.success(t('users.toastUserDeleted'));
-      invalidate();
+      if (id === currentUser?.id) logout();
+      else invalidate();
       setDeleteTarget(null);
     },
     onError: (err) => {
@@ -338,18 +385,40 @@ export default function UsersPage() {
     },
   });
 
+  async function runOwnRowLast(
+    ids: string[],
+    actOnUser: (id: number) => Promise<unknown>,
+    pastTense: string
+  ) {
+    const ownId = String(currentUser?.id);
+    const otherRows = new Map(
+      ids.filter((id) => id !== ownId).map((id) => [id, actOnUser(Number(id))] as const)
+    );
+    const otherRowsSettled = Promise.allSettled(otherRows.values());
+    let ownRowDone = false;
+    await runBulkAction({
+      ids,
+      action: (id) =>
+        otherRows.get(id) ??
+        otherRowsSettled
+          .then(() => actOnUser(Number(id)))
+          .then(() => {
+            ownRowDone = true;
+          }),
+      invalidate: () => {
+        if (!ownRowDone) invalidate();
+      },
+      pastTense,
+      noun: 'user',
+    });
+    if (ownRowDone) logout();
+  }
+
   // Use `runBulkAction` so a single failed delete doesn't black-hole the
   // cache invalidation — successful deletes still need to be reflected in
   // the table even when one row 4xx/5xxs.
   const bulkDeleteMut = useMutation({
-    mutationFn: (ids: string[]) =>
-      runBulkAction({
-        ids,
-        action: (id) => deleteUser(Number(id)),
-        invalidate,
-        pastTense: 'deleted',
-        noun: 'user',
-      }),
+    mutationFn: (ids: string[]) => runOwnRowLast(ids, (id) => deleteUser(id), 'deleted'),
     onSuccess: () => {
       setBulkDeleteIds([]);
       clearSelection();
@@ -358,6 +427,7 @@ export default function UsersPage() {
 
   function openEdit(user: UserListItem) {
     setEditTarget(user);
+    setCommentEmails(null);
     setEditForm({
       username: user.username,
       email: user.email,
@@ -382,13 +452,7 @@ export default function UsersPage() {
   }
 
   async function handleBulkDeactivate() {
-    await runBulkAction({
-      ids: selectedIds,
-      action: (id) => updateUser(Number(id), { is_active: false }),
-      invalidate,
-      pastTense: 'deactivated',
-      noun: 'user',
-    });
+    await runOwnRowLast(selectedIds, (id) => updateUser(id, { is_active: false }), 'deactivated');
     clearSelection();
   }
 
@@ -628,10 +692,7 @@ export default function UsersPage() {
                           >
                             {getInitials(u)}
                           </div>
-                          <div className="min-w-0">
-                            <p className="truncate font-medium text-sm">{u.username}</p>
-                            <p className="truncate text-xs text-muted-foreground">{u.email}</p>
-                          </div>
+                          <p className="min-w-0 truncate font-medium text-sm">{u.username}</p>
                         </div>
                       </TableCell>
                       <TableCell>
@@ -991,6 +1052,34 @@ export default function UsersPage() {
                     onCheckedChange={(v) => setEditForm((f) => ({ ...f, is_superuser: v }))}
                   />
                 </div>
+                {editForm.is_superuser && (
+                  <div className="flex items-center justify-between py-3 pl-8 pr-4">
+                    <div>
+                      <Label htmlFor="edit-comment-emails" className="cursor-pointer text-sm">
+                        {t('users.permCommentEmailsLabel')}
+                      </Label>
+                      <p
+                        id="edit-comment-emails-hint"
+                        className="text-[11px] text-muted-foreground"
+                      >
+                        {commentEmailSetting.error
+                          ? t('users.permCommentEmailsUnavailable', {
+                              reason: formatApiError(commentEmailSetting.error),
+                            })
+                          : editForm.email?.trim()
+                            ? t('users.permCommentEmailsTo', { email: editForm.email.trim() })
+                            : t('users.permCommentEmailsNoAddress')}
+                      </p>
+                    </div>
+                    <Switch
+                      id="edit-comment-emails"
+                      checked={commentEmails ?? savedCommentEmails ?? false}
+                      onCheckedChange={setCommentEmails}
+                      disabled={savedCommentEmails === undefined || !editForm.email?.trim()}
+                      aria-describedby="edit-comment-emails-hint"
+                    />
+                  </div>
+                )}
                 <div className="flex items-center justify-between px-4 py-3">
                   <div>
                     <Label htmlFor="edit-is-active" className="cursor-pointer text-sm">

@@ -1,5 +1,6 @@
 import { apiFetch } from '@/lib/api-fetch';
 import { env } from '@/lib/env';
+import { throwIfNotOk } from '@/services/backoffice/api-client';
 import type { CarouselItem, PartnerItem } from '@/types/backoffice';
 import type { UserProfile } from '@/types';
 
@@ -23,6 +24,11 @@ export interface RemovedPublicationComment {
   removed: true;
 }
 
+export interface PublicationTag {
+  name: string;
+  slug: string;
+}
+
 export interface Publication {
   id: number | string;
   title: string;
@@ -30,6 +36,7 @@ export interface Publication {
   content: string;
   preview: string;
   keywords: string;
+  tags?: PublicationTag[];
   status: string;
   is_blog_post: boolean;
   is_news: boolean;
@@ -150,10 +157,40 @@ export async function getUserProfile(): Promise<UserProfile | null> {
   return ((await response.json()) as { user: UserProfile | null }).user;
 }
 
+export interface UserProfileChanges {
+  first_name: string;
+  last_name: string;
+  email: string;
+}
+
+export async function updateUserProfile(changes: UserProfileChanges): Promise<UserProfile> {
+  const response = await fetch('/api/auth/me', {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(changes),
+  });
+  await throwIfNotOk(response);
+  return ((await response.json()) as { user: UserProfile }).user;
+}
+
+export async function changeUserPassword(passwords: {
+  current_password: string;
+  new_password: string;
+}): Promise<void> {
+  const response = await fetch('/api/auth/change-password', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(passwords),
+  });
+  await throwIfNotOk(response);
+}
+
 export type PublicationParams = {
   is_news?: boolean;
   is_featured?: boolean;
   is_blog_post?: boolean;
+  /** A tag's slug. */
+  keyword?: string;
   limit?: number;
   offset?: number;
 };
@@ -164,6 +201,7 @@ export async function getPublications(params: PublicationParams): Promise<Pagina
   if (params.is_news) searchParams.append('is_news', 'true');
   if (params.is_featured) searchParams.append('is_featured', 'true');
   if (params.is_blog_post) searchParams.append('is_blog_post', 'true');
+  if (params.keyword) searchParams.append('keyword', params.keyword);
 
   if (params.limit) searchParams.append('limit', params.limit.toString());
   if (params.offset) searchParams.append('offset', params.offset.toString());

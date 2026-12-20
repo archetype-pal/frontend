@@ -54,6 +54,28 @@ describe('POST /api/auth/login', () => {
     expect(headers.get('x-forwarded-for')).toBe('203.0.113.7');
   });
 
+  it.each([
+    ['a French site', 'fr', 'en-US,en;q=0.9', 'fr'],
+    ['a German site', 'de', 'en-US,en;q=0.9', 'de'],
+    ['a site left in English', undefined, 'fr-FR,fr;q=0.9', 'en'],
+  ])(
+    'asks Django for errors in the language of %s, not of the browser',
+    async (_case, siteLocale, browserLanguage, sent) => {
+      apiFetch.mockResolvedValue(
+        json({ non_field_errors: ['Unable to log in with provided credentials.'] }, { status: 400 })
+      );
+
+      await POST(
+        loginRequest({
+          'accept-language': browserLanguage,
+          ...(siteLocale ? { cookie: `NEXT_LOCALE=${siteLocale}` } : {}),
+        })
+      );
+
+      expect(new Headers(apiFetch.mock.calls[0][1].headers).get('accept-language')).toBe(sent);
+    }
+  );
+
   it('passes a refusal through without setting a cookie', async () => {
     apiFetch.mockResolvedValue(
       json({ detail: 'Request was throttled.' }, { status: 429, headers: { 'retry-after': '42' } })

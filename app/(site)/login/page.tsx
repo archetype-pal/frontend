@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Eye, EyeOff, Loader2, User, Lock } from 'lucide-react';
 
 export default function LoginPage() {
@@ -50,13 +50,10 @@ export default function LoginPage() {
             <Lock className="h-7 w-7 text-primary" />
           </div>
           <CardTitle className="text-2xl font-bold tracking-tight">{t('title')}</CardTitle>
-          <CardDescription className="text-sm text-muted-foreground">
-            {t('description')}
-          </CardDescription>
         </CardHeader>
 
         <CardContent className="pt-4">
-          <form onSubmit={handleSubmit} className="space-y-5">
+          <form method="post" onSubmit={handleSubmit} className="space-y-5">
             {error && (
               <Alert variant="destructive" className="text-sm">
                 <AlertDescription>{error}</AlertDescription>

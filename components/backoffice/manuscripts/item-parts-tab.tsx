@@ -1,11 +1,13 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { useTranslations } from 'next-intl';
 import {
   ChevronDown,
+  ExternalLink,
   Image as ImageIcon,
   ImagePlus,
   Pencil,
@@ -24,14 +26,19 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/component
 import { ConfirmDialog } from '@/components/backoffice/common/confirm-dialog';
 import { PartLocationFields, usePartLocation } from './part-location-fields';
 import { ItemPartHandsSection } from './item-part-hands-section';
+import { ItemPartContentsSection } from './item-part-contents-section';
 import { createItemPart, deleteItemPart } from '@/services/backoffice/manuscripts';
 import { backofficeKeys } from '@/lib/backoffice/query-keys';
+import { hasPublicPage } from '@/lib/backoffice-urls';
 import { toastApiError } from '@/lib/backoffice/format-api-error';
+import { scrollBehavior } from '@/lib/scroll-utils';
 import type { ItemPartImage, ItemPartNested, LetterRequest } from '@/types/backoffice';
 
 interface ItemPartsTabProps {
   historicalItemId: number;
   itemParts: ItemPartNested[];
+  /** The part to expand and scroll to when the tab opens. */
+  openPartId?: number;
 }
 
 /** Where proposing letters stands on this workspace's pages: undefined for a user who cannot ask. */
@@ -40,7 +47,7 @@ interface PagesLetters {
   on: boolean | undefined;
 }
 
-export function ItemPartsTab({ historicalItemId, itemParts }: ItemPartsTabProps) {
+export function ItemPartsTab({ historicalItemId, itemParts, openPartId }: ItemPartsTabProps) {
   const t = useTranslations('backoffice');
   const queryClient = useQueryClient();
   // Followed once for the workspace, so a request's outcome is said once.
@@ -94,6 +101,7 @@ export function ItemPartsTab({ historicalItemId, itemParts }: ItemPartsTabProps)
               part={part}
               historicalItemId={historicalItemId}
               letters={letters}
+              initiallyOpen={part.id === openPartId}
             />
           ))}
         </div>
@@ -106,10 +114,12 @@ function ItemPartCard({
   part,
   historicalItemId,
   letters,
+  initiallyOpen,
 }: {
   part: ItemPartNested;
   historicalItemId: number;
   letters: PagesLetters | undefined;
+  initiallyOpen: boolean;
 }) {
   const t = useTranslations('backoffice');
   const tCommon = useTranslations('common');
@@ -121,6 +131,13 @@ function ItemPartCard({
   });
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [uploadOpen, setUploadOpen] = useState(false);
+
+  const cardRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (initiallyOpen) {
+      cardRef.current?.scrollIntoView({ block: 'start', behavior: scrollBehavior() });
+    }
+  }, [initiallyOpen]);
 
   const invalidate = () =>
     queryClient.invalidateQueries({
@@ -139,36 +156,58 @@ function ItemPartCard({
   });
 
   return (
-    <Collapsible className="rounded-md border">
-      <CollapsibleTrigger className="flex w-full items-center gap-3 px-4 py-3 hover:bg-accent/30 transition-colors">
-        <ChevronDown className="h-4 w-4 shrink-0 transition-transform [[data-state=closed]>&]:rotate-[-90deg]" />
-        <div className="flex-1 text-left">
-          <p className="text-sm font-medium">{part.display_label}</p>
-          {part.current_item_display && (
-            <p className="text-xs text-muted-foreground">
-              {part.current_item_display}
-              {part.current_item_locus ? `, ${part.current_item_locus}` : ''}
-            </p>
-          )}
-        </div>
-        <div className="flex items-center gap-2">
-          {dirty && (
-            <Badge variant="default" className="text-[10px] h-5 px-1.5">
-              {t('manuscriptsDetail.unsaved')}
+    <Collapsible ref={cardRef} defaultOpen={initiallyOpen} className="rounded-md border">
+      <div className="flex items-center hover:bg-accent/30 transition-colors">
+        <CollapsibleTrigger className="flex flex-1 items-center gap-3 px-4 py-3">
+          <ChevronDown className="h-4 w-4 shrink-0 transition-transform [[data-state=closed]>&]:rotate-[-90deg]" />
+          <div className="flex-1 text-left">
+            <p className="text-sm font-medium">{part.display_label}</p>
+            {part.current_item_display && (
+              <p className="text-xs text-muted-foreground">
+                {part.current_item_display}
+                {part.current_item_locus ? `, ${part.current_item_locus}` : ''}
+              </p>
+            )}
+          </div>
+          <div className="flex items-center gap-2">
+            {dirty && (
+              <Badge variant="default" className="text-[10px] h-5 px-1.5">
+                {t('manuscriptsDetail.unsaved')}
+              </Badge>
+            )}
+            <Badge variant="secondary" className="text-xs gap-1">
+              <ImageIcon className="h-3 w-3" />
+              {part.images.length}
             </Badge>
-          )}
-          <Badge variant="secondary" className="text-xs gap-1">
-            <ImageIcon className="h-3 w-3" />
-            {part.images.length}
-          </Badge>
-        </div>
-      </CollapsibleTrigger>
+          </div>
+        </CollapsibleTrigger>
+        {hasPublicPage(part) ? (
+          <Link
+            href={`/manuscripts/${part.id}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            title={t('manuscriptsDetail.viewPartPublicPage', { label: part.display_label })}
+            className="px-3 py-3 text-muted-foreground hover:text-foreground transition-colors"
+          >
+            <ExternalLink className="h-4 w-4" />
+          </Link>
+        ) : (
+          <span className="w-10 shrink-0" />
+        )}
+      </div>
 
       <CollapsibleContent>
         <div className="border-t px-4 py-4 space-y-4">
           <PartLocationFields location={location} onChange={change} part={part} />
 
           <ItemPartHandsSection itemPartId={part.id} />
+
+          <ItemPartContentsSection
+            historicalItemId={historicalItemId}
+            itemPartId={part.id}
+            itemPartLabel={part.display_label}
+            links={part.texts ?? []}
+          />
 
           {/* Images */}
           <div>

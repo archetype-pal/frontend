@@ -158,6 +158,7 @@ export function getPopupCapabilities(
     canEditDraft: isDraft,
     canPersistDraft,
     canViewEditorMeta: viewerCapabilities.canViewEditorialControls,
+    canEditEditorial: viewerCapabilities.canPersistEditorialAnnotations,
   };
 }
 
@@ -172,11 +173,12 @@ export function getPopupCardViewData(
   const annotationKind = annotation._meta?.annotationType === 'editorial' ? 'editorial' : 'public';
   const isDraft = !isDbId(annotation.id);
 
-  const allographName =
-    popupRecord.draftAllographText.trim() ||
-    allographNameById.get(popupRecord.draftAllographId ?? -1) ||
-    '';
-  const liveAllographTitle = PLACEHOLDER_ALLOGRAPHS.has(allographName) ? '' : allographName;
+  const draftText = popupRecord.draftAllographText.trim();
+  const allographName = allographNameById.get(popupRecord.draftAllographId ?? -1);
+  // A saved annotation's text is a copy of the name from load time, so it goes
+  // stale on a rename; a draft's text may be typed by hand.
+  const letter = (isDraft ? draftText || allographName : allographName || draftText) || '';
+  const liveAllographTitle = PLACEHOLDER_ALLOGRAPHS.has(letter) ? '' : letter;
 
   const titleKey: 'editorial' | 'draft' | 'saved' | null =
     annotationKind === 'editorial'
@@ -283,7 +285,9 @@ export function getPopupEditorMode(
   const isEditorial = popupRecord.annotation._meta?.annotationType === 'editorial';
 
   if (!isDraft) {
-    if (isEditorial) return 'editorial_existing';
+    if (isEditorial) {
+      return popupCapabilities.canEditEditorial ? 'editorial_existing' : 'editorial_read_only';
+    }
     return popupCapabilities.canViewEditorMeta ? 'standard_existing' : 'public_existing';
   }
 

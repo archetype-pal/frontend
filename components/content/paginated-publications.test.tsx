@@ -3,6 +3,8 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { Suspense, startTransition, use, useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { SiteFeaturesProvider } from '@/contexts/site-features-context';
+import { getDefaultConfig } from '@/lib/site-features';
 import type { PublicationParams } from '@/utils/api';
 import PaginatedPublications from './paginated-publications';
 
@@ -19,7 +21,11 @@ vi.mock('next/navigation', () => ({
 vi.mock('@/utils/api', () => ({ getPublications }));
 
 vi.mock('./blog-post-preview', () => ({
-  default: ({ title }: { title: string }) => <h3>{title}</h3>,
+  default: ({ title, slug }: { title: string; slug: string }) => (
+    <h3>
+      <a href={slug}>{title}</a>
+    </h3>
+  ),
 }));
 
 function post(id: number) {
@@ -30,7 +36,6 @@ function post(id: number) {
     author: { first_name: 'Ada', last_name: 'Byron' },
     published_at: null,
     preview: '',
-    keywords: [],
     number_of_comments: 0,
   };
 }
@@ -47,7 +52,9 @@ function posts(count: number, { limit = 0, offset = 0 }: PublicationParams) {
 function renderNews(search: string, count: number) {
   nav.search = search;
   getPublications.mockImplementation(async (params: PublicationParams) => posts(count, params));
-  render(<PaginatedPublications title="News" categoryFlag="is_news" basePath="/news" />);
+  render(<PaginatedPublications title="News" categoryFlag="is_news" basePath="/news" />, {
+    wrapper: SiteFeaturesProvider,
+  });
 }
 
 describe('PaginatedPublications', () => {
@@ -98,6 +105,37 @@ describe('PaginatedPublications', () => {
     ).not.toContain('#');
   });
 
+  it('lists a tag across kinds, linking each post to a kind that is switched on', async () => {
+    nav.search = '';
+    const config = getDefaultConfig();
+    config.sections.news = false;
+    getPublications.mockResolvedValue({
+      count: 4,
+      results: [
+        { ...post(1), is_blog_post: true },
+        { ...post(2), is_news: true, is_featured: true },
+        { ...post(3), is_news: true },
+        post(4),
+      ],
+    });
+    render(
+      <SiteFeaturesProvider initialConfig={config}>
+        <PaginatedPublications
+          title="Posts tagged “scribes”"
+          tagSlug="scribes"
+          basePath="/publications/tags/scribes"
+        />
+      </SiteFeaturesProvider>
+    );
+
+    await screen.findByRole('heading', { name: 'Post 1' });
+    expect(
+      screen.getAllByRole('link', { name: /^Post/ }).map((link) => link.getAttribute('href'))
+    ).toEqual(['/publications/blogs/post-1', '/publications/feature/post-2']);
+    expect(getPublications.mock.calls).toEqual([[{ limit: 20, offset: 0, keyword: 'scribes' }]]);
+    expect(screen.queryByRole('complementary')).toBeNull();
+  });
+
   it('dims the posts from the click until the next page has loaded', async () => {
     let land!: () => void;
     const landed = new Promise<void>((resolve) => (land = resolve));
@@ -118,9 +156,11 @@ describe('PaginatedPublications', () => {
       return posts(45, params);
     });
     render(
-      <Suspense>
-        <Router />
-      </Suspense>
+      <SiteFeaturesProvider>
+        <Suspense>
+          <Router />
+        </Suspense>
+      </SiteFeaturesProvider>
     );
     await screen.findByRole('heading', { name: 'Post 1' });
     const busy = () => document.querySelector('main [aria-busy="true"]');

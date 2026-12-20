@@ -1,7 +1,8 @@
+import type { TextDisplayMode } from '@/types/annotation-viewer';
 import { isRecord } from './is-record';
 import {
   getDefaultVisibleColumns,
-  getFacetOrder,
+  getDefaultVisibleFacets,
   SEARCH_RESULT_TYPES,
   type ResultType,
 } from './search-types';
@@ -50,12 +51,14 @@ export function headingSlugFromNavKey(key: HeadingNavKey): string {
  * `ALL_FEATURE_KEYS` and the two metadata maps below) as more surfaces become
  * optional.
  */
-export type FeatureKey = 'manuscriptDescriptions';
+export type FeatureKey = 'manuscriptDescriptions' | 'handScribeDating';
 
 export type SearchCategoryConfig = {
   enabled: boolean;
   visibleColumns: string[];
   visibleFacets: string[];
+  /** Clauses only: which of a clause's texts the results show. Absent = both. */
+  textDisplay?: TextDisplayMode;
 };
 
 /**
@@ -111,7 +114,12 @@ export const ALL_SECTION_KEYS: SectionKey[] = [
   'events',
 ];
 
-export const ALL_FEATURE_KEYS: FeatureKey[] = ['manuscriptDescriptions'];
+export const ALL_FEATURE_KEYS: FeatureKey[] = ['manuscriptDescriptions', 'handScribeDating'];
+
+const FEATURE_DEFAULTS: Record<FeatureKey, boolean> = {
+  manuscriptDescriptions: true,
+  handScribeDating: false,
+};
 
 /**
  * Fold an untrusted `features` object (parsed config file, or a PUT payload)
@@ -135,14 +143,8 @@ export function mergeFeatureFlags(
   return merged;
 }
 
-/**
- * Flags default to ON. A flag is introduced for a feature that already ships,
- * so the default has to reproduce today's behaviour exactly: the surface stays
- * visible on deploy (the persisted config has no `features` key yet) and only
- * disappears when an admin deliberately turns it off.
- */
 export function getDefaultFeatures(): Record<FeatureKey, boolean> {
-  return Object.fromEntries(ALL_FEATURE_KEYS.map((k) => [k, true])) as Record<FeatureKey, boolean>;
+  return { ...FEATURE_DEFAULTS };
 }
 
 const THEME_COLOR_KEYS: (keyof ThemeColors)[] = [
@@ -311,7 +313,7 @@ export function getDefaultConfig(): SiteFeaturesConfig {
       {
         enabled: true,
         visibleColumns: [...DEFAULT_COLUMNS[type]],
-        visibleFacets: [...getFacetOrder(type)],
+        visibleFacets: getDefaultVisibleFacets(type),
       },
     ])
   ) as Record<ResultType, SearchCategoryConfig>;
@@ -347,7 +349,7 @@ export function parseSiteFeatures(raw: unknown): SiteFeaturesConfig | null {
   return {
     sections: { ...defaults.sections, ...parsedSections },
     sectionOrder: normalizeSectionOrder(parsed.sectionOrder),
-    // An absent or unknown flag falls back to its default (enabled), so a
+    // An absent or unknown flag falls back to its default, so a
     // feature already shipped survives the deploy that introduces its flag.
     // Non-boolean values are dropped.
     features: mergeFeatureFlags(defaults.features, parsed.features),

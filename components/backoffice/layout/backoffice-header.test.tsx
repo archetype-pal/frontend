@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { TooltipProvider } from '@/components/ui/tooltip';
@@ -13,6 +13,7 @@ const cancelAll = vi.fn(async () => {
   order.push('cancelAll:done');
 });
 let activeCount = 0;
+let pathname = '/backoffice/manuscripts';
 
 vi.mock('@/contexts/auth-context', () => ({
   useAuth: () => ({
@@ -26,9 +27,9 @@ vi.mock('@/contexts/upload-manager-context', () => ({
 }));
 vi.mock('@/contexts/model-labels-context', () => import('@/test/mocks/model-labels-context'));
 vi.mock('@/hooks/backoffice/use-recent-entities', () => ({
-  useRecentEntities: () => ({ recent: [], addRecent: vi.fn(), clearRecent: vi.fn() }),
+  useRecentEntities: () => ({ entities: [], track: vi.fn() }),
 }));
-vi.mock('next/navigation', () => ({ usePathname: () => '/backoffice/manuscripts' }));
+vi.mock('next/navigation', () => ({ usePathname: () => pathname }));
 vi.mock('./api-version', () => ({ ApiVersion: () => null }));
 vi.mock('next-intl', () => ({
   // Render keys so assertions do not depend on the copy.
@@ -44,6 +45,7 @@ vi.mock('@/components/ui/dropdown-menu', () => {
     DropdownMenu: Pass,
     DropdownMenuTrigger: Pass,
     DropdownMenuContent: Pass,
+    DropdownMenuLabel: Pass,
     DropdownMenuSeparator: () => null,
     DropdownMenuItem: ({
       children,
@@ -65,6 +67,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   order.length = 0;
   activeCount = 0;
+  pathname = '/backoffice/manuscripts';
 });
 
 // The header's controls are tooltip-wrapped, so it needs the TooltipProvider
@@ -131,5 +134,72 @@ describe('signing out with uploads in flight', () => {
 
     fireEvent.click(screen.getByText('uploads.signOutConfirm'));
     await waitFor(() => expect(logout).toHaveBeenCalledTimes(1));
+  });
+});
+
+describe('user menu', () => {
+  it('shows who is signed in', () => {
+    renderHeader();
+
+    expect(screen.getByText('@ali')).toBeTruthy();
+    expect(screen.getByText('ali@example.org')).toBeTruthy();
+  });
+});
+
+describe('account settings', () => {
+  function openAccountSettings() {
+    fireEvent.click(screen.getByRole('button', { name: 'settings' }));
+    return screen.findByRole('dialog');
+  }
+
+  it('opens from the user menu', async () => {
+    renderHeader();
+
+    expect(await openAccountSettings()).toBeTruthy();
+  });
+
+  it.each([
+    ['holds a password change back while uploads run', 1, true],
+    ['allows a password change when nothing is uploading', 0, false],
+  ])('%s', async (_case, uploads, disabled) => {
+    activeCount = uploads;
+    renderHeader();
+    const dialog = within(await openAccountSettings());
+
+    fireEvent.mouseDown(dialog.getByRole('tab', { name: 'passwordTab' }), { button: 0 });
+
+    const submit = dialog.getByRole('button', { name: 'updatePassword' }) as HTMLButtonElement;
+    expect(submit.disabled).toBe(disabled);
+  });
+});
+
+describe('header breadcrumbs', () => {
+  it('sends the text editor crumb to the texts list, labelled Texts', () => {
+    pathname = '/backoffice/image-texts/15';
+    renderHeader();
+
+    expect(
+      screen.getByRole('link', { name: 'header.breadcrumbs.texts' }).getAttribute('href')
+    ).toBe('/backoffice/texts');
+    expect(document.querySelector('a[href="/backoffice/image-texts"]')).toBeNull();
+  });
+
+  it('labels the texts list crumb Texts, not with its raw segment', () => {
+    pathname = '/backoffice/texts';
+    renderHeader();
+
+    expect(screen.getByText('header.breadcrumbs.texts')).toBeTruthy();
+    expect(screen.queryByText('texts')).toBeNull();
+  });
+
+  it('shows the item-parts crumb as text, not a link', () => {
+    pathname = '/backoffice/item-parts/5';
+    renderHeader();
+
+    expect(screen.getByText('item-parts')).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'item-parts' })).toBeNull();
+    expect(
+      screen.getByRole('link', { name: 'header.breadcrumbs.backoffice' }).getAttribute('href')
+    ).toBe('/backoffice');
   });
 });

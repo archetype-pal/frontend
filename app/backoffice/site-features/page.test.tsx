@@ -56,6 +56,15 @@ describe('<SiteFeaturesPage>', () => {
     expect(await screen.findByText('Site Sections')).toBeTruthy();
   });
 
+  it('offers the text choice on the clauses category, both by default', async () => {
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: /Clauses/ }));
+
+    expect((await screen.findByRole('combobox', { name: 'Clause text' })).textContent).toBe(
+      'Transcription and translation'
+    );
+  });
+
   it('renders the UI customization section with the default colours', async () => {
     renderPage();
     expect(await screen.findByText('UI Customization')).toBeTruthy();
@@ -102,7 +111,8 @@ describe('<SiteFeaturesPage>', () => {
     fireEvent.click(manuscriptsButton);
 
     for (const column of COLUMN_HEADERS_BY_TYPE.manuscripts) {
-      expect(screen.getAllByText(column).length).toBeGreaterThan(0);
+      const shown = column === 'Text Date' ? 'fieldItemDate' : column;
+      expect(screen.getAllByText(shown).length).toBeGreaterThan(0);
     }
     expect(screen.getAllByText('Format').length).toBeGreaterThan(0);
     expect(screen.getAllByText('Display Label').length).toBeGreaterThan(0);
@@ -110,12 +120,36 @@ describe('<SiteFeaturesPage>', () => {
     fireEvent.click(screen.getByRole('button', { name: /searchCategoryImages/ }));
 
     for (const column of COLUMN_HEADERS_BY_TYPE.images) {
-      expect(screen.getAllByText(column).length).toBeGreaterThan(0);
+      const shown = column === 'Date' ? 'fieldItemDate' : column;
+      expect(screen.getAllByText(shown).length).toBeGreaterThan(0);
     }
-    expect(screen.getAllByText('Date').length).toBeGreaterThan(0);
     expect(screen.getAllByText('Locus').length).toBeGreaterThan(0);
     expect(screen.getAllByText('Tags').length).toBeGreaterThan(0);
   });
+
+  it('names the hands date Hand Date among the columns and the filters', async () => {
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: /searchCategoryHands/ }));
+
+    expect(screen.getAllByText('Hand Date')).toHaveLength(2);
+    expect(screen.queryByText('Text Date')).toBeNull();
+  });
+
+  it.each([
+    [/appManuscripts/, 2, 'Text Date'],
+    [/searchCategoryImages/, 2, 'Date'],
+    [/searchCategoryGraphs/, 1, 'Document Date'],
+    [/searchCategoryTexts/, 2, 'MS Date'],
+  ])(
+    'names the item date by its site label among the columns and the filters of %s',
+    async (category, shown, column) => {
+      renderPage();
+      fireEvent.click(await screen.findByRole('button', { name: category }));
+
+      expect(screen.getAllByText('fieldItemDate')).toHaveLength(shown);
+      expect(screen.queryByText(column)).toBeNull();
+    }
+  );
 
   it("reads Django's settings and saves the edited document back to it", async () => {
     renderPage();
@@ -143,6 +177,30 @@ describe('<SiteFeaturesPage>', () => {
     await waitFor(() => expect(toast.error).toHaveBeenCalled());
     expect(vi.mocked(toast.error).mock.calls[0][1]).toEqual({
       description: 'searchCategories: At least one search category must stay enabled.',
+    });
+  });
+
+  it('keeps the hand and scribe dating switch off until an admin turns it on', async () => {
+    responseConfig = {
+      ...getDefaultConfig(),
+      features: { manuscriptDescriptions: true },
+    } as SiteFeaturesConfig;
+    renderPage();
+
+    const dating = await screen.findByRole('switch', {
+      name: /Show probable dates and dating notes on public hand and scribe pages/,
+    });
+    expect(dating.getAttribute('aria-checked')).toBe('false');
+    fireEvent.click(dating);
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+
+    await waitFor(() =>
+      expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'PUT')).toBe(true)
+    );
+    const put = fetchMock.mock.calls.find(([, init]) => init?.method === 'PUT');
+    expect(JSON.parse(put?.[1].body).features).toEqual({
+      manuscriptDescriptions: true,
+      handScribeDating: true,
     });
   });
 });

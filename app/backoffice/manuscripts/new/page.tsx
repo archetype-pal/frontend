@@ -16,7 +16,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { DateCombobox } from '@/components/backoffice/common/date-combobox';
 import { FieldLabel } from '@/components/backoffice/common/help-tooltip';
+import { DateListField } from '@/components/backoffice/common/date-list-field';
 import { BackofficeInlineError } from '@/components/backoffice/common/query-state';
 import {
   createHistoricalItem,
@@ -30,7 +32,7 @@ import { walkPaginated } from '@/lib/backoffice/walk-paginated';
 import { toast } from 'sonner';
 import type { CurrentItemOption, Repository } from '@/types/backoffice';
 import { useModelLabels } from '@/contexts/model-labels-context';
-import { useDates, useRepositories } from '@/hooks/backoffice/use-lookups';
+import { useDates, useItemTypes, useRepositories } from '@/hooks/backoffice/use-lookups';
 
 export default function NewManuscriptPage() {
   const t = useTranslations('backoffice');
@@ -38,14 +40,10 @@ export default function NewManuscriptPage() {
   const router = useRouter();
   const { getLabel } = useModelLabels();
 
-  const ITEM_TYPES = [
-    { value: 'agreement', label: t('manuscriptsNew.typeAgreement') },
-    { value: 'charter', label: t('manuscriptsNew.typeCharter') },
-    { value: 'letter', label: t('manuscriptsNew.typeLetter') },
-  ];
+  const { data: itemTypes } = useItemTypes();
+  const { data: dates } = useDates();
   const historicalItemLabel = getLabel('historicalItem');
   const shelfmarkLabel = getLabel('fieldShelfmark');
-  const dateLabel = getLabel('date');
 
   // Location fields
   const [repository, setRepository] = useState('');
@@ -53,10 +51,11 @@ export default function NewManuscriptPage() {
   const [locus, setLocus] = useState('');
 
   // Historical identity fields
-  const [type, setType] = useState('agreement');
+  const [pickedType, setType] = useState('');
+  const type = pickedType || itemTypes?.[0]?.value || '';
   const [language, setLanguage] = useState('');
-  const [date, setDate] = useState('');
-  const [probableTextDate, setProbableTextDate] = useState('');
+  const [date, setDate] = useState<number | null>(null);
+  const [probableDates, setProbableDates] = useState<number[]>([]);
   const [datingNotes, setDatingNotes] = useState('');
 
   const {
@@ -66,10 +65,7 @@ export default function NewManuscriptPage() {
     refetch: refetchRepositories,
   } = useRepositories();
 
-  const { data: datesData } = useDates();
-
   const repositories: Repository[] = repositoriesData ?? [];
-  const dates = datesData ?? [];
 
   const createMut = useMutation({
     mutationFn: async () => {
@@ -106,13 +102,12 @@ export default function NewManuscriptPage() {
         }
 
         // Step 2: Create HistoricalItem
-        const normalizedProbableTextDate = probableTextDate.trim();
         const normalizedDatingNotes = datingNotes.trim();
         const historicalItem = await createHistoricalItem({
           type,
           language: language || undefined,
-          date: date ? Number(date) : undefined,
-          probable_text_date: normalizedProbableTextDate || undefined,
+          date: date ?? undefined,
+          probable_dates: probableDates,
           dating_notes: normalizedDatingNotes || undefined,
         });
         createdHistoricalItemId = historicalItem.id;
@@ -271,7 +266,7 @@ export default function NewManuscriptPage() {
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {ITEM_TYPES.map((it) => (
+                {itemTypes?.map((it) => (
                   <SelectItem key={it.value} value={it.value}>
                     {it.label}
                   </SelectItem>
@@ -295,37 +290,35 @@ export default function NewManuscriptPage() {
           </div>
 
           <div className="space-y-1.5">
-            <FieldLabel helpField="manuscript.date">
-              {dateLabel}{' '}
+            <FieldLabel helpField="manuscript.date" htmlFor="new-item-date">
+              {t('manuscriptsNew.fieldAttributedDate')}{' '}
               <span className="text-muted-foreground font-normal">
                 {t('manuscriptsNew.fieldDate')}
               </span>
             </FieldLabel>
-            <Select value={date} onValueChange={setDate}>
-              <SelectTrigger>
-                <SelectValue placeholder={t('manuscriptsNew.datePlaceholder')} />
-              </SelectTrigger>
-              <SelectContent>
-                {dates.map((d) => (
-                  <SelectItem key={d.id} value={String(d.id)}>
-                    {d.date}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <DateCombobox
+              id="new-item-date"
+              value={date}
+              onChange={(next) => {
+                setDate(next);
+                setProbableDates((prev) => prev.filter((dateId) => dateId !== next));
+              }}
+            />
           </div>
 
           <div className="space-y-1.5">
-            <FieldLabel helpField="manuscript.probableTextDate">
-              {t('manuscriptsNew.fieldProbableDate')}{' '}
+            <FieldLabel helpField="manuscript.probableDates" htmlFor="new-item-probable-dates">
+              {t('manuscriptsNew.fieldProbableDates')}{' '}
               <span className="text-muted-foreground font-normal">
-                {t('manuscriptsNew.probableDateOptional')}
+                {t('manuscriptsNew.probableDatesOptional')}
               </span>
             </FieldLabel>
-            <Input
-              value={probableTextDate}
-              onChange={(e) => setProbableTextDate(e.target.value)}
-              placeholder={t('manuscriptsNew.probableDatePlaceholder')}
+            <DateListField
+              id="new-item-probable-dates"
+              value={probableDates}
+              dates={dates}
+              attributed={date ? Number(date) : null}
+              onChange={setProbableDates}
             />
           </div>
 

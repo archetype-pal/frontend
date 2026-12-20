@@ -109,6 +109,7 @@ export default function ManuscriptViewer({
   const canViewEditorialControls = viewerCapabilities.canViewEditorialControls;
   const canUseSettings = viewerCapabilities.canUseSettings;
   const canUseEditorSettings = viewerCapabilities.canUseEditorSettings;
+  const canEditTexts = viewerCapabilities.canEditTexts;
 
   const canPersistAnyAnnotations = canPersistPublicAnnotations || canPersistEditorialAnnotations;
 
@@ -370,7 +371,7 @@ export default function ManuscriptViewer({
     hasTranscription,
     hasTranslation,
     showTextDisplay,
-    setSearchForcesText,
+    clearUrlTextView,
     effectiveViewMode,
     effectiveTextDisplayMode,
     textLinkingActive,
@@ -472,6 +473,7 @@ export default function ManuscriptViewer({
     handleTogglePublicAnnotationsVisibility,
   } = useAnnotationVisibilityFilters({
     imageId,
+    allographs,
     availableAllographFilterIds,
     availableHandFilterIds,
     a9sSnapshotLength: a9sSnapshot.length,
@@ -489,6 +491,13 @@ export default function ManuscriptViewer({
       return canonical._meta?.annotationType === 'editorial' ? 'editorial' : 'public';
     },
     [getCanonicalAnnotation]
+  );
+
+  const canModifyAnnotation = React.useCallback(
+    (annotation: A9sAnnotation) =>
+      !isDbId(annotation.id) ||
+      canPersistAnnotationKind(viewerCapabilities, getAnnotationKind(annotation)),
+    [viewerCapabilities, getAnnotationKind]
   );
 
   const getStandardSaveValidationError = React.useCallback(
@@ -541,7 +550,24 @@ export default function ManuscriptViewer({
     isAllographMode: effectiveViewMode === 'allograph',
     startPendingLink,
     isPendingLinkRegionId,
+    canModifyAnnotation,
+    getAnnotationKind,
   });
+
+  const activateTextRegion = React.useCallback(
+    (graphId: number) => {
+      viewerApiRef.current?.selectAnnotationById?.(`db:${graphId}`);
+      viewerApiRef.current?.centerOnAnnotation?.(`db:${graphId}`);
+      // Set the linked + selected-region state directly here: Annotorious emits
+      // no selection event for a programmatic select.
+      setLinkedGraphId(graphId);
+      // Clicking a linked phrase selects its region so the Link Bar offers
+      // Unlink / Remove. This is the overlap-free way to reach them: clicking
+      // the region on the image is unreliable when glyphs overlap it in Both view.
+      setSelectedRegionGraphId(graphId);
+    },
+    [setLinkedGraphId, setSelectedRegionGraphId]
+  );
 
   const { handleHideShareUrl, handleShareSelectedAnnotation, handleCopyShareUrl } = useShareTarget({
     imageId,
@@ -553,6 +579,7 @@ export default function ManuscriptViewer({
     getPopupById,
     updatePopupById,
     getAnnotationKind,
+    activateTextRegion,
   });
 
   // Search deep-link (?q=): box + centre the matching linked region on the image,
@@ -590,6 +617,7 @@ export default function ManuscriptViewer({
     handleDeletePopupAnnotation,
   } = useAnnotationDeletion({
     canDeleteAnnotations,
+    canDeleteEditorialAnnotations: canPersistEditorialAnnotations,
     getCanonicalAnnotation,
     getAnnotationKind,
     getPopupById,
@@ -668,24 +696,32 @@ export default function ManuscriptViewer({
   // surfaced the "clicking a region opens the glyph popup" bug.
   const handleSetViewModeAndResetTool = React.useCallback(
     (mode: Parameters<typeof handleSetViewMode>[0]) => {
-      // A deliberate mode choice wins over the search deep-link's transient view.
-      setSearchForcesText(false);
+      // A deliberate mode choice wins over a deep link's transient text view.
+      clearUrlTextView();
       handleSetViewMode(mode);
       handleMoveTool();
     },
-    [handleSetViewMode, handleMoveTool, setSearchForcesText]
+    [handleSetViewMode, handleMoveTool, clearUrlTextView]
   );
 
   const handleModifyTool = React.useCallback(() => {
+    if (textLinkingActive && !viewerCapabilities.canModifyAnnotations) return;
     cancelPendingPopupClear();
     clearPopupCollection();
     dismissActionNotification(ANNOTATION_SELECTION_TOAST_ID);
     viewerApiRef.current?.enableModify();
     setActiveTool('modify');
-  }, [cancelPendingPopupClear, clearPopupCollection, setActiveTool]);
+  }, [
+    textLinkingActive,
+    viewerCapabilities.canModifyAnnotations,
+    cancelPendingPopupClear,
+    clearPopupCollection,
+    setActiveTool,
+  ]);
 
   const handleCreateAnnotation = React.useCallback(
     (kind?: AnnotationCreationKind) => {
+      if (textLinkingActive && !canEditTexts) return;
       const nextKind = kind ?? getDefaultAnnotationCreationKind(viewerCapabilities);
       if (!nextKind) return;
       if (!canCreateAnnotationKind(viewerCapabilities, nextKind)) return;
@@ -694,8 +730,12 @@ export default function ManuscriptViewer({
       viewerApiRef.current?.enableDraw();
       setActiveTool('draw');
     },
-    [viewerCapabilities, setActiveTool, setCurrentCreationKind]
+    [textLinkingActive, canEditTexts, viewerCapabilities, setActiveTool, setCurrentCreationKind]
   );
+
+  React.useEffect(() => {
+    if (textLinkingActive && !canEditTexts && activeTool === 'draw') handleMoveTool();
+  }, [textLinkingActive, canEditTexts, activeTool, handleMoveTool]);
 
   const handleToggleMoveDrawTool = React.useCallback(() => {
     if (activeTool === 'draw') {
@@ -1085,7 +1125,10 @@ export default function ManuscriptViewer({
               canPersistAnyAnnotations={canPersistAnyAnnotations}
               unsavedChanges={unsavedChanges}
               canDeleteAnnotations={canDeleteAnnotations}
-              canCreatePublicAnnotations={canCreatePublicAnnotations}
+              canCreatePublicAnnotations={
+                canCreatePublicAnnotations && (!textLinkingActive || canEditTexts)
+              }
+              canModify={!textLinkingActive || viewerCapabilities.canModifyAnnotations}
               textOnlyMode={textLinkingActive}
               onToggleFullScreen={handleToggleFullScreen}
               onMoveTool={handleMoveTool}
@@ -1122,6 +1165,7 @@ export default function ManuscriptViewer({
               }}
               confirmDelete={handleConfirmDelete}
               confirmDeleteMany={handleConfirmDeleteMany}
+              canModifyAnnotation={canModifyAnnotation}
               onSelect={handleSelectAnnotationFromViewer}
               onHover={(annotationId) =>
                 setHoveredRegionGraphId(
@@ -1195,7 +1239,7 @@ export default function ManuscriptViewer({
                   texts={imageTexts}
                   displayMode={effectiveTextDisplayMode}
                   layout={isBottomDock ? 'row' : 'column'}
-                  canEdit={canPersistAnyAnnotations && !isPublicDemoMode}
+                  canEdit={canEditTexts && !isPublicDemoMode}
                   onTextSaved={() => void reloadTextsAndAnnotations()}
                   linkedGraphId={linkedGraphId}
                   hoveredGraphId={hoveredRegionGraphId}
@@ -1203,21 +1247,8 @@ export default function ManuscriptViewer({
                   onSpanHover={(graphId) =>
                     setHoveredAnnotationId(graphId != null ? `db:${graphId}` : null)
                   }
-                  onSpanActivate={(graphId) => {
-                    viewerApiRef.current?.selectAnnotationById?.(`db:${graphId}`);
-                    viewerApiRef.current?.centerOnAnnotation?.(`db:${graphId}`);
-                    // Set the linked + selected-region state directly here rather
-                    // than relying on the Annotorious selection event, so the
-                    // affordance is shown deterministically regardless of whether
-                    // the programmatic select emits onSelect.
-                    setLinkedGraphId(graphId);
-                    // Clicking a linked phrase selects its region so the Link Bar
-                    // offers Unlink / Remove. This is the overlap-free way
-                    // to reach them: clicking the region on the image is
-                    // unreliable when glyphs overlap it in Both view.
-                    setSelectedRegionGraphId(graphId);
-                  }}
-                  canLink={canPersistAnyAnnotations && !isPublicDemoMode}
+                  onSpanActivate={activateTextRegion}
+                  canLink={canEditTexts && !isPublicDemoMode}
                   pendingLink={!!pendingLinkRegion}
                   onLinkPhrase={(textId, elementIndex, label) =>
                     linkPendingToPhrase(textId, elementIndex, label)

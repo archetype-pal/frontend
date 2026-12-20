@@ -24,19 +24,24 @@ type Hook = ReturnType<typeof useSearchQuery>;
  * `handleSort` falls through to its local toggle branch instead of following a
  * server-supplied ordering URL.
  */
-function mountHook() {
+function mountHook(
+  initialQueryState: QueryState = INITIAL,
+  resultType: 'manuscripts' | 'graphs' = 'manuscripts',
+  itemDateName?: string
+) {
   const ref: { current: Hook | null } = { current: null };
 
   function Harness() {
     ref.current = useSearchQuery({
-      initialQueryState: INITIAL,
-      resultType: 'manuscripts',
+      initialQueryState,
+      resultType,
       baseFacetURL: 'https://example.test/api/v1/search/manuscripts/facets/',
       submittedKeyword: '',
       ordering: undefined,
       setDraftKeyword: noop,
       setSubmittedKeyword: noop,
       handleClearKeyword: noop,
+      itemDateName,
     });
     return null;
   }
@@ -135,5 +140,43 @@ describe('useSearchQuery — sort key convention', () => {
     } finally {
       h.unmount();
     }
+  });
+});
+
+describe('useSearchQuery item date tag', () => {
+  it("names the item date tag after the site's item date", () => {
+    const view = mountHook(
+      { ...INITIAL, dateParams: { min_date: '1100', max_date: '1200' } },
+      'graphs',
+      'Document Date'
+    );
+
+    expect(view.hook.activeTags.map((tag) => tag.label)).toEqual(['Document Date: 1100 - 1200']);
+    view.unmount();
+  });
+});
+
+describe('useSearchQuery date tags on Graphs', () => {
+  it('removes the Hand Date tag and keeps the plain date window', () => {
+    const view = mountHook(
+      {
+        ...INITIAL,
+        dateParams: {
+          min_date: '1100',
+          max_date: '1200',
+          hand_date__min_date: '900',
+          hand_date__max_date: '1000',
+        },
+      },
+      'graphs'
+    );
+    const handDateTag = view.hook.activeTags.find((tag) => tag.label.startsWith('Hand Date'));
+    expect(handDateTag).toBeDefined();
+
+    act(() => view.hook.handleRemoveTag(handDateTag!));
+
+    expect(view.hook.queryState.dateParams).toEqual({ min_date: '1100', max_date: '1200' });
+    expect(view.hook.activeTags.map((tag) => tag.label)).toEqual(['Date: 1100 - 1200']);
+    view.unmount();
   });
 });

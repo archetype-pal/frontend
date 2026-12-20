@@ -165,3 +165,38 @@ describe('ViewerTextPanel — dangling links (trashed regions)', () => {
     expect(onSpanActivate).toHaveBeenCalledWith(9);
   });
 });
+
+describe('ViewerTextPanel — text status', () => {
+  it.each(['Draft', 'Review'] as const)('marks a text in %s as not published yet', (status) => {
+    const { getByText } = render(
+      <ViewerTextPanel texts={[makeText({ status })]} hoveredGraphId={null} {...baseProps} />
+    );
+
+    expect(getByText(status)).toBeTruthy();
+  });
+
+  it.each(['Live', 'Reviewed'] as const)('shows no status on a text in %s', (status) => {
+    const { queryByText } = render(
+      <ViewerTextPanel texts={[makeText({ status })]} hoveredGraphId={null} {...baseProps} />
+    );
+
+    expect(queryByText(status)).toBeNull();
+  });
+});
+
+describe('ViewerTextPanel — TEI download', () => {
+  // A link straight to Django carries no token, so a draft would 404 for staff.
+  it('goes through the same-origin proxy', () => {
+    const { getByRole } = render(
+      <ViewerTextPanel
+        texts={[makeText({ id: 7, status: 'Draft' })]}
+        hoveredGraphId={null}
+        {...baseProps}
+      />
+    );
+
+    expect(getByRole('link', { name: /TEI/ }).getAttribute('href')).toBe(
+      '/api/proxy/api/v1/manuscripts/image-texts/7/tei'
+    );
+  });
+});
