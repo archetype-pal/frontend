@@ -26,6 +26,7 @@ import type { ThumbnailSize } from '@/components/search/thumbnail-size-control';
 import { useModelLabels } from '@/contexts/model-labels-context';
 import type { ModelLabelKey } from '@/lib/model-labels';
 import { Highlight, MatchSnippet } from './highlight';
+import { TruncatedText } from './truncated-text';
 import { CollectionStar } from '@/components/collection/collection-star';
 import { Checkbox } from '@/components/ui/checkbox';
 import type { ManuscriptCompareSelection } from '@/hooks/search/use-manuscript-compare-selection';
@@ -693,9 +694,9 @@ function ResultsTableComponent<K extends ResultType>({
                 );
               const inner =
                 col.truncateClassName && typeof cell === 'string' ? (
-                  <span className={`block truncate ${col.truncateClassName}`} title={cell}>
+                  <TruncatedText text={cell} className={col.truncateClassName}>
                     {content}
-                  </span>
+                  </TruncatedText>
                 ) : (
                   content
                 );

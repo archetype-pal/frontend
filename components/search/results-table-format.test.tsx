@@ -1,5 +1,5 @@
-import { render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ResultsTable } from './results-table';
 import type { ManuscriptListItem } from '@/types/search';
 
@@ -22,31 +22,52 @@ const manuscript: ManuscriptListItem = {
   format,
 };
 
-describe('ResultsTable manuscript format column', () => {
-  it('truncates the format and keeps the full text on hover', () => {
-    render(
-      <ResultsTable
-        results={[manuscript]}
-        resultType="manuscripts"
-        visibleColumns={['Shelfmark', 'Format']}
-      />
-    );
+function renderFormat(highlightKeyword?: string) {
+  render(
+    <ResultsTable
+      results={[manuscript]}
+      resultType="manuscripts"
+      visibleColumns={['Shelfmark', 'Format']}
+      highlightKeyword={highlightKeyword}
+    />
+  );
+}
 
-    const cell = screen.getByTitle(format);
-    expect(cell.textContent).toBe(format);
+function hover(cell: HTMLElement, scrollWidth: number) {
+  vi.useFakeTimers();
+  Object.defineProperty(cell, 'scrollWidth', { value: scrollWidth });
+  Object.defineProperty(cell, 'clientWidth', { value: 168 });
+  fireEvent.pointerMove(cell, { pointerType: 'mouse' });
+}
+
+const wait = (ms: number) => act(() => vi.advanceTimersByTime(ms));
+
+describe('ResultsTable manuscript format column', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('shows the full text of a cut value after one second of hover', () => {
+    renderFormat();
+    const cell = screen.getByText(format);
     expect(cell.className).toContain('truncate');
+
+    hover(cell, 600);
+    wait(900);
+    expect(screen.queryByRole('tooltip')).toBeNull();
+    wait(100);
+    expect(screen.getByRole('tooltip').textContent).toBe(format);
+  });
+
+  it('shows no tooltip for a value that fits', () => {
+    renderFormat();
+    hover(screen.getByText(format), 168);
+    wait(2000);
+    expect(screen.queryByRole('tooltip')).toBeNull();
   });
 
   it('still marks a keyword match', () => {
-    render(
-      <ResultsTable
-        results={[manuscript]}
-        resultType="manuscripts"
-        visibleColumns={['Shelfmark', 'Format']}
-        highlightKeyword="measurements"
-      />
-    );
-
-    expect(screen.getByTitle(format).querySelector('mark')?.textContent).toBe('measurements');
+    renderFormat('measurements');
+    expect(screen.getByText('measurements').tagName).toBe('MARK');
   });
 });
