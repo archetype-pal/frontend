@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import * as React from 'react';
 
@@ -375,5 +375,54 @@ describe('AnnotationPopupCard', () => {
     const saveAnnotation = screen.getByRole('button', { name: 'Save Annotation' });
     expect(saveAnnotation.hasAttribute('disabled')).toBe(true);
     expect(saveAnnotation.getAttribute('aria-keyshortcuts')).toBe('S');
+  });
+
+  it('takes focus when a draft opens, and Enter confirms it', () => {
+    const props = renderCard();
+
+    const dialog = screen.getByRole('dialog');
+    expect(document.activeElement).toBe(dialog);
+
+    fireEvent.keyDown(dialog, { key: 'Enter' });
+    expect(props.onConfirmDraftAnnotation).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves focus alone for a saved annotation, and Enter needs a change to confirm', () => {
+    const saved = { isDraftAnnotation: false, popupEditorMode: 'standard_existing' } as const;
+    const props = renderCard(saved);
+
+    const dialog = screen.getByRole('dialog');
+    expect(document.activeElement).toBe(document.body);
+    fireEvent.keyDown(dialog, { key: 'Enter' });
+    expect(props.onConfirmDraftAnnotation).not.toHaveBeenCalled();
+
+    cleanup();
+    const changed = renderCard({ ...saved, hasLocalChanges: true });
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Enter' });
+    expect(changed.onConfirmDraftAnnotation).toHaveBeenCalledTimes(1);
+  });
+
+  it('confirms with Enter from a checkbox but not from a button or the note field', () => {
+    const allograph = {
+      id: 1,
+      name: 'Caroline',
+      components: [],
+      positions: [{ id: 5, name: 'Initial' }],
+    } as unknown as AnnotationPopupCardProps['allographOptions'][number];
+    const props = renderCard({
+      popupTab: 'positions',
+      allographOptions: [allograph],
+      draftAllographId: 1,
+    });
+
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Discard' }), { key: 'Enter' });
+    expect(props.onConfirmDraftAnnotation).not.toHaveBeenCalled();
+    fireEvent.keyDown(screen.getByRole('checkbox', { name: 'Initial' }), { key: 'Enter' });
+    expect(props.onConfirmDraftAnnotation).toHaveBeenCalledTimes(1);
+
+    cleanup();
+    const notes = renderCard({ popupTab: 'notes' });
+    fireEvent.keyDown(screen.getByPlaceholderText('Type note'), { key: 'Enter' });
+    expect(notes.onConfirmDraftAnnotation).not.toHaveBeenCalled();
   });
 });

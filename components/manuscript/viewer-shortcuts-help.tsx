@@ -53,6 +53,7 @@ export function ViewerShortcutsHelp({
     title: t('shortcuts.annotateGroup'),
     shortcuts: [
       { keys: ['D', 'Space'], label: t('shortcuts.drawRegion') },
+      { keys: ['Enter'], label: t('shortcuts.confirmPopup') },
       { keys: ['M'], label: t('shortcuts.modifyReshape') },
       { keys: ['E'], label: t('shortcuts.editorial') },
       { keys: ['X', 'Delete'], label: t('shortcuts.deleteTool') },
