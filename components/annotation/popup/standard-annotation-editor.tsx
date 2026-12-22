@@ -418,6 +418,8 @@ export function StandardAnnotationEditor({
         }}
         disabled={isExisting && !hasLocalChanges}
         type="button"
+        // Focus arrives here by itself, and the usual thin ring is the button's own colour.
+        className="focus-visible:ring-2 focus-visible:ring-offset-2"
       >
         {t('popup.editor.ok')}
       </Button>
