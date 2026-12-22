@@ -130,6 +130,8 @@ export function buildPopupAnnotationPayload({
           graphcomponentSet: popup.draftGraphcomponentSet,
           positions: popup.draftPositionIds,
           positionDetails: buildPositionDetails(popup.draftPositionIds, positionNameById),
+          // Only the draft the model was asked about, not others given the same values.
+          suggestionId: base ? source._meta?.suggestionId : (popup.suggestion?.id ?? undefined),
         },
     body: isEditorial
       ? buildEditorialAnnotationBody(popup.draftInternalNoteText)
@@ -160,6 +162,9 @@ export function getPopupCapabilities(
   };
 }
 
+/** Names migrated data gives to a mark with no allograph, which are not for showing. */
+const PLACEHOLDER_ALLOGRAPHS = new Set(['unmapped_allographs', '_unspecified']);
+
 export function getPopupCardViewData(
   popupRecord: PopupRecord,
   allographNameById: Map<number, string>
@@ -172,10 +177,19 @@ export function getPopupCardViewData(
   const allographName = allographNameById.get(popupRecord.draftAllographId ?? -1);
   // A saved annotation's text is a copy of the name from load time, so it goes
   // stale on a rename; a draft's text may be typed by hand.
-  const liveAllographTitle = isDraft ? draftText || allographName : allographName || draftText;
+  const letter = (isDraft ? draftText || allographName : allographName || draftText) || '';
+  const liveAllographTitle = PLACEHOLDER_ALLOGRAPHS.has(letter) ? '' : letter;
 
-  const title =
+  const titleKey: 'editorial' | 'draft' | 'saved' | null =
     annotationKind === 'editorial'
+      ? 'editorial'
+      : liveAllographTitle
+        ? null
+        : isDraft
+          ? 'draft'
+          : 'saved';
+  const title =
+    titleKey === 'editorial'
       ? 'Editorial Annotation'
       : liveAllographTitle || (isDraft ? 'New Annotation' : 'Annotation');
 
@@ -215,6 +229,7 @@ export function getPopupCardViewData(
     annotationKind,
     isDraft,
     title,
+    titleKey,
     hasPositionsTab,
     selectedPositionLabels,
     selectedComponentGroups,
