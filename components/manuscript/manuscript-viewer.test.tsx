@@ -312,6 +312,9 @@ describe('ManuscriptViewer smoke test', () => {
 
     render(<ManuscriptViewer imageId="4432" mode="editor" capabilities={EDITING_CAPS} />);
     await screen.findByRole('button', { name: 'Image tools' });
+    // A load that finished after the draw would reset the unsaved work.
+    await waitFor(() => expect(buildInitialViewerAnnotations).toHaveBeenCalled());
+    await act(async () => {});
     await act(async () => {
       annotoriousPropsRef.current!.exposeApi?.(mockViewerApi);
       annotoriousPropsRef.current!.onCreate?.(draftAnnotation('draft-created-1'));
