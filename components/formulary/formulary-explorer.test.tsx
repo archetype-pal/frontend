@@ -96,7 +96,7 @@ describe('<FormularyExplorer>', () => {
     expect(row.textContent).toContain('National Records of Scotland · 1193');
     expect(
       within(row).getByRole('link', { name: 'Read the transcription' }).getAttribute('href')
-    ).toBe('/manuscripts/701/images/7001/texts/501');
+    ).toBe('/manuscripts/701/images/7001#mode=text&panel=transcription');
     expect(within(row).getByRole('link', { name: 'Open the folio' }).getAttribute('href')).toBe(
       '/manuscripts/701/images/7001'
     );

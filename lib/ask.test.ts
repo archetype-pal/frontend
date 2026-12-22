@@ -54,8 +54,10 @@ describe('citation links', () => {
     expect(hasUnverifiedRegion(CITATION)).toBe(false);
   });
 
-  it('opens the cited text on the image text tab', () => {
-    expect(citationTextHref(CITATION)).toBe('/manuscripts/240/images/106/texts/3');
+  it('opens the cited text in the viewer, by its type', () => {
+    expect(citationTextHref(CITATION)).toBe(
+      '/manuscripts/240/images/106#mode=text&panel=translation'
+    );
   });
 });
 

@@ -45,9 +45,9 @@ export function citationViewerHref(citation: AgentCitation): string {
     : base;
 }
 
-/** The cited text itself, on the image's text tab. */
+/** The viewer's text view, on the cited text: an image has at most one of each type. */
 export function citationTextHref(citation: AgentCitation): string {
-  return `/manuscripts/${citation.item_part_id}/images/${citation.item_image_id}/texts/${citation.image_text_id}`;
+  return `/manuscripts/${citation.item_part_id}/images/${citation.item_image_id}#mode=text&panel=${citation.type.toLowerCase()}`;
 }
 
 /**

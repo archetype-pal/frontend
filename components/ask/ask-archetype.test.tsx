@@ -156,7 +156,7 @@ describe('<AskArchetype>', () => {
     expect(sources[0].textContent).toContain('Cotton Ch. xviii.28, face');
     expect(
       within(sources[0]).getByRole('link', { name: 'Read the transcription' }).getAttribute('href')
-    ).toBe('/manuscripts/703/images/7131/texts/599');
+    ).toBe('/manuscripts/703/images/7131#mode=text&panel=transcription');
     expect(
       within(sources[0]).getByRole('link', { name: 'Open the folio' }).getAttribute('href')
     ).toBe('/manuscripts/703/images/7131');
