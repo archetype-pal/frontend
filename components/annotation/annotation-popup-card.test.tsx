@@ -427,6 +427,28 @@ describe('AnnotationPopupCard', () => {
     expect(notes.onConfirmDraftAnnotation).not.toHaveBeenCalled();
   });
 
+  it.each<[AnnotationPopupCardProps['popupEditorMode'], boolean, number]>([
+    ['public_demo_draft', true, 1],
+    ['editorial_draft', true, 1],
+    ['editorial_existing', false, 1],
+    ['editorial_read_only', false, 0],
+  ])(
+    'confirms the %s popup with Enter only where it has an OK',
+    (popupEditorMode, isDraft, times) => {
+      const props = renderCard({
+        popupEditorMode,
+        isDraftAnnotation: isDraft,
+        annotationKind: popupEditorMode === 'public_demo_draft' ? 'public' : 'editorial',
+        popupTab: 'details',
+        hasLocalChanges: true,
+      });
+
+      fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Enter' });
+      fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Enter', repeat: true });
+      expect(props.onConfirmDraftAnnotation).toHaveBeenCalledTimes(times);
+    }
+  );
+
   it('confirms with Enter from the tab panel and the drag handle, which a click focuses', () => {
     const { result } = renderHook(() => useDraggablePosition());
     const props = renderCard({ dragHandleProps: result.current.bindDrag });
@@ -486,6 +508,17 @@ describe('AnnotationPopupCard', () => {
       expect(fireEvent.keyDown(ok, { key: 'Enter', repeat: true })).toBe(false);
       expect(fireEvent.keyDown(ok, { key: 'Enter' })).toBe(true);
       expect(props.onConfirmDraftAnnotation).not.toHaveBeenCalled();
+    });
+
+    it('opens on A even when the image has the focus and would take the key', () => {
+      renderCard({ allographOptions: [], handOptions: [] });
+      const image = document.body.appendChild(document.createElement('div'));
+      image.addEventListener('keydown', (event) => event.preventDefault());
+
+      fireEvent.keyDown(image, { key: 'a' });
+      image.remove();
+
+      expect(screen.getByPlaceholderText('Search allographs...')).toBeTruthy();
     });
 
     it('returns focus to the field on Escape, without confirming', async () => {

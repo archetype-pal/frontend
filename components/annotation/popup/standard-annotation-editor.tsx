@@ -120,8 +120,10 @@ export function StandardAnnotationEditor({
       allographSelectRef.current?.open();
     };
 
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    // In the capture phase: after a click on the image, OpenSeadragon has the focus and
+    // takes A to pan.
+    window.addEventListener('keydown', handleKeyDown, true);
+    return () => window.removeEventListener('keydown', handleKeyDown, true);
   }, [isActive, allographReadOnly]);
 
   const standardIdentityFields = (
