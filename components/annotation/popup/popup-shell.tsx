@@ -38,6 +38,8 @@ interface PopupShellProps {
   onCloseSelectedAnnotation: () => void;
   isAnnotationInCollection?: boolean;
   onToggleAnnotationCollection?: () => void;
+  /** What Enter does; omitted when the popup has nothing to confirm. */
+  onConfirm?: () => void;
 
   children: React.ReactNode;
 }
@@ -67,17 +69,38 @@ export function PopupShell({
   onCloseSelectedAnnotation,
   isAnnotationInCollection = false,
   onToggleAnnotationCollection,
+  onConfirm,
   children,
 }: PopupShellProps) {
   const t = useTranslations('annotation');
+  const dialogRef = React.useRef<HTMLDivElement>(null);
+
+  // Drawing leaves focus on whatever armed the tool. Take it, so Enter confirms
+  // the new draft.
+  React.useEffect(() => {
+    if (isDraftAnnotation) dialogRef.current?.focus({ preventScroll: true });
+  }, [isDraftAnnotation]);
+
+  // Buttons, selects and text fields keep their own Enter. So do the allograph and
+  // hand menus: they are portalled outside the popup, but React bubbles their keys here.
+  const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (event.key !== 'Enter' || event.repeat || !onConfirm) return;
+    const target = event.target as HTMLElement;
+    if (!event.currentTarget.contains(target)) return;
+    if (target.closest('button, a, select, textarea, input:not([type="checkbox"])')) return;
+    event.preventDefault();
+    onConfirm();
+  };
 
   return (
     <div
+      ref={dialogRef}
       role="dialog"
+      tabIndex={-1}
       aria-modal={false}
       aria-labelledby={titleId}
       data-popup-height={height}
-      className="fixed right-4 top-4 flex flex-col overflow-hidden rounded-lg border bg-background shadow-lg"
+      className="fixed right-4 top-4 flex flex-col overflow-hidden rounded-lg border bg-background shadow-lg outline-none"
       style={{
         transform: popupTransform,
         zIndex,
@@ -85,6 +108,7 @@ export function PopupShell({
         height: `min(${height}px, calc(100vh - 2rem))`,
       }}
       onPointerDownCapture={onPointerDownCapture}
+      onKeyDown={handleKeyDown}
     >
       <div
         className="flex cursor-move select-none items-center justify-between border-b px-4 py-3"

@@ -53,6 +53,7 @@ export function ViewerShortcutsHelp({
     title: t('shortcuts.annotateGroup'),
     shortcuts: [
       { keys: ['D', 'Space'], label: t('shortcuts.drawRegion') },
+      { keys: ['Enter'], label: t('shortcuts.confirmPopup') },
       { keys: ['M'], label: t('shortcuts.modifyReshape') },
       { keys: ['E'], label: t('shortcuts.editorial') },
       { keys: ['X', 'Delete'], label: t('shortcuts.deleteTool') },
@@ -62,9 +63,21 @@ export function ViewerShortcutsHelp({
 
   const groups = showEditingShortcuts ? [navigate, annotate] : [navigate];
 
+  // Radix gives focus back to a trigger, and the ? key has none.
+  const returnFocusTo = React.useRef<HTMLElement | null>(null);
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-lg">
+      <DialogContent
+        className="max-w-lg"
+        onOpenAutoFocus={() => {
+          returnFocusTo.current = document.activeElement as HTMLElement | null;
+        }}
+        onCloseAutoFocus={(event) => {
+          event.preventDefault();
+          returnFocusTo.current?.focus({ preventScroll: true });
+        }}
+      >
         <DialogHeader>
           <DialogTitle>{t('shortcuts.title')}</DialogTitle>
           <DialogDescription>{t('shortcuts.description')}</DialogDescription>

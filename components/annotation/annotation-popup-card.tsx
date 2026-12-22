@@ -147,6 +147,13 @@ export function AnnotationPopupCard({
   const isEditorialExisting = popupEditorMode === 'editorial_existing';
   const isEditorialReadOnly = popupEditorMode === 'editorial_read_only';
 
+  // Mirrors when each editor's OK button is enabled.
+  const canConfirm =
+    isPublicDemoDraft ||
+    isStandardDraft ||
+    isEditorialDraft ||
+    ((isStandardExisting || isEditorialExisting) && hasLocalChanges);
+
   const annotationKindLabel =
     isStandardDraft || isStandardExisting
       ? 'Standard'
@@ -182,6 +189,7 @@ export function AnnotationPopupCard({
       onCloseSelectedAnnotation={onCloseSelectedAnnotation}
       isAnnotationInCollection={isAnnotationInCollection}
       onToggleAnnotationCollection={onToggleAnnotationCollection}
+      onConfirm={canConfirm ? onConfirmDraftAnnotation : undefined}
     >
       {isPublicDemoDraft ? (
         <PublicDemoDraftEditor

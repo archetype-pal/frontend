@@ -326,6 +326,7 @@
       "resetView": "Réinitialiser la vue et recharger les annotations enregistrées",
       "fullScreen": "Plein écran",
       "drawRegion": "Dessiner une région",
+      "confirmPopup": "Valider la fenêtre d'annotation (OK)",
       "modifyReshape": "Modifier / remodeler",
       "editorial": "Annotation éditoriale",
       "deleteTool": "Outil de suppression",

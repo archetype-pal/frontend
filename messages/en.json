@@ -326,6 +326,7 @@
       "resetView": "Reset the view and reload saved annotations",
       "fullScreen": "Full screen",
       "drawRegion": "Draw a region",
+      "confirmPopup": "Confirm the annotation popup (OK)",
       "modifyReshape": "Modify / reshape",
       "editorial": "Editorial annotation",
       "deleteTool": "Delete tool",
