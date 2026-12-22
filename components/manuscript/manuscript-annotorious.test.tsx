@@ -93,7 +93,8 @@ describe('ManuscriptAnnotorious', () => {
           },
         }),
       });
-      Object.assign(layer.querySelector('g')!, { getScreenCTM: () => ({ inverse: () => null }) });
+      const matrix = () => ({ inverse: () => null });
+      Object.assign(layer.querySelector('g')!, { getScreenCTM: matrix, getCTM: matrix });
       const measured = vi
         .spyOn(Element.prototype, 'getBoundingClientRect')
         .mockReturnValue({ x: 0, y: 0, left: 0, top: 0, width: 50, height: 50 } as DOMRect);

@@ -936,6 +936,19 @@ describe('ManuscriptViewer smoke test', () => {
       expect(asksOnLink()).toBe(true);
     });
 
+    it('closes the popup of a new box when another annotation takes its place in Modify', async () => {
+      await renderViewer(EDITING_CAPS);
+      await openPopup(draftAnnotation('local-1'));
+      fireEvent.click(screen.getByRole('button', { name: /^Modify/ }));
+      // As Annotorious reports it: the box is let go, and the next selection follows at once.
+      act(() => {
+        annotoriousPropsRef.current!.onSelect?.(null);
+        annotoriousPropsRef.current!.onSelect?.(savedAnnotation);
+      });
+      expect(screen.queryByRole('dialog')).toBeNull();
+      expect(asksOnLink()).toBe(false);
+    });
+
     it('closes the popup of a saved annotation in Modify', async () => {
       await renderViewer(EDITING_CAPS);
       await openPopup(savedAnnotation);

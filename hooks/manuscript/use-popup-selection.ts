@@ -364,6 +364,8 @@ export function usePopupSelection({
 
         if (activeTool === 'modify') {
           dismissActionNotification(ANNOTATION_SELECTION_TOAST_ID);
+          // This selection took a new box off the image, so its popup goes as well.
+          if (!getPopupById(selected.id)) clearSinglePopupState();
           if (!canModifyAnnotation(selected)) {
             showActionNotification({
               id: ANNOTATION_DENIED_TOAST_ID,
@@ -404,6 +406,7 @@ export function usePopupSelection({
       activeTool,
       clearSinglePopupState,
       getCanonicalAnnotation,
+      getPopupById,
       openSinglePopupFromAnnotation,
       setLinkedGraphId,
       setSelectedRegionGraphId,
