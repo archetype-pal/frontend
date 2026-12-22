@@ -1,5 +1,6 @@
 'use client';
 
+import { isEditableTarget } from '@/hooks/use-hotkeys';
 import { normalizeRotation } from '@/hooks/use-viewer-image-adjustments';
 import { newId } from '@/lib/id';
 import React, { useEffect, useRef } from 'react';
@@ -1538,6 +1539,30 @@ export default function ManuscriptAnnotorious({
 
     root.addEventListener('pointerdown', onPointerDownCapture, true);
     return () => root.removeEventListener('pointerdown', onPointerDownCapture, true);
+  }, []);
+
+  // Annotorious cancels its selection, and so deletes a new box, on any Escape
+  // keyup. Hide the keyup unless the page saw the keydown and nothing used it.
+  useEffect(() => {
+    let press: KeyboardEvent | null = null;
+
+    const onKeyDownCapture = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.repeat) return;
+      press = isEditableTarget(event.target) ? null : event;
+    };
+    const onKeyUpCapture = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      // defaultPrevented is settled by now: every keydown listener has run.
+      if (!press || press.defaultPrevented) event.stopPropagation();
+      press = null;
+    };
+
+    window.addEventListener('keydown', onKeyDownCapture, true);
+    window.addEventListener('keyup', onKeyUpCapture, true);
+    return () => {
+      window.removeEventListener('keydown', onKeyDownCapture, true);
+      window.removeEventListener('keyup', onKeyUpCapture, true);
+    };
   }, []);
 
   useEffect(() => {
