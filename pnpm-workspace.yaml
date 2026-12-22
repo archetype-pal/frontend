@@ -40,7 +40,8 @@ audit:
   ignore:
     - GHSA-gcqx-w48m-w2h4
 
-# pnpm 12.27+ can link agent skills that packages ship (e.g. @tanstack/react-table)
-# into the project. Keep third-party agent instructions out of the repo.
+# pnpm links agent skills that packages ship (e.g. @tanstack/react-table) into the
+# project once approved; since 12.30 an empty list here turns that off. Keep
+# third-party agent instructions out of the repo.
 skills:
   dirs: []
