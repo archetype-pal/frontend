@@ -1,9 +1,10 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, renderHook, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import * as React from 'react';
 
 import { AnnotationPopupCard } from './annotation-popup-card';
 import { ModelLabelsProvider } from '@/contexts/model-labels-context';
+import { useDraggablePosition } from '@/hooks/use-draggable-position';
 import { getDefaultModelLabelsConfig } from '@/lib/model-labels';
 
 type AnnotationPopupCardProps = React.ComponentProps<typeof AnnotationPopupCard>;
@@ -424,5 +425,29 @@ describe('AnnotationPopupCard', () => {
     const notes = renderCard({ popupTab: 'notes' });
     fireEvent.keyDown(screen.getByPlaceholderText('Type note'), { key: 'Enter' });
     expect(notes.onConfirmDraftAnnotation).not.toHaveBeenCalled();
+  });
+
+  it('confirms with Enter from the tab panel and the drag handle, which a click focuses', () => {
+    const { result } = renderHook(() => useDraggablePosition());
+    const props = renderCard({ dragHandleProps: result.current.bindDrag });
+
+    fireEvent.keyDown(screen.getByRole('tabpanel'), { key: 'Enter' });
+    expect(props.onConfirmDraftAnnotation).toHaveBeenCalledTimes(1);
+    fireEvent.keyDown(screen.getByLabelText(/^Move panel/), { key: 'Enter' });
+    expect(props.onConfirmDraftAnnotation).toHaveBeenCalledTimes(2);
+  });
+
+  it('leaves Enter in the portalled hand menu to the menu', () => {
+    const props = renderCard({
+      handOptions: [
+        { id: 1, name: 'Main Hand' },
+        { id: 2, name: 'Second Hand' },
+      ],
+    });
+
+    fireEvent.keyDown(screen.getAllByRole('combobox')[1], { key: 'Enter' });
+    fireEvent.keyDown(screen.getByRole('option', { name: 'Second Hand' }), { key: 'Enter' });
+    expect(props.onDraftHandIdChange).toHaveBeenCalledWith(2);
+    expect(props.onConfirmDraftAnnotation).not.toHaveBeenCalled();
   });
 });

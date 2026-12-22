@@ -82,11 +82,13 @@ export function PopupShell({
     if (isDraftAnnotation) dialogRef.current?.focus({ preventScroll: true });
   }, [isDraftAnnotation]);
 
-  // Buttons, selects and text fields keep their own Enter.
+  // Buttons, selects and text fields keep their own Enter. So do the allograph and
+  // hand menus: they are portalled outside the popup, but React bubbles their keys here.
   const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
     if (event.key !== 'Enter' || event.repeat || !onConfirm) return;
     const target = event.target as HTMLElement;
-    if (target !== event.currentTarget && !target.matches('input[type="checkbox"]')) return;
+    if (!event.currentTarget.contains(target)) return;
+    if (target.closest('button, a, select, textarea, input:not([type="checkbox"])')) return;
     event.preventDefault();
     onConfirm();
   };
