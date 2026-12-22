@@ -32,7 +32,8 @@ const { annotoriousPropsRef, authRef, annotationServiceMocks } = vi.hoisted(() =
 vi.mock('next/dynamic', () => ({
   default: () =>
     function DynamicStub(props: Record<string, (...args: unknown[]) => unknown>) {
-      annotoriousPropsRef.current = props;
+      // The text panel's editor is loaded the same way.
+      if ('exposeApi' in props) annotoriousPropsRef.current = props;
       return null;
     },
 }));
@@ -189,6 +190,19 @@ function backendGraph(id: number, allographId: number): BackendGraph {
   };
 }
 
+/** Follows a link to another image; true if the viewer asked before leaving. */
+function asksOnLink() {
+  const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+  const link = document.body.appendChild(document.createElement('a'));
+  link.href = '/manuscripts/268/images/4433';
+  link.addEventListener('click', (event) => event.preventDefault());
+  fireEvent.click(link);
+  link.remove();
+  const asked = confirm.mock.calls.length > 0;
+  confirm.mockRestore();
+  return asked;
+}
+
 describe('ManuscriptViewer smoke test', () => {
   afterEach(() => {
     vi.useRealTimers();
@@ -298,6 +312,9 @@ describe('ManuscriptViewer smoke test', () => {
 
     render(<ManuscriptViewer imageId="4432" mode="editor" capabilities={EDITING_CAPS} />);
     await screen.findByRole('button', { name: 'Image tools' });
+    // A load that finished after the draw would reset the unsaved work.
+    await waitFor(() => expect(buildInitialViewerAnnotations).toHaveBeenCalled());
+    await act(async () => {});
     await act(async () => {
       annotoriousPropsRef.current!.exposeApi?.(mockViewerApi);
       annotoriousPropsRef.current!.onCreate?.(draftAnnotation('draft-created-1'));
@@ -837,6 +854,20 @@ describe('ManuscriptViewer smoke test', () => {
       await waitFor(() => expect(enablePan.mock.calls.length).toBeGreaterThan(panCalls));
     });
 
+    it('does not ask before leaving a region that waits for its phrase', async () => {
+      renderWithText(EDITING_CAPS);
+      await screen.findByRole('link', { name: 'Open in the full editor' });
+      act(() => {
+        annotoriousPropsRef.current!.exposeApi?.(mockViewerApi);
+        annotoriousPropsRef.current!.onSelect?.(draftAnnotation('local-region'));
+      });
+
+      expect(annotoriousPropsRef.current!.initialAnnotations).toEqual([
+        expect.objectContaining({ id: 'local-region' }),
+      ]);
+      expect(asksOnLink()).toBe(false);
+    });
+
     it('offers no region reshaping to a visitor', async () => {
       renderWithText();
       await screen.findByText('Willelmus rex');
@@ -852,6 +883,95 @@ describe('ManuscriptViewer smoke test', () => {
       renderWithText(makeCaps({ canEditTexts: false }));
 
       expect(await screen.findByRole('button', { name: 'Reshape region (m)' })).toBeTruthy();
+    });
+  });
+
+  describe('leaving with unsaved work', () => {
+    const savedAnnotation = {
+      ...draftAnnotation('db:12'),
+      _meta: { annotationType: 'image', note: 'before' },
+    };
+
+    const renderViewer = async (capabilities?: ViewerCapabilities) => {
+      render(
+        <ManuscriptViewer
+          imageId="4432"
+          mode={capabilities ? 'editor' : 'public'}
+          capabilities={capabilities}
+        />
+      );
+      await screen.findByRole('button', { name: 'Image tools' });
+      act(() => {
+        annotoriousPropsRef.current!.exposeApi?.(mockViewerApi);
+      });
+    };
+
+    const openPopup = async (annotation: ReturnType<typeof draftAnnotation>) => {
+      act(() => {
+        annotoriousPropsRef.current!.onSelect?.(annotation);
+      });
+      await screen.findByRole('dialog');
+    };
+
+    it('asks an editor whose new box is still in its popup', async () => {
+      await renderViewer(EDITING_CAPS);
+      expect(asksOnLink()).toBe(false);
+      await openPopup(draftAnnotation('local-1'));
+      expect(asksOnLink()).toBe(true);
+    });
+
+    it('asks an editor whose new box is confirmed but not saved', async () => {
+      await renderViewer(EDITING_CAPS);
+      await act(async () => {
+        annotoriousPropsRef.current!.onCreate?.(draftAnnotation('local-1'));
+      });
+      expect(asksOnLink()).toBe(true);
+    });
+
+    it('keeps the popup of a new box in Modify, and still asks', async () => {
+      await renderViewer(EDITING_CAPS);
+      await openPopup(draftAnnotation('local-1'));
+      fireEvent.click(screen.getByRole('button', { name: /^Modify/ }));
+      expect(screen.getByRole('dialog')).toBeTruthy();
+      expect(asksOnLink()).toBe(true);
+    });
+
+    it('closes the popup of a new box when another annotation takes its place in Modify', async () => {
+      await renderViewer(EDITING_CAPS);
+      await openPopup(draftAnnotation('local-1'));
+      fireEvent.click(screen.getByRole('button', { name: /^Modify/ }));
+      // As Annotorious reports it: the box is let go, and the next selection follows at once.
+      act(() => {
+        annotoriousPropsRef.current!.onSelect?.(null);
+        annotoriousPropsRef.current!.onSelect?.(savedAnnotation);
+      });
+      expect(screen.queryByRole('dialog')).toBeNull();
+      expect(asksOnLink()).toBe(false);
+    });
+
+    it('closes the popup of a saved annotation in Modify', async () => {
+      await renderViewer(EDITING_CAPS);
+      await openPopup(savedAnnotation);
+      fireEvent.click(screen.getByRole('button', { name: /^Modify/ }));
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
+
+    it('asks an editor about a saved annotation only once it is changed', async () => {
+      await renderViewer(EDITING_CAPS);
+      await openPopup(savedAnnotation);
+      expect(asksOnLink()).toBe(false);
+
+      fireEvent.mouseDown(screen.getByRole('tab', { name: 'Notes' }), { button: 0 });
+      fireEvent.change(await screen.findByPlaceholderText('Type note'), {
+        target: { value: 'after' },
+      });
+      expect(asksOnLink()).toBe(true);
+    });
+
+    it('does not ask a visitor, who cannot save a box', async () => {
+      await renderViewer();
+      await openPopup(draftAnnotation('local-1'));
+      expect(asksOnLink()).toBe(false);
     });
   });
 

@@ -1,7 +1,8 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, renderHook, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { TooltipProvider } from '@/components/ui/tooltip';
+import { useUnsavedGuard } from '@/hooks/backoffice/use-unsaved-guard';
 
 import { BackofficeHeader } from './backoffice-header';
 
@@ -91,6 +92,16 @@ describe('signing out with uploads in flight', () => {
     renderHeader();
     fireEvent.click(screen.getByText('header.signOut'));
     expect(logout).toHaveBeenCalledTimes(1);
+  });
+
+  it('asks first on a page with unsaved changes', () => {
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    renderHook(() => useUnsavedGuard(true));
+    renderHeader();
+    fireEvent.click(screen.getByText('header.signOut'));
+    expect(confirm).toHaveBeenCalledTimes(1);
+    expect(logout).not.toHaveBeenCalled();
+    confirm.mockRestore();
   });
 
   it('frees the server sessions before signing out, not after', async () => {

@@ -58,6 +58,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { coerceLocale } from '@/lib/locale';
 import { searchHref, searchHrefForKeyword } from '@/lib/search-routing';
 import { getCarouselImageUrl } from '@/utils/api';
+import { mayLeavePage } from '@/hooks/backoffice/use-unsaved-guard';
 import { parseBoolean, useStoredPreference } from '@/hooks/use-stored-preference';
 
 const BANNER_VISIBLE_KEY = 'moa-header-banner-visible';
@@ -146,7 +147,7 @@ export default function Header({
       addSearchHistory(normalized, defaultSearchType);
       setHistoryItems(getSearchHistory());
     }
-    if (!isOnSearchPage) {
+    if (!isOnSearchPage && mayLeavePage()) {
       router.push(searchHrefForKeyword(defaultSearchType, normalized));
     }
   };
@@ -158,7 +159,7 @@ export default function Header({
     const target = resolveSuggestionTarget(item);
     if (target.kind === 'search') return false;
     if (target.kind === 'entity') {
-      router.push(target.href);
+      if (mayLeavePage()) router.push(target.href);
       return true;
     }
     // Scoped: keep the user's typed query (not the suggestion's label) so the
@@ -168,7 +169,7 @@ export default function Header({
     const keyword = (headerSearchValue || item.value).trim();
     addSearchHistory(keyword, target.resultType);
     setHistoryItems(getSearchHistory());
-    router.push(searchHrefForKeyword(target.resultType, keyword));
+    if (mayLeavePage()) router.push(searchHrefForKeyword(target.resultType, keyword));
     return true;
   };
 

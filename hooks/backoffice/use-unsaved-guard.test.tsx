@@ -1,9 +1,9 @@
-import { renderHook } from '@testing-library/react';
+import { fireEvent, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('next/navigation', () => import('@/test/mocks/next-navigation'));
 
-import { useUnsavedGuard } from './use-unsaved-guard';
+import { mayLeavePage, useUnsavedGuard } from './use-unsaved-guard';
 
 function makeBeforeUnloadEvent(): BeforeUnloadEvent {
   // jsdom ships an Event constructor but no BeforeUnloadEvent. The handler
@@ -58,5 +58,150 @@ describe('useUnsavedGuard beforeunload handler', () => {
     unmount();
     const calls = removeSpy.mock.calls.map(([type]) => type);
     expect(calls).toContain('beforeunload');
+  });
+});
+
+describe('useUnsavedGuard on Back and Forward', () => {
+  beforeEach(() => {
+    window.history.pushState(null, '', '/editor');
+    // jsdom has no Navigation API.
+    vi.stubGlobal('navigation', new EventTarget());
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  /** What the browser fires before it moves; true if the page may be left. */
+  function navigate(path: string, navigationType = 'traverse', cancelable = true) {
+    const event = Object.assign(new Event('navigate', { cancelable }), {
+      navigationType,
+      destination: { url: new URL(path, window.location.href).href },
+    });
+    return window.navigation.dispatchEvent(event as NavigateEvent);
+  }
+
+  it('stays on a no, asks again the next time, and leaves on a yes', () => {
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    renderHook(() => useUnsavedGuard(true));
+    expect(navigate('/list')).toBe(false);
+    expect(navigate('/list')).toBe(false);
+
+    confirm.mockReturnValue(true);
+    expect(navigate('/list')).toBe(true);
+    expect(confirm.mock.calls).toEqual(Array(3).fill(['Discard unsaved changes?']));
+  });
+
+  it('adds nothing to the history, however often work is saved', () => {
+    const length = window.history.length;
+    const { rerender } = renderHook(({ dirty }) => useUnsavedGuard(dirty), {
+      initialProps: { dirty: false },
+    });
+    for (let round = 0; round < 10; round += 1) {
+      rerender({ dirty: true });
+      rerender({ dirty: false });
+    }
+    expect(window.history.length).toBe(length);
+  });
+
+  it('does not ask once saved, for another view of this page, or when it has no say', () => {
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    const { rerender } = renderHook(({ dirty }) => useUnsavedGuard(dirty), {
+      initialProps: { dirty: true },
+    });
+    expect(navigate('/editor?graph=1#notes')).toBe(true);
+    expect(navigate('/list', 'push')).toBe(true);
+    expect(navigate('/list', 'traverse', false)).toBe(true);
+    rerender({ dirty: false });
+    expect(navigate('/list')).toBe(true);
+    expect(confirm).not.toHaveBeenCalled();
+  });
+});
+
+describe('mayLeavePage', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('asks only while the page has unsaved changes', () => {
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    expect(mayLeavePage()).toBe(true);
+
+    const { rerender } = renderHook(({ dirty }) => useUnsavedGuard(dirty), {
+      initialProps: { dirty: true },
+    });
+    expect(mayLeavePage()).toBe(false);
+    expect(confirm).toHaveBeenCalledTimes(1);
+
+    rerender({ dirty: false });
+    expect(mayLeavePage()).toBe(true);
+    expect(confirm).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('useUnsavedGuard and link clicks', () => {
+  beforeEach(() => {
+    window.history.pushState(null, '', '/editor');
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  /** Clicks a link. 'stopped' means that neither the router nor the browser follows it. */
+  function click(attributes: Record<string, string> = {}, init: MouseEventInit = {}) {
+    const link = document.body.appendChild(document.createElement('a'));
+    for (const [name, value] of Object.entries({ href: '/next', ...attributes })) {
+      link.setAttribute(name, value);
+    }
+    let reached = false;
+    link.addEventListener('click', (event) => {
+      reached = true;
+      event.preventDefault();
+    });
+    const prevented = !fireEvent.click(link, init);
+    link.remove();
+    return reached ? 'followed' : prevented ? 'stopped' : 'followed by the browser alone';
+  }
+
+  it.each<[string, Record<string, string>, MouseEventInit?]>([
+    ['Ctrl-click', {}, { ctrlKey: true }],
+    ['Cmd-click', {}, { metaKey: true }],
+    ['Shift-click', {}, { shiftKey: true }],
+    ['a middle click', {}, { button: 1 }],
+    ['a link that opens a new tab', { target: '_blank' }],
+    ['a download', { download: '' }],
+    ['an anchor on this page', { href: '#notes' }],
+    ['another view of this page', { href: '/editor?graph=1' }],
+    ['another site, where beforeunload asks', { href: 'https://example.org/' }],
+  ])('does not ask on %s', (_, attributes, init) => {
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    renderHook(() => useUnsavedGuard(true));
+    expect(click(attributes, init)).toBe('followed');
+    expect(confirm).not.toHaveBeenCalled();
+  });
+
+  it('asks on a link inside the site, and once even if it ends in a full page load', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    const asksOnUnload = () => {
+      const unload = makeBeforeUnloadEvent();
+      window.dispatchEvent(unload);
+      return unload.returnValue === '';
+    };
+    renderHook(() => useUnsavedGuard(true));
+    expect(click()).toBe('stopped');
+
+    confirm.mockReturnValue(true);
+    expect(click()).toBe('followed');
+    expect(asksOnUnload()).toBe(false);
+
+    // Still here: the yes covers neither another link nor a later reload.
+    confirm.mockReturnValue(false);
+    expect(click()).toBe('stopped');
+    vi.advanceTimersByTime(5001);
+    expect(asksOnUnload()).toBe(true);
+    vi.useRealTimers();
   });
 });

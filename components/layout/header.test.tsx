@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { PageListItem } from '@/lib/pages';
 import type { ResultType } from '@/lib/search-types';
+import { useUnsavedGuard } from '@/hooks/backoffice/use-unsaved-guard';
 import Header from './header';
 import { renderWithQueryClient } from '@/test/render';
 
@@ -115,6 +116,26 @@ describe('<Header> search entry points', () => {
     fireEvent.keyDown(input, { key: 'Enter' });
 
     expect(mockState.push).toHaveBeenCalledWith('/search/images?keyword=Kelso');
+  });
+
+  it('asks before a search leaves a page with unsaved changes', () => {
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    function PageWithUnsavedChanges() {
+      useUnsavedGuard(true);
+      return <Header />;
+    }
+    renderWithQueryClient(<PageWithUnsavedChanges />);
+    const input = screen.getByRole('combobox');
+    fireEvent.change(input, { target: { value: 'Kelso' } });
+
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(mockState.push).not.toHaveBeenCalled();
+
+    confirm.mockReturnValue(true);
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(mockState.push).toHaveBeenCalledTimes(1);
+    expect(confirm).toHaveBeenCalledTimes(2);
+    confirm.mockRestore();
   });
 });
 

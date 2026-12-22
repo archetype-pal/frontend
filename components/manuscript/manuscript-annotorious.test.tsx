@@ -1,5 +1,5 @@
 /** @vitest-environment jsdom */
-import { act, cleanup, render, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import ManuscriptAnnotorious, { type Annotation, type ViewerApi } from './manuscript-annotorious';
@@ -152,6 +152,125 @@ describe('ManuscriptAnnotorious', () => {
     // the shape from the image behind the confirm + unsaved-change flow.
     expect(api.getAnnotations().map((a) => a.id)).toEqual([savedGlyph.id]);
     expect(onDelete).not.toHaveBeenCalled();
+  });
+
+  describe('with a new box', () => {
+    const newBox = () => document.querySelector('.a9s-annotation.selected');
+
+    async function drawBox(
+      viewer?: ViewerApi,
+      props: Partial<Parameters<typeof ManuscriptAnnotorious>[0]> = {}
+    ) {
+      const api = viewer ?? (await renderViewer({ disableEditor: true, ...props }));
+      const layer = document.querySelector<SVGSVGElement>('svg.a9s-annotationlayer')!;
+      // The SVG geometry Annotorious draws with, which jsdom lacks.
+      Object.assign(layer, {
+        createSVGPoint: () => ({
+          matrixTransform() {
+            return this;
+          },
+        }),
+      });
+      const matrix = () => ({ inverse: () => null });
+      Object.assign(layer.querySelector('g')!, { getScreenCTM: matrix, getCTM: matrix });
+      const measured = vi
+        .spyOn(Element.prototype, 'getBoundingClientRect')
+        .mockReturnValue({ x: 0, y: 0, left: 0, top: 0, width: 50, height: 50 } as DOMRect);
+      if (!viewer) api.enableDraw();
+      await act(async () => {
+        await settle();
+        fireEvent.pointerDown(layer, { button: 0, isPrimary: true, clientX: 10, clientY: 10 });
+        fireEvent.mouseMove(layer, { clientX: 60, clientY: 60 });
+        fireEvent.mouseUp(document, { button: 0, clientX: 60, clientY: 60 });
+        await settle();
+      });
+      measured.mockRestore();
+      expect(newBox()).not.toBeNull();
+      return api;
+    }
+
+    async function send(
+      type: 'keydown' | 'keyup',
+      target: Element = document.body,
+      repeat = false
+    ) {
+      await act(async () => {
+        const init = { key: 'Escape', which: 27, repeat, bubbles: true, cancelable: true };
+        target.dispatchEvent(new KeyboardEvent(type, init as KeyboardEventInit));
+        await settle();
+      });
+    }
+
+    it('discards the box on Escape', async () => {
+      await drawBox();
+      await send('keydown');
+      await send('keyup');
+      expect(newBox()).toBeNull();
+    });
+
+    it('can still draw after an Escape with nothing selected', async () => {
+      const api = await drawBox();
+      for (let press = 0; press < 2; press += 1) {
+        await send('keydown');
+        await send('keyup');
+      }
+      await drawBox(api);
+    });
+
+    it('leaves a reshaped new box to its popup, which knows its letter', async () => {
+      const onUpdate = vi.fn();
+      const api = await drawBox(undefined, { onUpdate });
+      await act(async () => {
+        api.enableModify();
+        await settle();
+      });
+      const handle = document.querySelector('.a9s-annotation.selected .a9s-handle')!;
+      await act(async () => {
+        fireEvent.mouseDown(handle, { button: 0, clientX: 60, clientY: 60 });
+        fireEvent.mouseMove(document.querySelector('svg.a9s-annotationlayer')!, {
+          clientX: 80,
+          clientY: 80,
+        });
+        fireEvent.mouseUp(document, { button: 0, clientX: 80, clientY: 80 });
+        await settle();
+      });
+      expect(onUpdate).not.toHaveBeenCalled();
+    });
+
+    it('discards the box from a checkbox too, where nobody is typing', async () => {
+      await drawBox();
+      const checkbox = document.body.appendChild(document.createElement('input'));
+      checkbox.type = 'checkbox';
+      await send('keydown', checkbox);
+      checkbox.remove();
+      await send('keyup');
+      expect(newBox()).toBeNull();
+    });
+
+    it('keeps the box when a menu or panel used the key, even if it is held down', async () => {
+      await drawBox();
+      // Attached last, as by a menu that opens after the viewer has mounted.
+      window.addEventListener('keydown', (event) => event.preventDefault(), { once: true });
+      await send('keydown');
+      await send('keydown', document.body, true);
+      await send('keyup');
+      expect(newBox()).not.toBeNull();
+    });
+
+    it('keeps the box when the key was pressed in a text field', async () => {
+      await drawBox();
+      const note = document.body.appendChild(document.createElement('textarea'));
+      await send('keydown', note);
+      note.remove();
+      await send('keyup');
+      expect(newBox()).not.toBeNull();
+    });
+
+    it('keeps the box when the key closed a browser dialog', async () => {
+      await drawBox();
+      await send('keyup');
+      expect(newBox()).not.toBeNull();
+    });
   });
 
   it('gives Modify handles only to the annotations the user may change', async () => {

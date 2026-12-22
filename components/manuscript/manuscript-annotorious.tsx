@@ -1,5 +1,6 @@
 'use client';
 
+import { isEditableTarget } from '@/hooks/use-hotkeys';
 import { normalizeRotation } from '@/hooks/use-viewer-image-adjustments';
 import { newId } from '@/lib/id';
 import React, { useEffect, useRef } from 'react';
@@ -758,7 +759,8 @@ export default function ManuscriptAnnotorious({
             if (currentMode !== 'modify') return;
 
             const selected = anno.getSelected?.();
-            if (!selected) return;
+            // A new box has no id until its popup's OK, which takes the new shape with it.
+            if (!selected?.id) return;
 
             onUpdateRef.current?.({
               ...selected,
@@ -1547,6 +1549,35 @@ export default function ManuscriptAnnotorious({
 
     root.addEventListener('pointerdown', onPointerDownCapture, true);
     return () => root.removeEventListener('pointerdown', onPointerDownCapture, true);
+  }, []);
+
+  // Annotorious cancels its selection, and so deletes a new box, on any Escape
+  // keyup. Hide the keyup unless the page saw the keydown and nothing used it.
+  useEffect(() => {
+    let press: KeyboardEvent | null = null;
+
+    const onKeyDownCapture = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.repeat) return;
+      const typing =
+        isEditableTarget(event.target) && !(event.target as Element).matches('[type="checkbox"]');
+      press = typing ? null : event;
+    };
+    const onKeyUpCapture = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      // defaultPrevented is settled by now: every keydown listener has run.
+      if (!press || press.defaultPrevented) event.stopPropagation();
+      // A plain Escape also stops Annotorious drawing, though the Draw tool stays on.
+      else if (viewerRef.current?.classList.contains('osd-mode-draw'))
+        window.setTimeout(() => annoRef.current?.setDrawingEnabled(true), 0);
+      press = null;
+    };
+
+    window.addEventListener('keydown', onKeyDownCapture, true);
+    window.addEventListener('keyup', onKeyUpCapture, true);
+    return () => {
+      window.removeEventListener('keydown', onKeyDownCapture, true);
+      window.removeEventListener('keyup', onKeyUpCapture, true);
+    };
   }, []);
 
   useEffect(() => {

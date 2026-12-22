@@ -334,6 +334,7 @@ function TextEditorCard({
           {/* Through the proxy, so staff get unpublished texts too. No trailing slash: see `proxyFetch`. */}
           <a
             href={`/api/proxy/api/v1/manuscripts/image-texts/${text.id}/tei`}
+            download
             className="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
             title={t('text.downloadTei', { type: text.type })}
             aria-label={t('text.downloadTei', { type: text.type })}
