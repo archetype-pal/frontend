@@ -201,6 +201,15 @@ describe('getPopupCardViewData', () => {
     expect(getPopupCardViewData(makePopup(), new Map()).title).toBe('New Annotation');
   });
 
+  // A migrated site can hold a real allograph with id -1, its bin for unmapped ones.
+  it('does not borrow the name of allograph -1 when no allograph is chosen', () => {
+    const lookup = new Map([[-1, 'unmapped']]);
+    expect(getPopupCardViewData(makePopup(), lookup).title).toBe('New Annotation');
+    expect(getPopupCardViewData(makePopup({ draftAllographId: -1 }), lookup).title).toBe(
+      'unmapped'
+    );
+  });
+
   it('uses the live allograph id for a persisted annotation when draft text is absent', () => {
     const popup = makePopup({
       annotation: {
