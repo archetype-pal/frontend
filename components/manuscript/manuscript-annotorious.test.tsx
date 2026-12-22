@@ -98,6 +98,23 @@ describe('opening an annotation with a click', () => {
     expect(selected()).toBeNull();
   });
 
+  it('takes a box selected after a clear into Modify', async () => {
+    const api = await renderSelected();
+    await act(async () => {
+      api.clearSelection();
+      await settle();
+    });
+
+    await act(async () => {
+      api.selectAnnotationById?.(saved.id);
+      await settle();
+      api.enableModify();
+      await settle();
+    });
+
+    expect(selected()?.classList.contains('editable')).toBe(true);
+  });
+
   it('keeps a live selection through enableModify and enablePan', async () => {
     const api = await renderSelected();
 
