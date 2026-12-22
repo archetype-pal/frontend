@@ -5,6 +5,14 @@ import { useTranslations } from 'next-intl';
 
 const withoutHash = (url: string | null) => (url ?? '').split('#', 1)[0];
 
+let askToLeave: (() => boolean) | null = null;
+
+/**
+ * Whether the page may be left; asks first while it has unsaved changes. For
+ * code that calls router.push, which no event announces in time.
+ */
+export const mayLeavePage = () => askToLeave?.() ?? true;
+
 /**
  * Warns before leaving a page with unsaved changes: the browser's own
  * beforeunload prompt for reloads, closed tabs and other sites, and a confirm()
@@ -62,12 +70,14 @@ export function useUnsavedGuard(dirty: boolean) {
       }
     }
 
+    askToLeave = mayLeave;
     window.addEventListener('beforeunload', onBeforeUnload);
     // Missing in Safari before 26.2 and Firefox before 147, which then do not ask here.
     window.navigation?.addEventListener('navigate', onNavigate);
     document.addEventListener('click', onClickCapture, true);
 
     return () => {
+      if (askToLeave === mayLeave) askToLeave = null;
       window.removeEventListener('beforeunload', onBeforeUnload);
       window.navigation?.removeEventListener('navigate', onNavigate);
       document.removeEventListener('click', onClickCapture, true);

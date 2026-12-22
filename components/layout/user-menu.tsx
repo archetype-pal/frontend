@@ -15,6 +15,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { useAuth } from '@/contexts/auth-context';
+import { mayLeavePage } from '@/hooks/backoffice/use-unsaved-guard';
 import { cn } from '@/lib/utils';
 
 const NAV_BUTTON_CLASS =
@@ -66,7 +67,12 @@ export function UserMenu() {
             {t('settings')}
           </DropdownMenuItem>
           <DropdownMenuSeparator />
-          <DropdownMenuItem onSelect={logout} className="text-destructive">
+          <DropdownMenuItem
+            onSelect={() => {
+              if (mayLeavePage()) logout();
+            }}
+            className="text-destructive"
+          >
             <LogOut className="mr-2 h-4 w-4" />
             {tCommon('signOut')}
           </DropdownMenuItem>

@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('next/navigation', () => import('@/test/mocks/next-navigation'));
 
-import { useUnsavedGuard } from './use-unsaved-guard';
+import { mayLeavePage, useUnsavedGuard } from './use-unsaved-guard';
 
 function makeBeforeUnloadEvent(): BeforeUnloadEvent {
   // jsdom ships an Event constructor but no BeforeUnloadEvent. The handler
@@ -115,6 +115,27 @@ describe('useUnsavedGuard on Back and Forward', () => {
     rerender({ dirty: false });
     expect(navigate('/list')).toBe(true);
     expect(confirm).not.toHaveBeenCalled();
+  });
+});
+
+describe('mayLeavePage', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('asks only while the page has unsaved changes', () => {
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    expect(mayLeavePage()).toBe(true);
+
+    const { rerender } = renderHook(({ dirty }) => useUnsavedGuard(dirty), {
+      initialProps: { dirty: true },
+    });
+    expect(mayLeavePage()).toBe(false);
+    expect(confirm).toHaveBeenCalledTimes(1);
+
+    rerender({ dirty: false });
+    expect(mayLeavePage()).toBe(true);
+    expect(confirm).toHaveBeenCalledTimes(1);
   });
 });
 
