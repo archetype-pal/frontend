@@ -1,4 +1,4 @@
-import { renderHook } from '@testing-library/react';
+import { fireEvent, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('next/navigation', () => import('@/test/mocks/next-navigation'));
@@ -58,5 +58,115 @@ describe('useUnsavedGuard beforeunload handler', () => {
     unmount();
     const calls = removeSpy.mock.calls.map(([type]) => type);
     expect(calls).toContain('beforeunload');
+  });
+});
+
+describe('useUnsavedGuard on Back and Forward', () => {
+  beforeEach(() => {
+    window.history.pushState(null, '', '/editor');
+    // jsdom has no Navigation API.
+    vi.stubGlobal('navigation', new EventTarget());
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  /** What the browser fires before it moves; true if the page may be left. */
+  function navigate(path: string, navigationType = 'traverse') {
+    const event = Object.assign(new Event('navigate', { cancelable: true }), {
+      navigationType,
+      destination: { url: new URL(path, window.location.href).href },
+    });
+    return window.navigation.dispatchEvent(event as NavigateEvent);
+  }
+
+  it('stays on a no, asks again the next time, and leaves on a yes', () => {
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    renderHook(() => useUnsavedGuard(true));
+    expect(navigate('/list')).toBe(false);
+    expect(navigate('/list')).toBe(false);
+
+    confirm.mockReturnValue(true);
+    expect(navigate('/list')).toBe(true);
+    expect(confirm.mock.calls).toEqual(Array(3).fill(['Discard unsaved changes?']));
+  });
+
+  it('adds nothing to the history, however often work is saved', () => {
+    const length = window.history.length;
+    const { rerender } = renderHook(({ dirty }) => useUnsavedGuard(dirty), {
+      initialProps: { dirty: false },
+    });
+    for (let round = 0; round < 10; round += 1) {
+      rerender({ dirty: true });
+      rerender({ dirty: false });
+    }
+    expect(window.history.length).toBe(length);
+  });
+
+  it('does not ask once saved, for a hash on this page, or for a link the router follows', () => {
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    const { rerender } = renderHook(({ dirty }) => useUnsavedGuard(dirty), {
+      initialProps: { dirty: true },
+    });
+    expect(navigate('/editor#notes')).toBe(true);
+    expect(navigate('/list', 'push')).toBe(true);
+    rerender({ dirty: false });
+    expect(navigate('/list')).toBe(true);
+    expect(confirm).not.toHaveBeenCalled();
+  });
+});
+
+describe('useUnsavedGuard and link clicks', () => {
+  beforeEach(() => {
+    window.history.pushState(null, '', '/editor');
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  /** Clicks a link; the result was called if the click got through to it. */
+  function click(attributes: Record<string, string> = {}, init: MouseEventInit = {}) {
+    const link = document.body.appendChild(document.createElement('a'));
+    for (const [name, value] of Object.entries({ href: '/next', ...attributes })) {
+      link.setAttribute(name, value);
+    }
+    const followed = vi.fn((event: Event) => event.preventDefault());
+    link.addEventListener('click', followed);
+    fireEvent.click(link, init);
+    link.remove();
+    return followed;
+  }
+
+  it.each<[string, Record<string, string>, MouseEventInit?]>([
+    ['Ctrl-click', {}, { ctrlKey: true }],
+    ['Cmd-click', {}, { metaKey: true }],
+    ['Shift-click', {}, { shiftKey: true }],
+    ['a middle click', {}, { button: 1 }],
+    ['a link that opens a new tab', { target: '_blank' }],
+    ['a download', { download: '' }],
+    ['an anchor on this page', { href: '#notes' }],
+    ['a link to this page', { href: '/editor' }],
+    ['another site, where beforeunload asks', { href: 'https://example.org/' }],
+  ])('does not ask on %s', (_, attributes, init) => {
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    renderHook(() => useUnsavedGuard(true));
+    expect(click(attributes, init)).toHaveBeenCalled();
+    expect(confirm).not.toHaveBeenCalled();
+  });
+
+  it('asks on a link inside the site, and once even if it ends in a full page load', () => {
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    renderHook(() => useUnsavedGuard(true));
+    expect(click()).not.toHaveBeenCalled();
+
+    confirm.mockReturnValue(true);
+    expect(click()).toHaveBeenCalled();
+    const unload = makeBeforeUnloadEvent();
+    window.dispatchEvent(unload);
+    expect(unload.returnValue).toBe('untouched');
+    expect(confirm).toHaveBeenCalledTimes(2);
   });
 });

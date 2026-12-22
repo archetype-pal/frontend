@@ -38,13 +38,17 @@ import type {
 
 import { browserSafeIiifUrl, isDbId } from '@/lib/annotation-popup-utils';
 
-import { getPopupCardViewData } from '@/lib/manuscript-viewer-popup-utils';
+import {
+  getPopupCardViewData,
+  hasPopupAnnotationChanges,
+} from '@/lib/manuscript-viewer-popup-utils';
 
 import { dbIdFromA9s } from '@/lib/anno-mapping';
 import { useViewerAnnotationLoader } from '@/hooks/manuscript/use-viewer-annotation-loader';
 import { useImageAllographs } from '@/hooks/manuscript/use-image-allographs';
 import { formatAllographLabel } from '@/lib/allograph-labels';
 
+import { useUnsavedGuard } from '@/hooks/backoffice/use-unsaved-guard';
 import { useAnnotationEditorState } from '@/hooks/use-annotation-editor-state';
 import { useAnnotationNotifications } from '@/hooks/manuscript/use-annotation-notifications';
 import { useViewerEditorUiState } from '@/hooks/use-viewer-editor-ui-state';
@@ -269,6 +273,16 @@ export default function ManuscriptViewer({
   } = editorState;
 
   const unsavedChanges = editorState.dirtyCount;
+
+  // A visitor may sketch boxes but cannot save them, so has nothing to lose.
+  useUnsavedGuard(
+    canPersistAnyAnnotations &&
+      !isPublicDemoMode &&
+      (unsavedChanges > 0 ||
+        openPopups.some(
+          (popup) => !isDbId(popup.annotation.id) || hasPopupAnnotationChanges(popup)
+        ))
+  );
 
   const { initialA9sAnnots, setInitialA9sAnnots, annotationsLoadedFor, reloadAnnotations } =
     useViewerAnnotationLoader({
