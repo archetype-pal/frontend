@@ -928,17 +928,19 @@ describe('ManuscriptViewer smoke test', () => {
       expect(asksOnLink()).toBe(true);
     });
 
-    it('asks an editor whose new box went from its popup to Modify', async () => {
+    it('keeps the popup of a new box in Modify, and still asks', async () => {
       await renderViewer(EDITING_CAPS);
       await openPopup(draftAnnotation('local-1'));
       fireEvent.click(screen.getByRole('button', { name: /^Modify/ }));
-      expect(screen.queryByRole('dialog')).toBeNull();
+      expect(screen.getByRole('dialog')).toBeTruthy();
       expect(asksOnLink()).toBe(true);
+    });
 
-      act(() => {
-        annotoriousPropsRef.current!.onSelect?.(null);
-      });
-      expect(asksOnLink()).toBe(false);
+    it('closes the popup of a saved annotation in Modify', async () => {
+      await renderViewer(EDITING_CAPS);
+      await openPopup(savedAnnotation);
+      fireEvent.click(screen.getByRole('button', { name: /^Modify/ }));
+      expect(screen.queryByRole('dialog')).toBeNull();
     });
 
     it('asks an editor about a saved annotation only once it is changed', async () => {

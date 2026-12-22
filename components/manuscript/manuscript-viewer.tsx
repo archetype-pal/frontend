@@ -274,15 +274,11 @@ export default function ManuscriptViewer({
 
   const unsavedChanges = editorState.dirtyCount;
 
-  // Modify closes a new box's popup but leaves the box, not counted as unsaved yet.
-  const [newBoxInModify, setNewBoxInModify] = React.useState(false);
-
   // A visitor may sketch boxes but cannot save them, so has nothing to lose.
   useUnsavedGuard(
     canPersistAnyAnnotations &&
       !isPublicDemoMode &&
       (unsavedChanges > 0 ||
-        newBoxInModify ||
         openPopups.some(
           (popup) => !isDbId(popup.annotation.id) || hasPopupAnnotationChanges(popup)
         ))
@@ -683,7 +679,6 @@ export default function ManuscriptViewer({
   const handleDefaultZoom = React.useCallback(async () => {
     viewerApiRef.current?.goHome();
     viewerApiRef.current?.clearSelection?.();
-    setNewBoxInModify(false);
     viewerApiRef.current?.clearSelectedAnnotationIds?.();
     clearPopupCollection();
     setSelectedAnnotationIds([]);
@@ -722,8 +717,8 @@ export default function ManuscriptViewer({
   const handleModifyTool = React.useCallback(() => {
     if (textLinkingActive && !viewerCapabilities.canModifyAnnotations) return;
     cancelPendingPopupClear();
-    if (openPopups.some((popup) => !isDbId(popup.annotation.id))) setNewBoxInModify(true);
-    clearPopupCollection();
+    // Until its OK, a new box and its letter exist only in the popup.
+    if (openPopups.every((popup) => isDbId(popup.annotation.id))) clearPopupCollection();
     dismissActionNotification(ANNOTATION_SELECTION_TOAST_ID);
     viewerApiRef.current?.enableModify();
     setActiveTool('modify');
@@ -1114,10 +1109,7 @@ export default function ManuscriptViewer({
               confirmDelete={handleConfirmDelete}
               confirmDeleteMany={handleConfirmDeleteMany}
               canModifyAnnotation={canModifyAnnotation}
-              onSelect={(annotation) => {
-                setNewBoxInModify(false);
-                handleSelectAnnotationFromViewer(annotation);
-              }}
+              onSelect={handleSelectAnnotationFromViewer}
               onHover={(annotationId) =>
                 setHoveredRegionGraphId(
                   annotationId && isDbId(annotationId) ? Number(annotationId.slice(3)) : null

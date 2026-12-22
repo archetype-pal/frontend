@@ -76,11 +76,14 @@ describe('ManuscriptAnnotorious', () => {
     expect(onDelete).not.toHaveBeenCalled();
   });
 
-  describe('Escape with a new box selected', () => {
+  describe('with a new box', () => {
     const newBox = () => document.querySelector('.a9s-annotation.selected');
 
-    async function drawBox() {
-      const api = await renderViewer({ disableEditor: true });
+    async function drawBox(
+      viewer?: ViewerApi,
+      props: Partial<Parameters<typeof ManuscriptAnnotorious>[0]> = {}
+    ) {
+      const api = viewer ?? (await renderViewer({ disableEditor: true, ...props }));
       const layer = document.querySelector<SVGSVGElement>('svg.a9s-annotationlayer')!;
       // The SVG geometry Annotorious draws with, which jsdom lacks.
       Object.assign(layer, {
@@ -94,8 +97,9 @@ describe('ManuscriptAnnotorious', () => {
       const measured = vi
         .spyOn(Element.prototype, 'getBoundingClientRect')
         .mockReturnValue({ x: 0, y: 0, left: 0, top: 0, width: 50, height: 50 } as DOMRect);
+      if (!viewer) api.enableDraw();
       await act(async () => {
-        api.enableDraw();
+        await settle();
         fireEvent.pointerDown(layer, { button: 0, isPrimary: true, clientX: 10, clientY: 10 });
         fireEvent.mouseMove(layer, { clientX: 60, clientY: 60 });
         fireEvent.mouseUp(document, { button: 0, clientX: 60, clientY: 60 });
@@ -103,6 +107,7 @@ describe('ManuscriptAnnotorious', () => {
       });
       measured.mockRestore();
       expect(newBox()).not.toBeNull();
+      return api;
     }
 
     async function send(
@@ -117,11 +122,40 @@ describe('ManuscriptAnnotorious', () => {
       });
     }
 
-    it('discards the box', async () => {
+    it('discards the box on Escape', async () => {
       await drawBox();
       await send('keydown');
       await send('keyup');
       expect(newBox()).toBeNull();
+    });
+
+    it('can still draw after an Escape with nothing selected', async () => {
+      const api = await drawBox();
+      for (let press = 0; press < 2; press += 1) {
+        await send('keydown');
+        await send('keyup');
+      }
+      await drawBox(api);
+    });
+
+    it('leaves a reshaped new box to its popup, which knows its letter', async () => {
+      const onUpdate = vi.fn();
+      const api = await drawBox(undefined, { onUpdate });
+      await act(async () => {
+        api.enableModify();
+        await settle();
+      });
+      const handle = document.querySelector('.a9s-annotation.selected .a9s-handle')!;
+      await act(async () => {
+        fireEvent.mouseDown(handle, { button: 0, clientX: 60, clientY: 60 });
+        fireEvent.mouseMove(document.querySelector('svg.a9s-annotationlayer')!, {
+          clientX: 80,
+          clientY: 80,
+        });
+        fireEvent.mouseUp(document, { button: 0, clientX: 80, clientY: 80 });
+        await settle();
+      });
+      expect(onUpdate).not.toHaveBeenCalled();
     });
 
     it('discards the box from a checkbox too, where nobody is typing', async () => {

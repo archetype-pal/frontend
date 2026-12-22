@@ -35,6 +35,7 @@ import {
   CommandSeparator,
 } from '@/components/ui/command';
 import { useRecentEntities } from '@/hooks/backoffice/use-recent-entities';
+import { mayLeavePage } from '@/hooks/backoffice/use-unsaved-guard';
 import { useModelLabels } from '@/contexts/model-labels-context';
 
 interface NavEntry {
@@ -215,7 +216,7 @@ export function SearchCommand({ open, onOpenChange }: SearchCommandProps) {
 
   function navigate(href: string) {
     onOpenChange(false);
-    router.push(href);
+    if (mayLeavePage()) router.push(href);
   }
 
   return (

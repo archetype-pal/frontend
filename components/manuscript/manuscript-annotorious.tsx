@@ -752,7 +752,8 @@ export default function ManuscriptAnnotorious({
             if (currentMode !== 'modify') return;
 
             const selected = anno.getSelected?.();
-            if (!selected) return;
+            // A new box has no id until its popup's OK, which takes the new shape with it.
+            if (!selected?.id) return;
 
             onUpdateRef.current?.({
               ...selected,
@@ -1556,6 +1557,9 @@ export default function ManuscriptAnnotorious({
       if (event.key !== 'Escape') return;
       // defaultPrevented is settled by now: every keydown listener has run.
       if (!press || press.defaultPrevented) event.stopPropagation();
+      // A plain Escape also stops Annotorious drawing, though the Draw tool stays on.
+      else if (viewerRef.current?.classList.contains('osd-mode-draw'))
+        window.setTimeout(() => annoRef.current?.setDrawingEnabled(true), 0);
       press = null;
     };
 
