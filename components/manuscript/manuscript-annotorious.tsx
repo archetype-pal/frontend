@@ -512,6 +512,10 @@ export default function ManuscriptAnnotorious({
       viewer = OpenSeadragonCtor({ ...opts, tileSources });
       osdRef.current = viewer;
 
+      // OSD focuses its canvas on click: without preventScroll the page jumps and the click misses.
+      const { canvas } = viewer;
+      canvas.focus = () => HTMLElement.prototype.focus.call(canvas, { preventScroll: true });
+
       viewer.addHandler('open-failed', (event: { message?: string }) => {
         if (!isMounted) return;
         setState({
@@ -683,8 +687,11 @@ export default function ManuscriptAnnotorious({
             autoCommitDrawSelectionsRef.current &&
             currentMode === 'draw';
 
+          // cancelSelected settles later; until then getSelected still returns the old annotation.
+          let clearPending = false;
+
           const reselectCurrentAnnotation = () => {
-            const selected = anno.getSelected?.();
+            const selected = clearPending ? null : anno.getSelected?.();
             if (!selected?.id) return;
 
             selectedDisplayIdRef.current = selected.id;
@@ -1366,7 +1373,9 @@ export default function ManuscriptAnnotorious({
               const result = annoRef.current?.cancelSelected?.();
 
               if (result && typeof result === 'object' && 'then' in result) {
+                clearPending = true;
                 void result.then(() => {
+                  clearPending = false;
                   if (annoRef.current) {
                     annoRef.current.readOnly =
                       currentMode === 'draw' || currentMode === 'modify' ? false : true;
