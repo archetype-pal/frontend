@@ -76,8 +76,7 @@ export function PopupShell({
   const dialogRef = React.useRef<HTMLDivElement>(null);
 
   // Drawing leaves focus on whatever armed the tool. Take it, so Enter confirms
-  // the new draft. The dialog rather than its OK button: Space is a viewer
-  // shortcut and would press a focused button.
+  // the new draft.
   React.useEffect(() => {
     if (isDraftAnnotation) dialogRef.current?.focus({ preventScroll: true });
   }, [isDraftAnnotation]);

@@ -89,6 +89,7 @@ export function StandardAnnotationEditor({
   const t = useTranslations('annotation');
   const { getPluralLabel } = useModelLabels();
   const allographSelectRef = React.useRef<SearchableSelectHandle>(null);
+  const okButtonRef = React.useRef<HTMLButtonElement>(null);
 
   const standardPopupTab = ['details', 'components', 'positions', 'notes'].includes(popupTab)
     ? popupTab
@@ -152,6 +153,7 @@ export function StandardAnnotationEditor({
             emptyText={t('popup.editor.noAllographsFound')}
             clearLabel={t('popup.editor.chooseAllograph')}
             contentClassName="z-[250]"
+            focusAfterPickRef={isExisting ? undefined : okButtonRef}
           />
         </div>
       )}
@@ -406,7 +408,12 @@ export function StandardAnnotationEditor({
         {isExisting ? t('popup.editor.cancel') : t('popup.editor.discard')}
       </Button>
       <Button
+        ref={okButtonRef}
         onClick={onConfirmDraftAnnotation}
+        // Picking an allograph with Enter moves focus here; if held, it must not press OK too.
+        onKeyDown={(event) => {
+          if (event.key === 'Enter' && event.repeat) event.preventDefault();
+        }}
         disabled={isExisting && !hasLocalChanges}
         type="button"
       >
