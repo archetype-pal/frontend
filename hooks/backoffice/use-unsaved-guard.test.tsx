@@ -74,8 +74,8 @@ describe('useUnsavedGuard on Back and Forward', () => {
   });
 
   /** What the browser fires before it moves; true if the page may be left. */
-  function navigate(path: string, navigationType = 'traverse') {
-    const event = Object.assign(new Event('navigate', { cancelable: true }), {
+  function navigate(path: string, navigationType = 'traverse', cancelable = true) {
+    const event = Object.assign(new Event('navigate', { cancelable }), {
       navigationType,
       destination: { url: new URL(path, window.location.href).href },
     });
@@ -105,13 +105,14 @@ describe('useUnsavedGuard on Back and Forward', () => {
     expect(window.history.length).toBe(length);
   });
 
-  it('does not ask once saved, for a hash on this page, or for a link the router follows', () => {
+  it('does not ask once saved, for another view of this page, or when it has no say', () => {
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
     const { rerender } = renderHook(({ dirty }) => useUnsavedGuard(dirty), {
       initialProps: { dirty: true },
     });
-    expect(navigate('/editor#notes')).toBe(true);
+    expect(navigate('/editor?graph=1#notes')).toBe(true);
     expect(navigate('/list', 'push')).toBe(true);
+    expect(navigate('/list', 'traverse', false)).toBe(true);
     rerender({ dirty: false });
     expect(navigate('/list')).toBe(true);
     expect(confirm).not.toHaveBeenCalled();
@@ -148,17 +149,20 @@ describe('useUnsavedGuard and link clicks', () => {
     vi.restoreAllMocks();
   });
 
-  /** Clicks a link; the result was called if the click got through to it. */
+  /** Clicks a link. 'stopped' means that neither the router nor the browser follows it. */
   function click(attributes: Record<string, string> = {}, init: MouseEventInit = {}) {
     const link = document.body.appendChild(document.createElement('a'));
     for (const [name, value] of Object.entries({ href: '/next', ...attributes })) {
       link.setAttribute(name, value);
     }
-    const followed = vi.fn((event: Event) => event.preventDefault());
-    link.addEventListener('click', followed);
-    fireEvent.click(link, init);
+    let reached = false;
+    link.addEventListener('click', (event) => {
+      reached = true;
+      event.preventDefault();
+    });
+    const prevented = !fireEvent.click(link, init);
     link.remove();
-    return followed;
+    return reached ? 'followed' : prevented ? 'stopped' : 'followed by the browser alone';
   }
 
   it.each<[string, Record<string, string>, MouseEventInit?]>([
@@ -169,25 +173,35 @@ describe('useUnsavedGuard and link clicks', () => {
     ['a link that opens a new tab', { target: '_blank' }],
     ['a download', { download: '' }],
     ['an anchor on this page', { href: '#notes' }],
-    ['a link to this page', { href: '/editor' }],
+    ['another view of this page', { href: '/editor?graph=1' }],
     ['another site, where beforeunload asks', { href: 'https://example.org/' }],
   ])('does not ask on %s', (_, attributes, init) => {
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
     renderHook(() => useUnsavedGuard(true));
-    expect(click(attributes, init)).toHaveBeenCalled();
+    expect(click(attributes, init)).toBe('followed');
     expect(confirm).not.toHaveBeenCalled();
   });
 
   it('asks on a link inside the site, and once even if it ends in a full page load', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    const asksOnUnload = () => {
+      const unload = makeBeforeUnloadEvent();
+      window.dispatchEvent(unload);
+      return unload.returnValue === '';
+    };
     renderHook(() => useUnsavedGuard(true));
-    expect(click()).not.toHaveBeenCalled();
+    expect(click()).toBe('stopped');
 
     confirm.mockReturnValue(true);
-    expect(click()).toHaveBeenCalled();
-    const unload = makeBeforeUnloadEvent();
-    window.dispatchEvent(unload);
-    expect(unload.returnValue).toBe('untouched');
-    expect(confirm).toHaveBeenCalledTimes(2);
+    expect(click()).toBe('followed');
+    expect(asksOnUnload()).toBe(false);
+
+    // Still here: the yes covers neither another link nor a later reload.
+    confirm.mockReturnValue(false);
+    expect(click()).toBe('stopped');
+    vi.advanceTimersByTime(5001);
+    expect(asksOnUnload()).toBe(true);
+    vi.useRealTimers();
   });
 });

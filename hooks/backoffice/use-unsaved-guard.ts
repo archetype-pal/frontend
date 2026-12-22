@@ -3,7 +3,7 @@
 import { useEffect } from 'react';
 import { useTranslations } from 'next-intl';
 
-const withoutHash = (url: string | null) => (url ?? '').split('#', 1)[0];
+const pathOf = (url: string | null) => (url ?? '').split(/[?#]/, 1)[0];
 
 let askToLeave: (() => boolean) | null = null;
 
@@ -26,7 +26,6 @@ export function useUnsavedGuard(dirty: boolean) {
     let leavingUntil = 0;
 
     function mayLeave() {
-      if (Date.now() < leavingUntil) return true;
       if (!window.confirm(t('discardUnsavedChanges'))) return false;
       // One yes also covers the beforeunload that follows when the router falls
       // back to a full page load. It expires, in case nothing happens.
@@ -48,7 +47,7 @@ export function useUnsavedGuard(dirty: boolean) {
     // Chrome lets a page refuse only once until the user next clicks or types in it.
     function onNavigate(e: NavigateEvent) {
       if (e.navigationType !== 'traverse' || !e.cancelable) return;
-      if (withoutHash(e.destination.url) === withoutHash(window.location.href)) return;
+      if (pathOf(e.destination.url) === pathOf(window.location.href)) return;
       if (!mayLeave()) e.preventDefault();
     }
 
@@ -60,7 +59,7 @@ export function useUnsavedGuard(dirty: boolean) {
       // Opens elsewhere, downloads, or stays on this page.
       if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       if ((anchor.target && anchor.target !== '_self') || anchor.hasAttribute('download')) return;
-      if (withoutHash(anchor.href) === withoutHash(window.location.href)) return;
+      if (pathOf(anchor.href) === pathOf(window.location.href)) return;
       // Another site: beforeunload asks.
       if (anchor.origin !== window.location.origin) return;
 

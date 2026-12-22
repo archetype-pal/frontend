@@ -124,6 +124,16 @@ describe('ManuscriptAnnotorious', () => {
       expect(newBox()).toBeNull();
     });
 
+    it('discards the box from a checkbox too, where nobody is typing', async () => {
+      await drawBox();
+      const checkbox = document.body.appendChild(document.createElement('input'));
+      checkbox.type = 'checkbox';
+      await send('keydown', checkbox);
+      checkbox.remove();
+      await send('keyup');
+      expect(newBox()).toBeNull();
+    });
+
     it('keeps the box when a menu or panel used the key, even if it is held down', async () => {
       await drawBox();
       // Attached last, as by a menu that opens after the viewer has mounted.

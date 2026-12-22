@@ -1548,7 +1548,9 @@ export default function ManuscriptAnnotorious({
 
     const onKeyDownCapture = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' || event.repeat) return;
-      press = isEditableTarget(event.target) ? null : event;
+      const typing =
+        isEditableTarget(event.target) && !(event.target as Element).matches('[type="checkbox"]');
+      press = typing ? null : event;
     };
     const onKeyUpCapture = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
