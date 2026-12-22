@@ -12,10 +12,11 @@ export function charterFolioHref(charter: Pick<Charter, 'item_part' | 'item_imag
   return `/manuscripts/${charter.item_part}/images/${charter.item_image}`;
 }
 
+/** The viewer's text view, on the charter's text: an image has at most one of each type. */
 export function charterTextHref(
-  charter: Pick<Charter, 'item_part' | 'item_image' | 'image_text'>
+  charter: Pick<Charter, 'item_part' | 'item_image' | 'type'>
 ): string {
-  return `${charterFolioHref(charter)}/texts/${charter.image_text}`;
+  return `${charterFolioHref(charter)}#mode=text&panel=${charter.type.toLowerCase()}`;
 }
 
 /** "Cotton Ch. xviii.28, face", or nothing when the charter has no shelfmark. */

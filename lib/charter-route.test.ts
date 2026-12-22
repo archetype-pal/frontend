@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { charterFolioHref, charterName, charterTextHref } from './charter-route';
 
 const CHARTER = {
-  image_text: 599,
+  type: 'Transcription',
   item_image: 7131,
   item_part: 703,
   shelfmark: 'Cotton Ch. xviii.28',
@@ -15,8 +15,10 @@ describe('charter routes', () => {
     expect(charterFolioHref(CHARTER)).toBe('/manuscripts/703/images/7131');
   });
 
-  it('opens the text on the image text tab', () => {
-    expect(charterTextHref(CHARTER)).toBe('/manuscripts/703/images/7131/texts/599');
+  it('opens the text in the viewer, by its type', () => {
+    expect(charterTextHref(CHARTER)).toBe(
+      '/manuscripts/703/images/7131#mode=text&panel=transcription'
+    );
   });
 });
 
