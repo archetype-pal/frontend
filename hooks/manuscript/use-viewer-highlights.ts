@@ -3,6 +3,7 @@
 import * as React from 'react';
 
 import { formatAllographLabel } from '@/lib/allograph-labels';
+import { isDbId } from '@/lib/annotation-popup-utils';
 import { isGlyphAnnotation } from '@/lib/manuscript-viewer-annotation-types';
 import type {
   Annotation as A9sAnnotation,
@@ -57,9 +58,11 @@ export function useViewerHighlights({
 
   const highlightedIds = React.useMemo(() => {
     if (highlightAllographId != null) {
+      // Saved boxes only: the highlight would hide the colour that marks an unsaved one.
       return a9sSnapshot
         .filter(
           (a) =>
+            isDbId(a.id) &&
             isGlyphAnnotation(a) &&
             (a as A9sWithMeta)._meta?.allographId === highlightAllographId &&
             a.id !== popupAnnotationId

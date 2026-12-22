@@ -169,7 +169,8 @@ export function getPopupCardViewData(
   const isDraft = !isDbId(annotation.id);
 
   const draftText = popupRecord.draftAllographText.trim();
-  const allographName = allographNameById.get(popupRecord.draftAllographId ?? -1);
+  const allographId = popupRecord.draftAllographId;
+  const allographName = allographId == null ? undefined : allographNameById.get(allographId);
   // A saved annotation's text is a copy of the name from load time, so it goes
   // stale on a rename; a draft's text may be typed by hand.
   const liveAllographTitle = isDraft ? draftText || allographName : allographName || draftText;
