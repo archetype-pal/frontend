@@ -13,6 +13,7 @@ import { useRouter } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { useAuth } from '@/contexts/auth-context';
+import { mayLeavePage } from '@/hooks/backoffice/use-unsaved-guard';
 import { getAuthSessionId } from '@/lib/auth-session';
 import { backofficeKeys } from '@/lib/backoffice/query-keys';
 import {
@@ -278,7 +279,9 @@ export function UploadManagerProvider({ children }: { children: React.ReactNode 
         description: tRef.current('uploads.toast.reindexBody'),
         action: {
           label: tRef.current('uploads.toast.reindexAction'),
-          onClick: () => router.push('/backoffice/search-engine'),
+          onClick: () => {
+            if (mayLeavePage()) router.push('/backoffice/search-engine');
+          },
         },
       });
     },
