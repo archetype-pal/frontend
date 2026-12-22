@@ -50,9 +50,70 @@ async function renderViewer(props: Partial<Parameters<typeof ManuscriptAnnotorio
       {...props}
     />
   );
-  await waitFor(() => expect(api?.getAnnotations()).toHaveLength(1));
+  // The first render also loads OpenSeadragon and Annotorious.
+  await waitFor(() => expect(api?.getAnnotations()).toHaveLength(1), { timeout: 4000 });
   return api as unknown as ViewerApi;
 }
+
+describe('opening an annotation with a click', () => {
+  const saved: Annotation = { ...savedGlyph, id: 'db:1' };
+  const selected = () => document.querySelector('.a9s-annotation.selected');
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  async function renderSelected() {
+    const api = await renderViewer({ initialAnnotations: [saved], disableEditor: true });
+    await act(async () => {
+      api.selectAnnotationById?.(saved.id);
+      await settle();
+    });
+    expect(selected()).not.toBeNull();
+    return api;
+  }
+
+  it('focuses the canvas without scrolling the page to it', async () => {
+    const focus = vi.spyOn(HTMLElement.prototype, 'focus');
+    await renderViewer();
+    const canvas = document.querySelector<HTMLElement>('.openseadragon-canvas')!;
+
+    // OpenSeadragon's own call on a click.
+    canvas.focus();
+
+    expect(focus).toHaveBeenCalledExactlyOnceWith({ preventScroll: true });
+    expect(document.activeElement).toBe(canvas);
+  });
+
+  // Closing a popup calls both in a row. A box left selected ignores the next click.
+  it('leaves nothing selected after clearSelection and enablePan', async () => {
+    const api = await renderSelected();
+
+    await act(async () => {
+      api.clearSelection();
+      api.enablePan();
+      await settle();
+    });
+
+    expect(selected()).toBeNull();
+  });
+
+  it('keeps a live selection through enableModify and enablePan', async () => {
+    const api = await renderSelected();
+
+    await act(async () => {
+      api.enableModify();
+      await settle();
+    });
+    expect(selected()?.classList.contains('editable')).toBe(true);
+
+    await act(async () => {
+      api.enablePan();
+      await settle();
+    });
+    expect(selected()?.classList.contains('editable')).toBe(false);
+  });
+});
 
 describe('ManuscriptAnnotorious', () => {
   it('keeps a selected annotation when the Delete key is pressed', async () => {
