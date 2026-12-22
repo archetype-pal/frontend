@@ -74,14 +74,16 @@ export const SearchableSelect = React.forwardRef<SearchableSelectHandle, Searcha
 
     const selectAndClose = React.useCallback(
       (nextValue: string | null) => {
+        // Until its closing animation ends the list still gets keys: a quick second Enter
+        // would pick its first entry, the clear one.
+        if (!open) return;
         onValueChange(nextValue);
         resetTransientState();
         setOpen(false);
-        // Now rather than in onCloseAutoFocus: until the closing animation ends, a quick
-        // second Enter would still reach the list and pick its first entry, the clear one.
+        // Now rather than in onCloseAutoFocus, so that a second Enter already lands there.
         if (nextValue !== null) focusAfterPickRef?.current?.focus();
       },
-      [onValueChange, resetTransientState, focusAfterPickRef]
+      [open, onValueChange, resetTransientState, focusAfterPickRef]
     );
 
     const openAndFocus = React.useCallback(() => {
