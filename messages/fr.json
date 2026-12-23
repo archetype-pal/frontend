@@ -93,6 +93,7 @@
     "filtersHide": "Masquer le panneau de filtres",
     "filtersShowHint": "Afficher les filtres (Alt+F)",
     "filtersHideHint": "Masquer les filtres (Alt+F)",
+    "textCoverage": "Textes transcrits : {transcribed, number}/{total, number} · Textes traduits : {translated, number}/{total, number}",
     "noFilters": "Aucun filtre pour ce type",
     "activeFiltersCount": "Filtres actifs ({count})",
     "loadingTimeline": "Chargement de la chronologie…",
