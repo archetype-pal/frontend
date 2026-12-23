@@ -314,6 +314,13 @@
       "rightsStatement": "Rechteangabe",
       "none": "Für dieses Bild sind keine Urheberrechtsangaben erfasst."
     },
+    "colourKey": {
+      "title": "Farben der Kästchen",
+      "draft": "Neu, noch nicht gespeichert",
+      "undescribed": "Noch nicht beschrieben",
+      "described": "Beschrieben: hat Merkmale",
+      "highlight": "Hervorgehoben: in einer Liste gewählt oder unter dem Zeiger"
+    },
     "shortcuts": {
       "title": "Tastenkombinationen",
       "description": "Bewegen Sie sich schneller im Bild und arbeiten Sie effizienter.",

@@ -314,6 +314,13 @@
       "rightsStatement": "Rights statement",
       "none": "No copyright information has been recorded for this image."
     },
+    "colourKey": {
+      "title": "Box colours",
+      "draft": "New, not saved yet",
+      "undescribed": "Not described yet",
+      "described": "Described: has features",
+      "highlight": "Highlighted: chosen or pointed at in a list"
+    },
     "shortcuts": {
       "title": "Keyboard shortcuts",
       "description": "Move around and work the image faster.",

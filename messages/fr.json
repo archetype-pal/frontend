@@ -314,6 +314,13 @@
       "rightsStatement": "Déclaration de droits",
       "none": "Aucune information sur les droits d'auteur n'est enregistrée pour cette image."
     },
+    "colourKey": {
+      "title": "Couleurs des cadres",
+      "draft": "Nouveau, pas encore enregistré",
+      "undescribed": "Pas encore décrit",
+      "described": "Décrit : a des traits",
+      "highlight": "Mis en évidence : choisi ou survolé dans une liste"
+    },
     "shortcuts": {
       "title": "Raccourcis clavier",
       "description": "Naviguez et travaillez l'image plus rapidement.",
