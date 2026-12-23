@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import { useTranslations } from 'next-intl';
 
 import { Button } from '@/components/ui/button';
 import { ResizeHandle } from '@/components/ui/resize-handle';
@@ -51,6 +52,41 @@ interface AnnotationFilterPanelProps {
 }
 
 const CHECKBOX = 'h-4 w-4 rounded border-input';
+
+/** The box colours, from the tokens that paint them on the image (`--c-annot-*`, globals.css). */
+const COLOUR_KEY = [
+  'draft',
+  'undescribed',
+  'described',
+  'highlight',
+  'current-selected',
+  'editorial',
+] as const;
+
+function ColourKey({ withEditorial }: { withEditorial: boolean }) {
+  const t = useTranslations('manuscript.colourKey');
+  return (
+    <div className="mt-5">
+      <h4 className="mb-2 text-sm font-semibold text-foreground">{t('title')}</h4>
+      <Separator className="mb-2" />
+      <ul className="space-y-1.5 px-2">
+        {COLOUR_KEY.filter((name) => withEditorial || name !== 'editorial').map((name) => {
+          const hsl = `var(--c-annot-${name}-h) var(--c-annot-${name}-s) var(--c-annot-${name}-l)`;
+          return (
+            <li key={name} className="flex items-center gap-2 text-sm text-foreground">
+              <span
+                aria-hidden
+                className="h-4 w-4 shrink-0 border-[3px]"
+                style={{ borderColor: `hsl(${hsl})`, backgroundColor: `hsl(${hsl} / 0.18)` }}
+              />
+              {t(name)}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
 
 /**
  * One visibility/focus list (Allographs or Hands): a header with "Toggle All",
@@ -223,6 +259,8 @@ export function AnnotationFilterPanel({
             </label>
           )}
         </div>
+
+        <ColourKey withEditorial={showEditorialToggle} />
 
         {/* Allographs — checkbox toggles visibility; the name highlights + opens examples */}
         <FilterSection
