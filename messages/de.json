@@ -93,6 +93,7 @@
     "filtersHide": "Filterbereich ausblenden",
     "filtersShowHint": "Filter anzeigen (Alt+F)",
     "filtersHideHint": "Filter ausblenden (Alt+F)",
+    "textCoverage": "Transkribierte Texte: {transcribed, number}/{total, number} · Übersetzte Texte: {translated, number}/{total, number}",
     "noFilters": "Keine Filter für diesen Typ",
     "activeFiltersCount": "Aktive Filter ({count})",
     "loadingTimeline": "Zeitleiste wird geladen…",

@@ -93,6 +93,7 @@
     "filtersHide": "Hide filters panel",
     "filtersShowHint": "Show filters (Alt+F)",
     "filtersHideHint": "Hide filters (Alt+F)",
+    "textCoverage": "Texts transcribed: {transcribed, number}/{total, number} · Texts translated: {translated, number}/{total, number}",
     "noFilters": "No filters for this type",
     "activeFiltersCount": "Active filters ({count})",
     "loadingTimeline": "Loading timeline…",

@@ -79,6 +79,17 @@ export function SearchPage({ resultType: initialType }: { resultType?: ResultTyp
   const canAnnotate = Boolean(user?.capabilities?.annotate);
   const typeLabel = resolveResultTypeLabel(s.resultType, getLabel);
   const activeCount = s.countsByType[s.resultType];
+  // How much of the corpus the Texts tab covers: only true while nothing narrows the texts.
+  const textTypes = s.awaitingResults ? undefined : s.data.facetDistribution?.text_type;
+  const manuscriptCount = s.countsByType.manuscripts;
+  const showTextCoverage =
+    s.resultType === 'texts' &&
+    textTypes !== undefined &&
+    manuscriptCount !== undefined &&
+    !s.submittedKeyword &&
+    !s.advancedSearch.enabled &&
+    s.activeFilterCount === 0 &&
+    Object.keys(s.queryState.extraParams ?? {}).length === 0;
   const router = useRouter();
   const { isSectionEnabled, getCategoryConfig } = useSiteFeatures();
   const { textDisplay } = getCategoryConfig(s.resultType);
@@ -567,6 +578,15 @@ export function SearchPage({ resultType: initialType }: { resultType?: ResultTyp
                 onClearAll={s.handleClearAllFilters}
               />
             </div>
+          )}
+          {showTextCoverage && (
+            <p className="border-b border-border/70 bg-background px-3 py-2 text-sm text-muted-foreground tabular-nums sm:px-4">
+              {t('textCoverage', {
+                transcribed: textTypes.Transcription ?? 0,
+                translated: textTypes.Translation ?? 0,
+                total: manuscriptCount,
+              })}
+            </p>
           )}
           <div className="flex flex-col">
             {s.isFetching && !s.isLoading && (
