@@ -318,8 +318,10 @@
       "title": "Couleurs des cadres",
       "draft": "Nouveau, pas encore enregistré",
       "undescribed": "Pas encore décrit",
-      "described": "Décrit : a des traits",
-      "highlight": "Mis en évidence : choisi ou survolé dans une liste"
+      "described": "Décrit : a des caractéristiques",
+      "highlight": "Mis en évidence : choisi ou survolé dans une liste",
+      "current-selected": "Sélectionné",
+      "editorial": "Éditorial"
     },
     "shortcuts": {
       "title": "Raccourcis clavier",

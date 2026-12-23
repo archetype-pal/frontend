@@ -319,7 +319,9 @@
       "draft": "New, not saved yet",
       "undescribed": "Not described yet",
       "described": "Described: has features",
-      "highlight": "Highlighted: chosen or pointed at in a list"
+      "highlight": "Highlighted: chosen or pointed at in a list",
+      "current-selected": "Selected",
+      "editorial": "Editorial"
     },
     "shortcuts": {
       "title": "Keyboard shortcuts",

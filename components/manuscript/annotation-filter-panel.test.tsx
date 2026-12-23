@@ -3,7 +3,10 @@ import { expect, it, vi } from 'vitest';
 
 import { AnnotationFilterPanel } from './annotation-filter-panel';
 
-it('says what the box colours mean', () => {
+it.each([
+  ['a visitor', false],
+  ['someone who sees editorial boxes', true],
+])('tells %s what the box colours mean', (_, editorial) => {
   const noop = vi.fn();
   render(
     <AnnotationFilterPanel
@@ -15,7 +18,7 @@ it('says what the box colours mean', () => {
       hands={[]}
       selectedAllographIds={[]}
       selectedHandIds={[]}
-      showEditorialToggle={false}
+      showEditorialToggle={editorial}
       showEditorial={false}
       showPublicAnnotations
       onClose={noop}
@@ -33,5 +36,7 @@ it('says what the box colours mean', () => {
     'Not described yet',
     'Described: has features',
     'Highlighted: chosen or pointed at in a list',
+    'Selected',
+    ...(editorial ? ['Editorial'] : []),
   ]);
 });

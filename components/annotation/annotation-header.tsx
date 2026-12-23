@@ -211,7 +211,7 @@ export function AnnotationHeader({
               <span
                 className={cn(
                   'inline-flex h-6 min-w-6 items-center justify-center rounded px-1.5 text-sm font-medium',
-                  // Pink, as an unsaved box is on the image, where amber means "not described";
+                  // Pink like a new box on the image, where amber means "not described";
                   // a zero count stays muted so it recedes.
                   unsavedCount > 0
                     ? 'bg-fuchsia-400/20 text-fuchsia-700 dark:text-fuchsia-300'
