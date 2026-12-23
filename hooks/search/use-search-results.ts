@@ -62,5 +62,6 @@ export function useSearchResults(resultType: ResultType, queryState: QueryState,
     dataResultType,
     isFetching: query.isFetching,
     isLoading: query.isLoading,
+    isPlaceholderData: query.isPlaceholderData,
   };
 }

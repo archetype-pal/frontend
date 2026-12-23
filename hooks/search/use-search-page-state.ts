@@ -102,7 +102,7 @@ export function useSearchPageState(initialType?: ResultType) {
     itemDateName: getLabel('fieldItemDate'),
   });
 
-  const { data, dataResultType, isFetching, isLoading } = useSearchResults(
+  const { data, dataResultType, isFetching, isLoading, isPlaceholderData } = useSearchResults(
     resultType,
     queryHook.queryState,
     submittedKeyword
@@ -324,6 +324,7 @@ export function useSearchPageState(initialType?: ResultType) {
     sortOrdering,
     isFetching,
     isLoading,
+    isPlaceholderData,
     awaitingResults,
     filtered,
     timelineDistribution,

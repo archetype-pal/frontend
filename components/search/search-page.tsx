@@ -85,7 +85,7 @@ export function SearchPage({ resultType: initialType }: { resultType?: ResultTyp
   const showTextCoverage =
     s.resultType === 'texts' &&
     textTypes !== undefined &&
-    manuscriptCount !== undefined &&
+    !!manuscriptCount &&
     !s.submittedKeyword &&
     !s.advancedSearch.enabled &&
     s.activeFilterCount === 0 &&
@@ -581,11 +581,14 @@ export function SearchPage({ resultType: initialType }: { resultType?: ResultTyp
           )}
           {showTextCoverage && (
             <p className="border-b border-border/70 bg-background px-3 py-2 text-sm text-muted-foreground tabular-nums sm:px-4">
-              {t('textCoverage', {
-                transcribed: textTypes.Transcription ?? 0,
-                translated: textTypes.Translation ?? 0,
-                total: manuscriptCount,
-              })}
+              {/* Until the new results arrive, the figures are still the last query's. */}
+              {s.isPlaceholderData
+                ? '\u00a0'
+                : t('textCoverage', {
+                    transcribed: textTypes.Transcription ?? 0,
+                    translated: textTypes.Translation ?? 0,
+                    total: manuscriptCount,
+                  })}
             </p>
           )}
           <div className="flex flex-col">
