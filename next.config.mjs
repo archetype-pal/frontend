@@ -17,12 +17,17 @@ const nextConfig = {
   },
   async redirects() {
     return [
-      // Archetype 2's tag pages, which scholarly citations of a blog series point to.
+      // Archetype 2's blog pages, which publications cite. Its posts are in
+      // app/(site)/blog, and its records and searches in app/(site)/digipal.
+      { source: '/blog', destination: '/publications/blogs', permanent: true },
+      { source: '/blog/tag/:slug', destination: '/publications/tags/:slug', permanent: true },
+      { source: '/blog/category/news', destination: '/publications/news', permanent: true },
       {
-        source: '/blog/tag/:slug',
-        destination: '/publications/tags/:slug',
+        source: '/blog/category/feature-of-the-month',
+        destination: '/publications/feature',
         permanent: true,
       },
+      { source: '/blog/category/:rest*', destination: '/publications/blogs', permanent: true },
     ];
   },
   // External hosts used across the app (IIIF thumbnails keep `unoptimized` per-image).
