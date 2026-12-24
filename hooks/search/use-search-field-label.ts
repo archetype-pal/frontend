@@ -11,8 +11,8 @@ export function useSearchFieldLabel(resultType?: string): (attribute: string) =>
 
   return useCallback(
     (attribute: string) => {
-      // A site can add a sortable attribute without shipping a translation for
-      // it; fall back to a humanized name rather than rendering a raw key.
+      // The API can list a field that has no translation yet; fall back to a
+      // humanized name rather than rendering a raw key.
       const key = `sortFields.${sortLabelKey(attribute, resultType)}`;
       const translated = t.has(key) ? t(key, { itemDate: getLabel('fieldItemDate') }) : '';
       return translated || humanizeSortField(attribute);

@@ -682,6 +682,22 @@ function decodeQueryBuilderRoot(raw: string): QueryGroup | null {
   }
 }
 
+/** Links and saved searches from before the year fields compared `date`, which is a label. */
+function withYearFields(condition: QueryCondition): QueryBuilderNode {
+  if (condition.field !== 'date') return condition;
+  const from: QueryCondition = { ...condition, field: 'date_min', op: 'gte', valueTo: undefined };
+  if (condition.op === 'gte') return from;
+  if (condition.op === 'lte') return { ...condition, field: 'date_max' };
+  if (condition.op !== 'between') return condition;
+  const to: QueryCondition = { ...from, id: newId(), field: 'date_max', op: 'lte' };
+  return {
+    id: newId(),
+    t: 'group',
+    op: 'AND',
+    items: [from, { ...to, value: condition.valueTo ?? '' }],
+  };
+}
+
 function migrateQueryBuilderRoot(data: unknown): QueryGroup | null {
   if (!data || typeof data !== 'object') return null;
   const o = data as Record<string, unknown>;
@@ -697,14 +713,16 @@ function migrateQueryBuilderRoot(data: unknown): QueryGroup | null {
       const nested = migrateQueryBuilderRoot(item);
       if (nested) items.push(nested);
     } else if (it.t === 'cond') {
-      items.push({
-        id: typeof it.id === 'string' ? it.id : newId(),
-        t: 'cond',
-        field: String(it.field ?? ''),
-        op: (it.op as ConditionOperator) || 'is',
-        value: String(it.value ?? ''),
-        valueTo: it.valueTo != null ? String(it.valueTo) : undefined,
-      });
+      items.push(
+        withYearFields({
+          id: typeof it.id === 'string' ? it.id : newId(),
+          t: 'cond',
+          field: String(it.field ?? ''),
+          op: (it.op as ConditionOperator) || 'is',
+          value: String(it.value ?? ''),
+          valueTo: it.valueTo != null ? String(it.valueTo) : undefined,
+        })
+      );
     }
   }
   return {

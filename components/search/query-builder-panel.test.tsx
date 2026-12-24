@@ -36,7 +36,7 @@ describe('QueryBuilderPanel', () => {
   });
 
   it('offers only "contains" on the text itself', () => {
-    expect(addCondition('texts', 'Content')).toEqual(['contains the words']);
+    expect(addCondition('texts', 'Text')).toEqual(['contains the words']);
   });
 
   it('offers "starts with" but not "contains" on a field the keyword does not search', () => {

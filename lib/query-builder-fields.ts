@@ -1,5 +1,6 @@
 /**
- * Filterable + searchable field lists per result type (aligned with api/apps/search/registry.py).
+ * The search fields offered per result type, out of those api/apps/search/registry.py lists as
+ * filterable or searchable.
  */
 import type { ResultType } from '@/lib/search-types';
 
@@ -16,7 +17,7 @@ export const SEARCHABLE_FIELDS_BY_TYPE: Record<ResultType, string[]> = {
   ],
   images: ['locus', 'repository_name', 'shelfmark', 'components', 'features'],
   scribes: ['name', 'scriptorium'],
-  hands: ['name', 'place', 'description', 'repository_name', 'shelfmark'],
+  hands: ['name', 'scribe', 'place', 'description', 'repository_name', 'shelfmark'],
   graphs: [
     'display_label',
     'repository_name',
@@ -24,6 +25,7 @@ export const SEARCHABLE_FIELDS_BY_TYPE: Record<ResultType, string[]> = {
     'allograph',
     'character',
     'hand_name',
+    'scribe',
     'components',
   ],
   texts: [
@@ -77,6 +79,7 @@ const FILTERABLE_FIELDS_BY_TYPE: Record<ResultType, string[]> = {
   hands: [
     'id',
     'name',
+    'scribe',
     'place',
     'repository_name',
     'repository_city',
@@ -90,15 +93,17 @@ const FILTERABLE_FIELDS_BY_TYPE: Record<ResultType, string[]> = {
   ],
   graphs: [
     'id',
-    'image_iiif',
     'repository_name',
     'repository_city',
     'shelfmark',
     'date',
     'date_min',
     'date_max',
+    'type',
+    'locus',
     'place',
     'hand_name',
+    'scribe',
     'hand_date_min',
     'hand_date_max',
     'components',

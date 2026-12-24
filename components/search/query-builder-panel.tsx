@@ -62,7 +62,9 @@ function operatorsForField(
   if (!isFilterableField(resultType, field))
     return STRING_OPS.filter((o) => o.value === 'contains');
   if (SEARCHABLE_FIELDS_BY_TYPE[resultType].includes(field)) return STRING_OPS;
-  return STRING_OPS.filter((o) => o.value !== 'contains');
+  // Stored as true or false.
+  const noText = field === 'is_annotated' ? ['contains', 'starts_with'] : ['contains'];
+  return STRING_OPS.filter((o) => !noText.includes(o.value));
 }
 
 function needsValue(op: ConditionOperator): boolean {

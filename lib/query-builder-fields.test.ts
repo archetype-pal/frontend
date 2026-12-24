@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { parseQueryRootFromUrl } from './search-query';
 import { SEARCH_RESULT_TYPES } from './search-types';
 import { isNumericField, mergedFieldOptions } from './query-builder-fields';
 
@@ -16,5 +17,41 @@ it.each([
 describe('the date label', () => {
   it.each(SEARCH_RESULT_TYPES)('is not compared as a number on %s', (type) => {
     expect(isNumericField(type, 'date')).toBe(false);
+  });
+});
+
+describe('a link that still compares the date label', () => {
+  const read = (condition: object) => {
+    const tree = { t: 'group', op: 'OR', items: [{ t: 'cond', field: 'date', ...condition }] };
+    const params = new URLSearchParams({ qb: btoa(JSON.stringify(tree)) });
+    return parseQueryRootFromUrl(params).items[0];
+  };
+
+  it.each([
+    [
+      { op: 'gte', value: '1200' },
+      { field: 'date_min', op: 'gte', value: '1200' },
+    ],
+    [
+      { op: 'lte', value: '1250' },
+      { field: 'date_max', op: 'lte', value: '1250' },
+    ],
+    [
+      { op: 'is', value: '1124' },
+      { field: 'date', op: 'is', value: '1124' },
+    ],
+  ])('reads %o as years', (condition, expected) => {
+    expect(read(condition)).toMatchObject(expected);
+  });
+
+  it('reads a range as a condition on each end', () => {
+    expect(read({ op: 'between', value: '1200', valueTo: '1250' })).toMatchObject({
+      t: 'group',
+      op: 'AND',
+      items: [
+        { field: 'date_min', op: 'gte', value: '1200' },
+        { field: 'date_max', op: 'lte', value: '1250' },
+      ],
+    });
   });
 });
