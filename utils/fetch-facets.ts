@@ -1,4 +1,5 @@
 import { API_BASE_URL } from '@/lib/api-fetch';
+import { splitYearZero } from '@/lib/date-distribution';
 import { env } from '@/lib/env';
 import { SEARCH_RESULT_CONFIG, getDateFacet, type ResultType } from '@/lib/search-types';
 import {
@@ -162,6 +163,13 @@ export function getSearchResultsQueryOptions(
   };
 }
 
+/** The earliest real year: records without one are indexed as year 0. */
+function firstYear(min: number, distribution: Record<string, number> = {}): number {
+  if (min !== 0) return min;
+  const years = Object.keys(splitYearZero(distribution).years).map(Number);
+  return years.length > 0 ? Math.min(...years) : min;
+}
+
 /** Convert Meilisearch facetDistribution + facetStats into "fields" shape for normalizeFacets. */
 function meilisearchFacetsToFields(
   facetDistribution: Record<string, Record<string, number>> = {},
@@ -173,7 +181,7 @@ function meilisearchFacetsToFields(
   }
   if (facetStats.date_min && typeof facetStats.date_min.min === 'number') {
     fields.date_min = [
-      { text: facetStats.date_min.min },
+      { text: firstYear(facetStats.date_min.min, facetDistribution.date_min) },
       { text: facetStats.date_min.max ?? facetStats.date_min.min },
     ];
   }
@@ -223,10 +231,12 @@ export async function fetchDateBounds(
     signal,
   });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  const data = (await res.json()) as { facetStats?: Record<string, Record<string, number>> };
+  const data = (await res.json()) as Pick<SearchResult, 'facetStats' | 'facetDistribution'>;
   const min = data.facetStats?.[`${field}_min`]?.min;
   const max = data.facetStats?.[`${field}_max`]?.max;
-  return typeof min === 'number' && typeof max === 'number' ? [min, max] : null;
+  return typeof min === 'number' && typeof max === 'number'
+    ? [firstYear(min, data.facetDistribution?.[`${field}_min`]), max]
+    : null;
 }
 
 export function withFixedDateBounds(
