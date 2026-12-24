@@ -15,6 +15,7 @@ import {
 } from '@/components/ui/select';
 import type { ResultType } from '@/lib/search-types';
 import {
+  isFilterableField,
   mergedFieldOptions,
   isNumericField,
   SEARCHABLE_FIELDS_BY_TYPE,
@@ -26,6 +27,7 @@ import {
   type QueryGroup,
 } from '@/lib/search-query';
 import { newId } from '@/lib/id';
+import { useSearchFieldLabel } from '@/hooks/search/use-search-field-label';
 
 function createDefaultQueryCondition(): QueryCondition {
   return { id: newId(), t: 'cond', field: '', op: 'is', value: '', valueTo: '' };
@@ -55,12 +57,14 @@ function operatorsForField(
   field: string
 ): { value: ConditionOperator; labelKey: string }[] {
   if (!field) return STRING_OPS;
-  const searchable = new Set(SEARCHABLE_FIELDS_BY_TYPE[resultType] ?? []);
   if (isNumericField(resultType, field)) return NUMERIC_OPS;
-  if (!searchable.has(field)) {
-    return STRING_OPS.filter((o) => !['contains', 'starts_with'].includes(o.value));
-  }
-  return STRING_OPS;
+  // Text such as a transcription can be searched, but holds too much to compare whole.
+  if (!isFilterableField(resultType, field))
+    return STRING_OPS.filter((o) => o.value === 'contains');
+  if (SEARCHABLE_FIELDS_BY_TYPE[resultType].includes(field)) return STRING_OPS;
+  // Stored as true or false.
+  const noText = field === 'is_annotated' ? ['contains', 'starts_with'] : ['contains'];
+  return STRING_OPS.filter((o) => !noText.includes(o.value));
 }
 
 function needsValue(op: ConditionOperator): boolean {
@@ -87,7 +91,14 @@ const ConditionRow = React.memo(function ConditionRow({
   facetHints,
 }: ConditionRowProps) {
   const t = useTranslations('search');
-  const fields = React.useMemo(() => mergedFieldOptions(resultType), [resultType]);
+  const labelFor = useSearchFieldLabel(resultType);
+  const fields = React.useMemo(
+    () =>
+      mergedFieldOptions(resultType)
+        .map((name) => ({ name, label: labelFor(name) }))
+        .sort((a, b) => a.label.localeCompare(b.label)),
+    [resultType, labelFor]
+  );
   const ops = React.useMemo(
     () => operatorsForField(resultType, condition.field),
     [resultType, condition.field]
@@ -112,7 +123,7 @@ const ConditionRow = React.memo(function ConditionRow({
             onChange({
               ...condition,
               field: v === '__none' ? '' : v,
-              op: 'is',
+              op: operatorsForField(resultType, v === '__none' ? '' : v)[0].value,
               value: '',
               valueTo: '',
             })
@@ -123,9 +134,9 @@ const ConditionRow = React.memo(function ConditionRow({
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="__none">{t('queryBuilder.selectFieldOption')}</SelectItem>
-            {fields.map((f) => (
-              <SelectItem key={f} value={f}>
-                {f}
+            {fields.map(({ name, label }) => (
+              <SelectItem key={name} value={name}>
+                {label}
               </SelectItem>
             ))}
           </SelectContent>

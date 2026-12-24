@@ -1,5 +1,6 @@
 /**
- * Filterable + searchable field lists per result type (aligned with api/apps/search/index_metadata.py).
+ * The search fields offered per result type, out of those api/apps/search/registry.py lists as
+ * filterable or searchable.
  */
 import type { ResultType } from '@/lib/search-types';
 
@@ -16,7 +17,7 @@ export const SEARCHABLE_FIELDS_BY_TYPE: Record<ResultType, string[]> = {
   ],
   images: ['locus', 'repository_name', 'shelfmark', 'components', 'features'],
   scribes: ['name', 'scriptorium'],
-  hands: ['name', 'place', 'description', 'repository_name', 'shelfmark'],
+  hands: ['name', 'scribe', 'place', 'description', 'repository_name', 'shelfmark'],
   graphs: [
     'display_label',
     'repository_name',
@@ -24,6 +25,7 @@ export const SEARCHABLE_FIELDS_BY_TYPE: Record<ResultType, string[]> = {
     'allograph',
     'character',
     'hand_name',
+    'scribe',
     'components',
   ],
   texts: [
@@ -64,6 +66,8 @@ const FILTERABLE_FIELDS_BY_TYPE: Record<ResultType, string[]> = {
     'repository_city',
     'shelfmark',
     'date',
+    'date_min',
+    'date_max',
     'type',
     'number_of_annotations',
     'components',
@@ -75,22 +79,33 @@ const FILTERABLE_FIELDS_BY_TYPE: Record<ResultType, string[]> = {
   hands: [
     'id',
     'name',
+    'scribe',
     'place',
     'repository_name',
     'repository_city',
     'shelfmark',
     'catalogue_numbers',
     'date',
+    'date_min',
+    'date_max',
+    'manuscript_date_min',
+    'manuscript_date_max',
   ],
   graphs: [
     'id',
-    'image_iiif',
     'repository_name',
     'repository_city',
     'shelfmark',
     'date',
+    'date_min',
+    'date_max',
+    'type',
+    'locus',
     'place',
     'hand_name',
+    'scribe',
+    'hand_date_min',
+    'hand_date_max',
     'components',
     'features',
     'component_features',
@@ -157,18 +172,18 @@ const FILTERABLE_FIELDS_BY_TYPE: Record<ResultType, string[]> = {
   ],
 };
 
-/** Fields that support numeric comparisons in the query builder. */
-const NUMERIC_FIELDS_BY_TYPE: Partial<Record<ResultType, string[]>> = {
-  manuscripts: ['number_of_images', 'id', 'date_min', 'date_max', 'date'],
-  images: ['number_of_annotations', 'id', 'date'],
-  scribes: ['id', 'date_min', 'date_max'],
-  hands: ['id', 'date'],
-  graphs: ['id', 'date'],
-  texts: ['id', 'date_min', 'date_max', 'date'],
-  clauses: ['id', 'date_min', 'date_max'],
-  people: ['id', 'date_min', 'date_max'],
-  places: ['id', 'date_min', 'date_max'],
-};
+/** Fields that support numeric comparisons in the query builder. `date` is a label, so not one. */
+const NUMERIC_FIELDS = new Set([
+  'id',
+  'number_of_images',
+  'number_of_annotations',
+  'date_min',
+  'date_max',
+  'hand_date_min',
+  'hand_date_max',
+  'manuscript_date_min',
+  'manuscript_date_max',
+]);
 
 const _fieldOptionsCache = new Map<ResultType, string[]>();
 
@@ -184,6 +199,11 @@ export function mergedFieldOptions(resultType: ResultType): string[] {
   return result;
 }
 
+/** The other fields can only be searched, with a "contains" condition. */
+export function isFilterableField(resultType: ResultType, field: string): boolean {
+  return FILTERABLE_FIELDS_BY_TYPE[resultType].includes(field);
+}
+
 export function isNumericField(resultType: ResultType, field: string): boolean {
-  return (NUMERIC_FIELDS_BY_TYPE[resultType] ?? []).includes(field);
+  return NUMERIC_FIELDS.has(field) && isFilterableField(resultType, field);
 }
