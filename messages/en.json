@@ -60,6 +60,7 @@
   "nav": {
     "home": "Home",
     "search": "Search",
+    "explore": "Explore",
     "collection": "{name} ({count})",
     "lightbox": "Lightbox",
     "compare": "Compare ({count})",
@@ -1420,6 +1421,7 @@
       "sectionLocationDesc": "The archive and shelf reference for this document.",
       "fieldRepository": "Repository",
       "repositoryPlaceholder": "Select repository...",
+      "noRepositories": "No repositories yet. <link>Add the first one</link>.",
       "fieldLocus": "Locus",
       "locusOptional": "(optional)",
       "locusPlaceholder": "e.g. f.1r",
@@ -2895,6 +2897,7 @@
       "selectScribePlaceholder": "Select scribe...",
       "searchScribesPlaceholder": "Search scribes...",
       "noScribesFound": "No scribes found.",
+      "noScribes": "No scribes yet. <link>Add the first one</link>.",
       "scribesLoadFailed": "Failed to load scribes.",
       "handCreated": "Hand added",
       "handCreateFailed": "Failed to add hand",

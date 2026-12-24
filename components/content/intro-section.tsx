@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { cn } from '@/lib/utils';
 import Link from 'next/link';
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
@@ -361,7 +362,13 @@ export default function IntroSection() {
             <p className="text-xs uppercase tracking-[0.3em] text-muted-foreground mb-8 text-center">
               {t('intro.discoverCollection')}
             </p>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div
+              className={cn(
+                'grid grid-cols-1 gap-6',
+                visibleCards.length === 2 && 'md:grid-cols-2',
+                visibleCards.length === 3 && 'md:grid-cols-3'
+              )}
+            >
               {visibleCards.map((card) => (
                 <Link
                   key={card.href}

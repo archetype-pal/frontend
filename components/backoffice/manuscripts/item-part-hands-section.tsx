@@ -188,6 +188,17 @@ function AddHandDialog({
               clearLabel={tCommon('clear')}
               disabled={!scribes}
             />
+            {scribes?.length === 0 && (
+              <p className="text-xs text-muted-foreground">
+                {t.rich('manuscriptsDetail.noScribes', {
+                  link: (chunks) => (
+                    <Link href="/backoffice/scribes" className="text-primary underline">
+                      {chunks}
+                    </Link>
+                  ),
+                })}
+              </p>
+            )}
             {scribesFailed && (
               <BackofficeInlineError
                 message={t('manuscriptsDetail.scribesLoadFailed')}

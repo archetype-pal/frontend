@@ -206,6 +206,17 @@ export default function NewManuscriptPage() {
                 ))}
               </SelectContent>
             </Select>
+            {repositoriesData?.length === 0 && (
+              <p className="text-xs text-muted-foreground">
+                {t.rich('manuscriptsNew.noRepositories', {
+                  link: (chunks) => (
+                    <Link href="/backoffice/repositories" className="text-primary underline">
+                      {chunks}
+                    </Link>
+                  ),
+                })}
+              </p>
+            )}
             {repositoriesFailed && (
               <BackofficeInlineError
                 message={t('repositories.loadFailed')}

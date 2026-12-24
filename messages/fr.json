@@ -60,6 +60,7 @@
   "nav": {
     "home": "Accueil",
     "search": "Rechercher",
+    "explore": "Explorer",
     "collection": "{name} ({count})",
     "lightbox": "Visionneuse",
     "compare": "Comparer ({count})",
@@ -1420,6 +1421,7 @@
       "sectionLocationDesc": "Les références d'archive et de cote de ce document.",
       "fieldRepository": "Dépôt",
       "repositoryPlaceholder": "Sélectionner un dépôt...",
+      "noRepositories": "Aucun dépôt pour le moment. <link>Ajouter le premier</link>.",
       "fieldLocus": "Locus",
       "locusOptional": "(facultatif)",
       "locusPlaceholder": "ex. f.1r",
@@ -2895,6 +2897,7 @@
       "selectScribePlaceholder": "Sélectionner un scribe...",
       "searchScribesPlaceholder": "Rechercher des scribes...",
       "noScribesFound": "Aucun scribe trouvé.",
+      "noScribes": "Aucun scribe pour le moment. <link>Ajouter le premier</link>.",
       "scribesLoadFailed": "Échec du chargement des scribes.",
       "handCreated": "Main ajoutée",
       "handCreateFailed": "Échec de l'ajout de la main",

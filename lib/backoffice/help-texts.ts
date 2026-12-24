@@ -52,7 +52,7 @@ export const helpTexts = {
   // -- Current Location --
   'currentLocation.repository': {
     description: 'The archive or library where this item is held today.',
-    example: 'National Records of Scotland, Durham Cathedral Archives',
+    example: 'British Library, Bibliothèque nationale de France',
   },
   'currentLocation.shelfmark': {
     description:
@@ -71,7 +71,7 @@ export const helpTexts = {
   'itemPart.customLabel': {
     description:
       'An optional label that overrides the auto-generated display name. Use when the standard "Repository Shelfmark Locus" format is insufficient.',
-    example: 'Charter of King William (original)',
+    example: 'Psalter, main volume',
   },
 
   // -- Contents (texts in an item part) --
