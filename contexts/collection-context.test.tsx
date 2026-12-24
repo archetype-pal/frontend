@@ -128,10 +128,27 @@ describe('CollectionProvider', () => {
     expect(localStorage.getItem(LEGACY_COLLECTION_STORAGE_KEY)).toBeNull();
   });
 
+  it('stores nothing until the visitor collects something', async () => {
+    const untouched = { id: 'default', name: 'Collection', items: [] };
+    localStorage.setItem(
+      COLLECTION_STORAGE_KEY,
+      JSON.stringify({
+        version: COLLECTION_STORAGE_VERSION,
+        activeCollectionId: 'default',
+        collections: [untouched],
+      })
+    );
+
+    renderHarness();
+
+    // Also clears the blank collection an earlier visit stored.
+    await waitFor(() => expect(localStorage).toHaveLength(0));
+  });
+
   it('allows adding editorial annotation items', async () => {
     renderHarness();
 
-    await waitFor(() => expect(localStorage.getItem(COLLECTION_STORAGE_KEY)).not.toBeNull());
+    await waitFor(() => expect(localStorage.removeItem).toHaveBeenCalled());
     fireEvent.click(screen.getByRole('button', { name: 'Add editorial annotation' }));
 
     await waitFor(() => expect(screen.getByTestId('count').textContent).toBe('1'));
@@ -144,7 +161,7 @@ describe('CollectionProvider', () => {
   it('removes multiple selected items in one collection update', async () => {
     renderHarness();
 
-    await waitFor(() => expect(localStorage.getItem(COLLECTION_STORAGE_KEY)).not.toBeNull());
+    await waitFor(() => expect(localStorage.removeItem).toHaveBeenCalled());
     fireEvent.click(screen.getByRole('button', { name: 'Add editorial annotation' }));
     await waitFor(() => expect(screen.getByTestId('count').textContent).toBe('1'));
 
@@ -184,12 +201,7 @@ describe('CollectionProvider', () => {
 
     renderHarness();
 
-    await waitFor(() =>
-      expect(JSON.parse(localStorage.getItem(COLLECTION_STORAGE_KEY) ?? '{}')).toMatchObject({
-        version: COLLECTION_STORAGE_VERSION,
-        collections: [{ id: 'default', name: 'Collection', items: [] }],
-      })
-    );
+    await waitFor(() => expect(localStorage.getItem(COLLECTION_STORAGE_KEY)).toBeNull());
     fireEvent.click(screen.getByRole('button', { name: 'Add editorial annotation' }));
     await waitFor(() => expect(screen.getByTestId('count').textContent).toBe('1'));
   });
@@ -197,7 +209,7 @@ describe('CollectionProvider', () => {
   it('creates, activates, and switches between named collections', async () => {
     renderHarness();
 
-    await waitFor(() => expect(localStorage.getItem(COLLECTION_STORAGE_KEY)).not.toBeNull());
+    await waitFor(() => expect(localStorage.removeItem).toHaveBeenCalled());
     fireEvent.click(screen.getByRole('button', { name: 'Add editorial annotation' }));
     await waitFor(() => expect(screen.getByTestId('count').textContent).toBe('1'));
 
@@ -218,7 +230,7 @@ describe('CollectionProvider', () => {
   it('creates a named collection populated with initial items', async () => {
     renderHarness();
 
-    await waitFor(() => expect(localStorage.getItem(COLLECTION_STORAGE_KEY)).not.toBeNull());
+    await waitFor(() => expect(localStorage.removeItem).toHaveBeenCalled());
     fireEvent.click(screen.getByRole('button', { name: 'Create populated collection' }));
 
     await waitFor(() =>
@@ -231,7 +243,7 @@ describe('CollectionProvider', () => {
   it('renames, duplicates, and deletes collections while preserving copied items', async () => {
     renderHarness();
 
-    await waitFor(() => expect(localStorage.getItem(COLLECTION_STORAGE_KEY)).not.toBeNull());
+    await waitFor(() => expect(localStorage.removeItem).toHaveBeenCalled());
     fireEvent.click(screen.getByRole('button', { name: 'Add editorial annotation' }));
     await waitFor(() => expect(screen.getByTestId('count').textContent).toBe('1'));
 
