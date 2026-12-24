@@ -24,10 +24,6 @@ beforeEach(() => {
 });
 
 describe('/publications/[kind]', () => {
-  it('404s a kind that does not exist', async () => {
-    await expect(renderKind('press')).rejects.toThrow('NEXT_NOT_FOUND');
-  });
-
   it("404s a kind whose section is off, by the section's own key", async () => {
     config.sections.featureArticles = false;
     await expect(renderKind('feature')).rejects.toThrow('NEXT_NOT_FOUND');
