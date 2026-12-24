@@ -7,7 +7,6 @@
     "news": true,
     "blogs": true,
     "featureArticles": true,
-    "events": true,
     "about": true
   },
   "sectionOrder": [
@@ -18,8 +17,7 @@
     "blogs",
     "featureArticles",
     "about",
-    "news",
-    "events"
+    "news"
   ],
   "searchCategories": {
     "manuscripts": {
