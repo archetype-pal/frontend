@@ -29,7 +29,7 @@ interface ViewerToolbarProps {
   currentCreationKind: AnnotationCreationKind;
   canCreateEditorialAnnotations: boolean;
   canPersistAnyAnnotations: boolean;
-  unsavedChanges: number;
+  canSave: boolean;
   canDeleteAnnotations: boolean;
   canCreatePublicAnnotations: boolean;
   canModify: boolean;
@@ -101,7 +101,7 @@ export function ViewerToolbar({
   currentCreationKind,
   canCreateEditorialAnnotations,
   canPersistAnyAnnotations,
-  unsavedChanges,
+  canSave,
   canDeleteAnnotations,
   canCreatePublicAnnotations,
   canModify,
@@ -181,7 +181,7 @@ export function ViewerToolbar({
             icon={Save}
             label={t('toolbar.save')}
             keyshortcuts="S Shift+S Control+S Meta+S"
-            disabled={unsavedChanges === 0}
+            disabled={!canSave}
             onClick={onSave}
           />
         )}

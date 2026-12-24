@@ -462,7 +462,11 @@ describe('ManuscriptViewer smoke test', () => {
     expect(screen.getByRole('button', { name: 'Save (s)' })).toHaveProperty('disabled', false);
   });
 
-  it('uses plain s to immediately save an edited active popup', async () => {
+  it.each([
+    ['S', () => fireEvent.keyDown(window, { key: 's' })],
+    ['Ctrl+S', () => fireEvent.keyDown(window, { key: 's', ctrlKey: true })],
+    ['the Save button', () => fireEvent.click(screen.getByRole('button', { name: 'Save (s)' }))],
+  ])('saves an edited popup that is still open with %s', async (_, save) => {
     render(<ManuscriptViewer imageId="4432" mode="editor" capabilities={EDITING_CAPS} />);
     await screen.findByRole('button', { name: 'Image tools' });
 
@@ -490,7 +494,7 @@ describe('ManuscriptViewer smoke test', () => {
       false
     );
 
-    fireEvent.keyDown(window, { key: 's' });
+    save();
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   });
 

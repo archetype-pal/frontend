@@ -86,6 +86,19 @@ export function useViewerShortcuts({
     void handleSave();
   }, [canSaveNow, handleSave, pendingPopupSaveRequest]);
 
+  const activePopupToSave =
+    activePopupRecord &&
+    (!isDbId(activePopupRecord.annotation.id) || hasPopupAnnotationChanges(activePopupRecord))
+      ? activePopupRecord.id
+      : null;
+
+  // Every way to save goes through here: saving closes the popups, so what the open one
+  // holds has to be confirmed first.
+  const handleSaveWithPopup = React.useCallback(() => {
+    if (activePopupToSave) void handleSavePopupAnnotation(activePopupToSave);
+    else if (canSaveNow) void handleSave();
+  }, [activePopupToSave, canSaveNow, handleSave, handleSavePopupAnnotation]);
+
   const zoomIn = React.useCallback(() => viewerApiRef.current?.zoomIn(), [viewerApiRef]);
   const zoomOut = React.useCallback(() => viewerApiRef.current?.zoomOut(), [viewerApiRef]);
   const panBy = React.useCallback(
@@ -100,32 +113,16 @@ export function useViewerShortcuts({
       event.preventDefault();
       handler();
     };
-    const saveIfDirty = (event: KeyboardEvent) => {
+    const save = (event: KeyboardEvent) => {
       if (!canPersistAnyAnnotations || isPublicDemoMode) return;
       event.preventDefault();
-      if (canSaveNow) void handleSave();
-    };
-    const saveActivePopupOrToolbar = (event: KeyboardEvent) => {
-      if (!canPersistAnyAnnotations || isPublicDemoMode) return;
-      event.preventDefault();
-
-      const hasSavableActivePopup =
-        activePopupRecord &&
-        (!isDbId(activePopupRecord.annotation.id) || hasPopupAnnotationChanges(activePopupRecord));
-
-      if (hasSavableActivePopup) {
-        void handleSavePopupAnnotation(activePopupRecord.id);
-        return;
-      }
-
-      if (canSaveNow) void handleSave();
+      handleSaveWithPopup();
     };
     const defs: HotkeyDefinition[] = [
       // Cmd/Ctrl+S — only shortcut that's allowed inside text inputs.
-      { key: 's', metaKey: true, allowInEditable: true, handler: saveIfDirty },
-      { key: 's', ctrlKey: true, allowInEditable: true, handler: saveIfDirty },
-      // Plain S saves the active popup first; without a popup it saves the toolbar state.
-      { key: 's', handler: saveActivePopupOrToolbar },
+      { key: 's', metaKey: true, allowInEditable: true, handler: save },
+      { key: 's', ctrlKey: true, allowInEditable: true, handler: save },
+      { key: 's', handler: save },
 
       { key: 'Home', handler: accept(handleDefaultZoom) },
       { key: 'f', handler: accept(handleToggleFullScreen) },
@@ -183,15 +180,12 @@ export function useViewerShortcuts({
     canCreateEditorialAnnotations,
     canDeleteAnnotations,
     canPersistAnyAnnotations,
-    canSaveNow,
-    activePopupRecord,
     handleCreateAnnotation,
     handleDefaultZoom,
     handleDeleteTool,
     handleModifyTool,
     handleMoveTool,
-    handleSave,
-    handleSavePopupAnnotation,
+    handleSaveWithPopup,
     handleToggleFullScreen,
     handleToggleMoveDrawTool,
     isPublicDemoMode,
@@ -201,5 +195,11 @@ export function useViewerShortcuts({
   ]);
   useHotkeys(viewerHotkeys);
 
-  return { isShortcutsOpen, setIsShortcutsOpen, handleSavePopupAnnotation };
+  return {
+    isShortcutsOpen,
+    setIsShortcutsOpen,
+    handleSavePopupAnnotation,
+    handleSaveWithPopup,
+    canSave: canSaveNow || activePopupToSave !== null,
+  };
 }

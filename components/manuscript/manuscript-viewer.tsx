@@ -836,7 +836,13 @@ export default function ManuscriptViewer({
     }
   }, [activePopupRecord, allographNameById, canViewEditorialControls, handlePopupTabChange]);
 
-  const { isShortcutsOpen, setIsShortcutsOpen, handleSavePopupAnnotation } = useViewerShortcuts({
+  const {
+    isShortcutsOpen,
+    setIsShortcutsOpen,
+    handleSavePopupAnnotation,
+    handleSaveWithPopup,
+    canSave,
+  } = useViewerShortcuts({
     viewerApiRef,
     activePopupRecord,
     getPopupById,
@@ -1049,7 +1055,6 @@ export default function ManuscriptViewer({
               currentCreationKind={currentCreationKind}
               canCreateEditorialAnnotations={canCreateEditorialAnnotations}
               canPersistAnyAnnotations={canPersistAnyAnnotations}
-              unsavedChanges={unsavedChanges}
               canDeleteAnnotations={canDeleteAnnotations}
               canCreatePublicAnnotations={
                 canCreatePublicAnnotations && (!textLinkingActive || canEditTexts)
@@ -1062,7 +1067,8 @@ export default function ManuscriptViewer({
               onZoomOut={() => viewerApiRef.current?.zoomOut()}
               onRefresh={() => handleDefaultZoom()}
               onCreateAnnotation={handleCreateAnnotation}
-              onSave={() => void handleSave()}
+              canSave={canSave}
+              onSave={handleSaveWithPopup}
               onDeleteTool={handleDeleteTool}
               onModifyTool={handleModifyTool}
               onShowShortcuts={() => setIsShortcutsOpen(true)}
