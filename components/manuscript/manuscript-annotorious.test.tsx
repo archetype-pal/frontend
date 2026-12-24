@@ -189,6 +189,17 @@ describe('ManuscriptAnnotorious', () => {
       return api;
     }
 
+    async function reshape() {
+      const layer = document.querySelector('svg.a9s-annotationlayer')!;
+      const handle = document.querySelector('.a9s-annotation.selected .a9s-handle')!;
+      await act(async () => {
+        fireEvent.mouseDown(handle, { button: 0, clientX: 60, clientY: 60 });
+        fireEvent.mouseMove(layer, { clientX: 80, clientY: 80 });
+        fireEvent.mouseUp(layer, { button: 0, clientX: 80, clientY: 80 });
+        await settle();
+      });
+    }
+
     async function send(
       type: 'keydown' | 'keyup',
       target: Element = document.body,
@@ -208,6 +219,38 @@ describe('ManuscriptAnnotorious', () => {
       expect(newBox()).toBeNull();
     });
 
+    it('keeps the box, in its last shape, when the annotator goes on beside it', async () => {
+      const onKeepDraft = vi.fn((draft: Annotation) => ({ ...draft, body: [] }));
+      const onSelect = vi.fn();
+      const api = await drawBox(undefined, { onKeepDraft, onSelect });
+      const first = onSelect.mock.lastCall![0];
+
+      fireEvent.pointerDown(newBox()!, { button: 0 });
+      await reshape();
+      expect(onKeepDraft).not.toHaveBeenCalled();
+
+      await drawBox(api);
+      expect(onKeepDraft).toHaveBeenCalledOnce();
+      expect(onKeepDraft.mock.calls[0][0]).toMatchObject({ id: first.id });
+      expect(onKeepDraft.mock.calls[0][0].target).toBeTruthy();
+      expect(onKeepDraft.mock.calls[0][0].target).not.toEqual(first.target);
+      expect(onSelect.mock.lastCall![0].id).not.toBe(first.id);
+      expect(api.getAnnotations?.().map((a) => a.id)).toContain(first.id);
+    });
+
+    it('leaves a box alone once its popup was confirmed', async () => {
+      const onKeepDraft = vi.fn(() => null);
+      const onSelect = vi.fn();
+      const api = await drawBox(undefined, { onKeepDraft, onSelect });
+      await act(async () => {
+        await api.updateSelectedDraft?.({ ...onSelect.mock.lastCall![0], body: [] });
+        await api.saveSelectedDraft?.();
+        await settle();
+      });
+      await drawBox(api);
+      expect(onKeepDraft).not.toHaveBeenCalled();
+    });
+
     it('can still draw after an Escape with nothing selected', async () => {
       const api = await drawBox();
       for (let press = 0; press < 2; press += 1) {
@@ -224,16 +267,7 @@ describe('ManuscriptAnnotorious', () => {
         api.enableModify();
         await settle();
       });
-      const handle = document.querySelector('.a9s-annotation.selected .a9s-handle')!;
-      await act(async () => {
-        fireEvent.mouseDown(handle, { button: 0, clientX: 60, clientY: 60 });
-        fireEvent.mouseMove(document.querySelector('svg.a9s-annotationlayer')!, {
-          clientX: 80,
-          clientY: 80,
-        });
-        fireEvent.mouseUp(document, { button: 0, clientX: 80, clientY: 80 });
-        await settle();
-      });
+      await reshape();
       expect(onUpdate).not.toHaveBeenCalled();
     });
 

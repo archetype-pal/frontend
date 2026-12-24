@@ -284,8 +284,8 @@ export default function ManuscriptViewer({
         ))
   );
 
-  const { initialA9sAnnots, setInitialA9sAnnots, annotationsLoadedFor, reloadAnnotations } =
-    useViewerAnnotationLoader({
+  const { initialA9sAnnots, setInitialA9sAnnots, annotationsLoadedFor } = useViewerAnnotationLoader(
+    {
       imageId,
       manuscriptImage,
       imageHeight,
@@ -295,7 +295,8 @@ export default function ManuscriptViewer({
       isAuthenticated,
       resetEditorFrom,
       viewerApiRef,
-    });
+    }
+  );
 
   const {
     isInCollection,
@@ -596,8 +597,8 @@ export default function ManuscriptViewer({
   // alongside the text-panel highlight.
   useSearchRegionTarget({ imageId, osdReady, manuscriptImage, a9sSnapshot, viewerApiRef });
 
-  const { handleViewerCreate, handleViewerUpdate, handleConfirmDraftAnnotation } = useDraftSaveFlow(
-    {
+  const { handleKeepDraft, handleViewerCreate, handleViewerUpdate, handleConfirmDraftAnnotation } =
+    useDraftSaveFlow({
       editorState,
       viewerApiRef,
       getPopupById,
@@ -616,8 +617,7 @@ export default function ManuscriptViewer({
       filteredAllographId: filteredAllograph?.id,
       activeAssignmentHandId: activeAssignmentHand?.id,
       currentCreationKind,
-    }
-  );
+    });
 
   const {
     handleConfirmDelete,
@@ -676,24 +676,7 @@ export default function ManuscriptViewer({
     [setActiveTool]
   );
 
-  const handleDefaultZoom = React.useCallback(async () => {
-    viewerApiRef.current?.goHome();
-    viewerApiRef.current?.clearSelection?.();
-    viewerApiRef.current?.clearSelectedAnnotationIds?.();
-    clearPopupCollection();
-    setSelectedAnnotationIds([]);
-    dismissActionNotification(ANNOTATION_SELECTION_TOAST_ID);
-
-    try {
-      await reloadAnnotations();
-    } catch {
-      showActionNotification({
-        kind: 'error',
-        title: 'Failed to reset annotations',
-        description: 'Could not reload the saved annotations for this image.',
-      });
-    }
-  }, [clearPopupCollection, reloadAnnotations]);
+  const handleDefaultZoom = React.useCallback(() => viewerApiRef.current?.goHome(), []);
 
   const handleMoveTool = React.useCallback(() => {
     viewerApiRef.current?.enablePan();
@@ -1077,7 +1060,7 @@ export default function ManuscriptViewer({
               onMoveTool={handleMoveTool}
               onZoomIn={() => viewerApiRef.current?.zoomIn()}
               onZoomOut={() => viewerApiRef.current?.zoomOut()}
-              onRefresh={() => void handleDefaultZoom()}
+              onRefresh={() => handleDefaultZoom()}
               onCreateAnnotation={handleCreateAnnotation}
               onSave={() => void handleSave()}
               onDeleteTool={handleDeleteTool}
@@ -1097,6 +1080,7 @@ export default function ManuscriptViewer({
               }
               onSelectionIdsChange={handleSelectionIdsChange}
               onCreate={handleViewerCreate}
+              onKeepDraft={handleKeepDraft}
               onUpdate={handleViewerUpdate}
               onDelete={handleViewerDelete}
               onDeleteMany={handleViewerDeleteMany}
