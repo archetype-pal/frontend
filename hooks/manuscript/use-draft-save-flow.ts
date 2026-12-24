@@ -345,8 +345,9 @@ export function useDraftSaveFlow({
       const annotation = annotationFromPopup(popup);
       if (isDbId(annotation.id)) editorState.markUpdated(annotation);
       else editorState.markCreated(annotation);
+      removePopupById(popup.id);
     },
-    [annotationFromPopup, editorState]
+    [annotationFromPopup, editorState, removePopupById]
   );
 
   return {

@@ -844,35 +844,31 @@ export default function ManuscriptViewer({
     }
   }, [activePopupRecord, allographNameById, canViewEditorialControls, handlePopupTabChange]);
 
-  const {
-    isShortcutsOpen,
-    setIsShortcutsOpen,
-    handleSavePopupAnnotation,
-    handleSaveWithPopups,
-    canSave,
-  } = useViewerShortcuts({
-    viewerApiRef,
-    activePopupRecord,
-    openPopups,
-    annotationFromPopup,
-    keepPopupValues,
-    reportMissingDetails,
-    getPopupById,
-    canCreateEditorialAnnotations,
-    canDeleteAnnotations,
-    canPersistAnyAnnotations,
-    isPublicDemoMode,
-    unsavedChanges,
-    handleConfirmDraftAnnotation,
-    handleCreateAnnotation,
-    handleDefaultZoom,
-    handleDeleteTool,
-    handleModifyTool,
-    handleMoveTool,
-    handleSave,
-    handleToggleFullScreen,
-    handleToggleMoveDrawTool,
-  });
+  const { isShortcutsOpen, setIsShortcutsOpen, handleSaveWithPopups, canSave } = useViewerShortcuts(
+    {
+      viewerApiRef,
+      activePopupRecord,
+      openPopups,
+      annotationFromPopup,
+      keepPopupValues,
+      reportMissingDetails,
+      getPopupById,
+      canCreateEditorialAnnotations,
+      canDeleteAnnotations,
+      canPersistAnyAnnotations,
+      isPublicDemoMode,
+      unsavedChanges,
+      handleConfirmDraftAnnotation,
+      handleCreateAnnotation,
+      handleDefaultZoom,
+      handleDeleteTool,
+      handleModifyTool,
+      handleMoveTool,
+      handleSave,
+      handleToggleFullScreen,
+      handleToggleMoveDrawTool,
+    }
+  );
 
   // ---- Early returns ----
   if (loading) {
@@ -1142,7 +1138,7 @@ export default function ManuscriptViewer({
               onPopupTabChange={handlePopupTabChange}
               canSaveAnnotationShortcuts={canPersistAnyAnnotations && !isPublicDemoMode}
               canDeleteAnnotationShortcuts={canDeleteAnnotations}
-              onSaveAnnotationShortcut={handleSavePopupAnnotation}
+              onSaveAnnotationShortcut={handleSaveWithPopups}
               onDeleteAnnotationShortcut={handleDeletePopupAnnotation}
               onCopyShareUrl={(id) => void handleCopyShareUrl(id)}
               onHideShareUrl={handleHideShareUrl}

@@ -214,7 +214,6 @@ export function useViewerShortcuts({
   return {
     isShortcutsOpen,
     setIsShortcutsOpen,
-    handleSavePopupAnnotation,
     handleSaveWithPopups,
     canSave: canSaveNow || popupsToSave.length > 0,
   };

@@ -530,7 +530,13 @@ describe('ManuscriptViewer smoke test', () => {
       );
     });
 
-    it('sends every edited popup when several are open', async () => {
+    it.each([
+      ['the Save button', clickSave],
+      [
+        'the icon of one popup',
+        () => fireEvent.click(screen.getAllByRole('button', { name: 'Save Annotation' })[0]),
+      ],
+    ])('sends every edited popup when several are open, with %s', async (_, save) => {
       localStorage.setItem('annotationViewerSettings', '{"allowMultipleBoxes":true}');
       await renderSignedIn();
       act(() => annotoriousPropsRef.current!.onSelect?.(glyph('db:12')));
@@ -539,7 +545,7 @@ describe('ManuscriptViewer smoke test', () => {
       await waitFor(() => expect(screen.getAllByRole('dialog')).toHaveLength(2));
       await typeNote('second');
 
-      clickSave();
+      save();
 
       await waitFor(() =>
         expect(annotationServiceMocks.updateViewerAnnotation).toHaveBeenCalledTimes(2)
