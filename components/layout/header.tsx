@@ -379,8 +379,6 @@ export default function Header({
             </Button>
           </li>
         );
-      case 'events':
-        return null;
       case 'about':
         return renderPageMenu('about', t('about'), pageLinksByHeading.get(null) ?? []);
       default:
