@@ -3335,8 +3335,7 @@
     },
     "manuscriptFallback": "Manuscrit n°{id}",
     "empty": {
-      "hands": "Aucune main associée à ce scribe.",
-      "idiographs": "Aucun idiographe associé à ce scribe."
+      "hands": "Aucune main associée à ce scribe."
     },
     "metadata": {
       "fallbackTitle": "Scribe n°{id}",

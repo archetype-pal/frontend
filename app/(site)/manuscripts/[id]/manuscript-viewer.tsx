@@ -169,6 +169,13 @@ export function ManuscriptViewer({
   // shared by the authoring form and every render surface (lib/msdesc-vocab.ts).
   const tMsDesc = useTranslations('backoffice');
 
+  // A link to a section can arrive before the section exists, and the browser then stays at
+  // the top. Further down, the reader has reloaded and keeps their place.
+  React.useEffect(() => {
+    const section = window.location.hash.slice(1);
+    if (section && window.scrollY === 0) document.getElementById(section)?.scrollIntoView();
+  }, []);
+
   const { historical_item: historical, current_item: current } = manuscript;
   const title = manuscript.display_label?.trim() || `Manuscript #${manuscript.id}`;
   const repository = current.repository;

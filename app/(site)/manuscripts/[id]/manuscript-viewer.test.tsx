@@ -1,5 +1,5 @@
 /** @vitest-environment jsdom */
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { Manuscript, ManuscriptImage } from '@/types/manuscript';
 import type { HandType } from '@/types/hands';
@@ -75,6 +75,29 @@ describe('ManuscriptViewer backoffice link', () => {
     expect(getByRole('link', { name: 'Backoffice' }).getAttribute('href')).toBe(
       '/backoffice/manuscripts/3?tab=parts&part=7'
     );
+  });
+});
+
+describe('ManuscriptViewer — link to a section', () => {
+  const scrollIntoView = vi.fn();
+  beforeEach(() => {
+    Element.prototype.scrollIntoView = scrollIntoView.mockReset();
+    window.location.hash = '#record';
+  });
+  afterEach(() => {
+    window.location.hash = '';
+    vi.unstubAllGlobals();
+  });
+
+  it('opens there', () => {
+    renderViewer(false);
+    expect(scrollIntoView.mock.contexts[0]).toHaveProperty('id', 'record');
+  });
+
+  it('leaves a reader who reloads further down where they were', () => {
+    vi.stubGlobal('scrollY', 900);
+    renderViewer(false);
+    expect(scrollIntoView).not.toHaveBeenCalled();
   });
 });
 
