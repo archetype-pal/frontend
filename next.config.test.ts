@@ -13,16 +13,8 @@ async function redirectOf(path: string): Promise<string | null> {
   return response.headers.get('location')?.replace('https://site.example', '') ?? null;
 }
 
-describe("Archetype 2's addresses", () => {
+describe("Archetype 2's blog pages", () => {
   it.each([
-    ['/digipal/page', '/search/images'],
-    ['/digipal/page/81', '/manuscripts/0/images/81'],
-    ['/digipal/page/81/copyright', '/manuscripts/0/images/81'],
-    ['/digipal/hands', '/search/hands'],
-    ['/digipal/hands/22', '/hands/22'],
-    ['/digipal/manuscripts/224/pages', '/manuscripts/224'],
-    ['/digipal/scribes/35', '/scribes/35'],
-    ['/digipal/collection', '/collection'],
     ['/blog', '/publications/blogs'],
     ['/blog/tag/script', '/publications/tags/script'],
     ['/blog/category/news', '/publications/news'],
@@ -32,14 +24,7 @@ describe("Archetype 2's addresses", () => {
     expect(await redirectOf(from)).toBe(to);
   });
 
-  // The first two need ids only the old database has; the last two have their own route.
-  it.each([
-    '/digipal/graphs/12',
-    '/digipal/collection/shared/1',
-    '/digipal/page/abc',
-    '/digipal/search/facets',
-    '/blog/handwriting',
-  ])('leaves %s alone', async (path) => {
-    expect(await redirectOf(path)).toBeNull();
+  it('leaves a post to its own page', async () => {
+    expect(await redirectOf('/blog/handwriting')).toBeNull();
   });
 });

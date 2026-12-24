@@ -17,27 +17,8 @@ const nextConfig = {
   },
   async redirects() {
     return [
-      // Archetype 2's addresses, which publications cite. The import kept the ids of images,
-      // manuscripts, hands and scribes. Posts are in app/(site)/blog, searches in app/digipal.
-      { source: '/digipal/page', destination: '/search/images', permanent: true },
-      // The image's layout corrects the 0. Not permanent: these links can also name one
-      // annotation, by an id that v3 does not have yet.
-      {
-        source: '/digipal/page/:id(\\d+)/:rest*',
-        destination: '/manuscripts/0/images/:id',
-        permanent: false,
-      },
-      {
-        source: '/digipal/:type(manuscripts|hands|scribes)',
-        destination: '/search/:type',
-        permanent: true,
-      },
-      {
-        source: '/digipal/:type(manuscripts|hands|scribes)/:id(\\d+)/:rest*',
-        destination: '/:type/:id',
-        permanent: true,
-      },
-      { source: '/digipal/collection', destination: '/collection', permanent: true },
+      // Archetype 2's blog pages, which publications cite. Its posts are in
+      // app/(site)/blog, and its records and searches in app/(site)/digipal.
       { source: '/blog', destination: '/publications/blogs', permanent: true },
       { source: '/blog/tag/:slug', destination: '/publications/tags/:slug', permanent: true },
       { source: '/blog/category/news', destination: '/publications/news', permanent: true },

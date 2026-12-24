@@ -11,7 +11,7 @@ vi.mock('next/navigation', () => ({
   notFound: () => {
     throw new Error('NOT_FOUND');
   },
-  permanentRedirect: (href: string) => {
+  redirect: (href: string) => {
     throw new Error(href);
   },
 }));

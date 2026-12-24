@@ -1,4 +1,4 @@
-import { notFound, permanentRedirect } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 
 import { fetchPublicationBySlug } from '@/components/content/publication-pages';
 import { publicationHref } from '@/lib/publications';
@@ -8,10 +8,11 @@ import { readSiteFeatures } from '@/lib/site-features-server';
 export default async function OldPostPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const [post, { sections }] = await Promise.all([
-    fetchPublicationBySlug(decodeURIComponent(slug)),
+    fetchPublicationBySlug(slug),
     readSiteFeatures(),
   ]);
   const href = post && publicationHref(post, (section) => sections[section] !== false);
   if (!href) notFound();
-  permanentRedirect(href);
+  // Not permanent: an admin can move the post, or switch its section off.
+  redirect(href);
 }
