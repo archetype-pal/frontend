@@ -928,6 +928,10 @@ describe('ManuscriptViewer smoke test', () => {
     it('keeps a new box, as if OK had been pressed, when the next one is drawn', async () => {
       await renderViewer(EDITING_CAPS);
       await openPopup(draftAnnotation('local-1'));
+      fireEvent.mouseDown(screen.getByRole('tab', { name: 'Notes' }), { button: 0 });
+      fireEvent.change(await screen.findByPlaceholderText('Type note'), {
+        target: { value: 'worn' },
+      });
       const target = { selector: { type: 'FragmentSelector', value: 'xywh=pixel:5,5,9,9' } };
       let kept: unknown;
       act(() => {
@@ -937,7 +941,7 @@ describe('ManuscriptViewer smoke test', () => {
         });
         annotoriousPropsRef.current!.onSelect?.(draftAnnotation('local-2'));
       });
-      expect(kept).toMatchObject({ id: 'local-1', target });
+      expect(kept).toMatchObject({ id: 'local-1', target, _meta: { note: 'worn' } });
       expect(screen.getAllByRole('dialog')).toHaveLength(1);
       expect(screen.getByRole('status').textContent).toBe('Unsaved1');
     });

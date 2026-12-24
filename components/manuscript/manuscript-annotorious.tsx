@@ -760,6 +760,8 @@ export default function ManuscriptAnnotorious({
           });
 
           anno.on('updateAnnotation', (a: Annotation) => {
+            // OK on a new box arrives here, not as createAnnotation.
+            newBoxRef.current = null;
             selectedDisplayIdRef.current = a.id;
             queueSyncAnnotationClasses();
 
@@ -1615,10 +1617,9 @@ export default function ManuscriptAnnotorious({
     if (!anno || !Array.isArray(initialAnnotations)) return;
 
     // Carry forward any non-db (draft) annotations currently in the store so a
-    // re-seed from ANY parent caller (load, save, default-zoom reset, link
-    // reload) can't silently drop a freshly-drawn, not-yet-saved polygon. Only
-    // the async load path folds drafts back into initialAnnotations; this guards
-    // the other callers (e.g. handleDefaultZoom passing []). Drafts already
+    // re-seed from ANY parent caller (load, save, link reload) can't silently drop
+    // a freshly-drawn, not-yet-saved polygon. Only the async load path folds
+    // drafts back into initialAnnotations; this guards the others. Drafts already
     // present in the incoming set (by id) are not duplicated. A text-region draft
     // (the box drawn to link) is the parent's to keep: it is folded into
     // initialAnnotations while pending, so its absence means it was discarded.

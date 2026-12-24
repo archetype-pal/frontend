@@ -20,13 +20,7 @@ interface UseViewerAnnotationLoaderArgs {
   viewerApiRef: React.RefObject<ViewerApi | null>;
 }
 
-/**
- * Owns the image's saved annotations: the initial load, and the reload behind
- * "reset view". Both go through one `buildInitialViewerAnnotations` call so the
- * parameter set cannot drift between them — they differ only in `currentUrl`,
- * deliberately: the initial load honours a deep link, a reset must not re-apply
- * one.
- */
+/** Owns the image's saved annotations and their initial load. */
 export function useViewerAnnotationLoader({
   imageId,
   manuscriptImage,
@@ -51,7 +45,7 @@ export function useViewerAnnotationLoader({
   }, [allographNameById]);
 
   const build = React.useCallback(
-    (extra: { currentViewerAnnotations: A9sAnnotation[]; currentUrl?: string }) => {
+    (extra: { currentViewerAnnotations: A9sAnnotation[] }) => {
       if (!manuscriptImage || !imageHeight) return null;
       return buildInitialViewerAnnotations({
         itemImageId: String(manuscriptImage.id),
@@ -102,6 +96,5 @@ export function useViewerAnnotationLoader({
     viewerApiRef,
   ]);
 
-  /** Reload from the server, discarding local state. Throws if the fetch fails. */
   return { initialA9sAnnots, setInitialA9sAnnots, annotationsLoadedFor };
 }
