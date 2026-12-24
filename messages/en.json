@@ -2863,6 +2863,8 @@
       "tags": "Tags",
       "tagsPlaceholder": "e.g. damaged, illuminated",
       "attribution": "Copyright notice",
+      "sequence": "Position",
+      "sequencePlaceholder": "Its place among this part's images. Empty: after the others, by locus.",
       "rightsStatement": "Rights statement URL",
       "rightsInherited": "Leave empty to use the repository's.",
       "deleteImageConfirmTitle": "Delete this image?",

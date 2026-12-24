@@ -133,3 +133,24 @@ describe('ItemImageEditDialog copyright notice', () => {
     );
   });
 });
+
+describe('ItemImageEditDialog position', () => {
+  it.each([
+    ['3', 3],
+    ['', null],
+  ])('sends %o as %o', async (typed, sent) => {
+    renderDialog();
+    const position = screen.getByLabelText('Position') as HTMLInputElement;
+    expect(position.value).toBe('');
+
+    fireEvent.change(position, { target: { value: typed } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() =>
+      expect(updateItemImageMock).toHaveBeenCalledWith(
+        1,
+        expect.objectContaining({ sequence: sent })
+      )
+    );
+  });
+});

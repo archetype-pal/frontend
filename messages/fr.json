@@ -2863,6 +2863,8 @@
       "tags": "Étiquettes",
       "tagsPlaceholder": "p. ex. endommagé, enluminé",
       "attribution": "Mention de droits d'auteur",
+      "sequence": "Position",
+      "sequencePlaceholder": "Place parmi les images de cette partie. Vide : après les autres, par locus.",
       "rightsStatement": "URL de la déclaration de droits",
       "rightsInherited": "Laissez vide pour utiliser la valeur du dépôt.",
       "deleteImageConfirmTitle": "Supprimer cette image ?",

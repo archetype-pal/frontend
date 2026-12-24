@@ -62,6 +62,7 @@ export function ItemImageEditDialog({
   const queryClient = useQueryClient();
 
   const [locus, setLocus] = useState(image.locus);
+  const [sequence, setSequence] = useState(String(image.sequence ?? ''));
   const [tags, setTags] = useState((image.tags ?? []).join(', '));
   const [attribution, setAttribution] = useState(image.attribution ?? '');
   const [rightsStatement, setRightsStatement] = useState(image.rights_statement ?? '');
@@ -73,6 +74,7 @@ export function ItemImageEditDialog({
   useEffect(() => {
     if (open) {
       setLocus(image.locus); // oxlint-disable-line react-hooks/set-state-in-effect
+      setSequence(String(image.sequence ?? ''));
       setTags(tagsKey);
       setAttribution(image.attribution ?? '');
       setRightsStatement(image.rights_statement ?? '');
@@ -81,7 +83,15 @@ export function ItemImageEditDialog({
     // `tagsKey` (not `image.tags`) so an equal-content refetch — which
     // returns a new array reference — doesn't re-trigger this and wipe an
     // in-progress edit; strings compare by value like `image.locus` already does.
-  }, [open, image.id, image.locus, tagsKey, image.attribution, image.rights_statement]);
+  }, [
+    open,
+    image.id,
+    image.locus,
+    image.sequence,
+    tagsKey,
+    image.attribution,
+    image.rights_statement,
+  ]);
 
   const invalidate = () =>
     queryClient.invalidateQueries({
@@ -92,6 +102,7 @@ export function ItemImageEditDialog({
     mutationFn: () =>
       updateItemImage(image.id, {
         locus,
+        sequence: sequence === '' ? null : Number(sequence),
         tags: tags
           .split(',')
           .map((tag) => tag.trim())
@@ -189,6 +200,22 @@ export function ItemImageEditDialog({
                 value={locus}
                 onChange={(e) => setLocus(e.target.value)}
                 placeholder={t('manuscriptsNew.locusPlaceholder')}
+                className="h-9"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor={`sequence-${image.id}`} className="text-xs">
+                {t('manuscriptsDetail.sequence')}
+              </Label>
+              <Input
+                id={`sequence-${image.id}`}
+                type="number"
+                min={0}
+                step={1}
+                value={sequence}
+                onChange={(e) => setSequence(e.target.value)}
+                placeholder={t('manuscriptsDetail.sequencePlaceholder')}
                 className="h-9"
               />
             </div>
