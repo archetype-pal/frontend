@@ -49,20 +49,9 @@ interface ManuscriptViewerProps {
 
 /* ── Helpers ──────────────────────────────────────────────────────────── */
 
-// Route IIIF requests through the Next rewrite proxy so the browser never
-// talks to the image server directly (matches the rest of the site).
-function toIiifProxyUrl(url: string): string {
-  try {
-    const u = new URL(url);
-    return `/iiif-proxy${u.pathname}${u.search}`;
-  } catch {
-    return url;
-  }
-}
-
 function imageSrc(raw: string | undefined, options: IIIFImageUrlOptions): string {
   if (!raw) return '/placeholder.svg';
-  return toIiifProxyUrl(getIiifImageUrl(raw, options));
+  return getIiifImageUrl(raw, options);
 }
 
 /** The image's glyph count: the API counts image annotations only. */
