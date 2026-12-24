@@ -13,7 +13,9 @@ async function getHand(id: string): Promise<HandDetail> {
 }
 
 async function getHandImages(itemPartId: number): Promise<HandImage[]> {
-  const response = await apiFetch(`/api/v1/manuscripts/item-images/?item_part=${itemPartId}`);
+  const response = await apiFetch(
+    `/api/v1/manuscripts/item-images/?item_part=${itemPartId}&limit=100`
+  );
   if (!response.ok) return [];
   const data = await response.json();
   return data.results ?? data ?? [];

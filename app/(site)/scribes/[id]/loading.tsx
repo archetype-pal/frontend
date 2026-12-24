@@ -12,7 +12,6 @@ export default function Loading() {
         <TabsList className="bg-secondary p-1">
           <TabsTrigger value="information">Information</TabsTrigger>
           <TabsTrigger value="hands">Hands</TabsTrigger>
-          <TabsTrigger value="idiographs">Idiographs</TabsTrigger>
         </TabsList>
 
         <TabsContent value="information" className="space-y-6">
