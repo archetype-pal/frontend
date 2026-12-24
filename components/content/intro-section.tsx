@@ -26,7 +26,7 @@ function normalizeCarouselLink(
   return url === '/about' || url === '/about/' ? aboutHref : url;
 }
 
-/** The site's own colour, darkened so that white text stays readable on any of them. */
+/** The site's own colour, darkened to give the white text over it more contrast. */
 function shade(colour: number, opacity: number): string {
   return `color-mix(in srgb, color-mix(in srgb, var(--primary) ${colour}%, black) ${opacity}%, transparent)`;
 }
