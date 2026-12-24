@@ -35,12 +35,12 @@ const IMAGE: ItemPartImage = {
   text_count: 0,
 };
 
-function renderDialog() {
+function renderDialog(image: Partial<ItemPartImage> = {}) {
   const { client } = renderWithQueryClient(
     <ItemImageEditDialog
       open
       onOpenChange={() => {}}
-      image={IMAGE}
+      image={{ ...IMAGE, ...image }}
       historicalItemId={3}
       itemPartId={5}
       itemPartLabel="Current part"
@@ -71,7 +71,7 @@ describe('ItemImageEditDialog item part', () => {
   });
 
   it('moves the image to the part picked from the search', async () => {
-    const { invalidateSpy } = renderDialog();
+    const { invalidateSpy } = renderDialog({ sequence: 2 });
 
     fireEvent.click(screen.getByText('Current part').closest('button')!);
     fireEvent.change(screen.getByPlaceholderText('Search manuscripts…'), {
@@ -86,7 +86,11 @@ describe('ItemImageEditDialog item part', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
     await waitFor(() =>
-      expect(updateItemImageMock).toHaveBeenCalledWith(1, expect.objectContaining({ item_part: 9 }))
+      expect(updateItemImageMock).toHaveBeenCalledWith(
+        1,
+        // Its old position says nothing about the new part.
+        expect.objectContaining({ item_part: 9, sequence: null })
+      )
     );
     await waitFor(() =>
       expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: backofficeKeys.manuscripts.all() })
@@ -129,6 +133,28 @@ describe('ItemImageEditDialog copyright notice', () => {
           attribution: '',
           rights_statement: 'https://creativecommons.org/publicdomain/mark/1.0/',
         })
+      )
+    );
+  });
+});
+
+describe('ItemImageEditDialog position', () => {
+  it.each([
+    [undefined, '', '3', 3],
+    [3, '3', '', null],
+    [3, '3', '-4x', 4],
+  ])('from %o, shown as %o, typing %o sends %o', async (saved, shown, typed, sent) => {
+    renderDialog({ sequence: saved });
+    const position = screen.getByLabelText('Position') as HTMLInputElement;
+    expect(position.value).toBe(shown);
+
+    fireEvent.change(position, { target: { value: typed } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() =>
+      expect(updateItemImageMock).toHaveBeenCalledWith(
+        1,
+        expect.objectContaining({ sequence: sent })
       )
     );
   });

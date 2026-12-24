@@ -2863,6 +2863,8 @@
       "tags": "Tags",
       "tagsPlaceholder": "z. B. beschädigt, illuminiert",
       "attribution": "Urheberrechtshinweis",
+      "sequence": "Position",
+      "sequenceHint": "Platz unter den Bildern dieses Teils. Leer: nach den anderen, nach Locus.",
       "rightsStatement": "URL der Rechteangabe",
       "rightsInherited": "Leer lassen, um die Angabe des Verwahrorts zu übernehmen.",
       "deleteImageConfirmTitle": "Dieses Bild löschen?",
