@@ -312,25 +312,47 @@ export function useDraftSaveFlow({
     ]
   );
 
+  const annotationFromPopup = React.useCallback(
+    (popup: PopupRecord): A9sAnnotation =>
+      buildPopupAnnotationPayload({
+        popup,
+        isEditorial: getAnnotationKind(popup.annotation) === 'editorial',
+        positionNameById,
+      }),
+    [getAnnotationKind, positionNameById]
+  );
+
   // Going on beside a new box counts as OK on its popup.
   const handleKeepDraft = React.useCallback(
     (draft: A9sAnnotation): A9sAnnotation | null => {
       const popup = getPopupById(draft.id);
       if (!popup) return null;
 
-      const kept = buildPopupAnnotationPayload({
-        popup: { ...popup, annotation: { ...popup.annotation, target: draft.target } },
-        isEditorial: getAnnotationKind(popup.annotation) === 'editorial',
-        positionNameById,
+      const kept = annotationFromPopup({
+        ...popup,
+        annotation: { ...popup.annotation, target: draft.target },
       });
       editorState.markCreated(kept);
       removePopupById(draft.id);
       return kept;
     },
-    [getPopupById, getAnnotationKind, positionNameById, editorState, removePopupById]
+    [getPopupById, annotationFromPopup, editorState, removePopupById]
+  );
+
+  // For popups other than the active one, whose annotation Annotorious has not selected.
+  const keepPopupValues = React.useCallback(
+    (popup: PopupRecord) => {
+      const annotation = annotationFromPopup(popup);
+      if (isDbId(annotation.id)) editorState.markUpdated(annotation);
+      else editorState.markCreated(annotation);
+      removePopupById(popup.id);
+    },
+    [annotationFromPopup, editorState, removePopupById]
   );
 
   return {
+    annotationFromPopup,
+    keepPopupValues,
     handleKeepDraft,
     handleViewerCreate,
     handleViewerUpdate,
