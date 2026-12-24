@@ -215,7 +215,6 @@ export function ItemImageEditDialog({
                 value={attribution}
                 onChange={(e) => setAttribution(e.target.value)}
                 placeholder={t('manuscriptsDetail.rightsInherited')}
-                maxLength={255}
                 className="h-9"
               />
             </div>
