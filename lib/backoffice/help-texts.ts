@@ -57,7 +57,7 @@ export const helpTexts = {
   'currentLocation.shelfmark': {
     description:
       'The catalogue reference used by the repository to identify this document on their shelves.',
-    example: 'GD55/1, 3.1.Pont.7',
+    example: 'Harley MS 603, Latin 8846',
   },
 
   // -- Item Parts --

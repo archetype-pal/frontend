@@ -19,6 +19,7 @@ import {
 import { DateCombobox } from '@/components/backoffice/common/date-combobox';
 import { FieldLabel } from '@/components/backoffice/common/help-tooltip';
 import { DateListField } from '@/components/backoffice/common/date-list-field';
+import { EmptyPickerHint } from '@/components/backoffice/common/empty-picker-hint';
 import { BackofficeInlineError } from '@/components/backoffice/common/query-state';
 import {
   createHistoricalItem,
@@ -206,17 +207,7 @@ export default function NewManuscriptPage() {
                 ))}
               </SelectContent>
             </Select>
-            {repositoriesData?.length === 0 && (
-              <p className="text-xs text-muted-foreground">
-                {t.rich('manuscriptsNew.noRepositories', {
-                  link: (chunks) => (
-                    <Link href="/backoffice/repositories" className="text-primary underline">
-                      {chunks}
-                    </Link>
-                  ),
-                })}
-              </p>
-            )}
+            {repositoriesData?.length === 0 && <EmptyPickerHint kind="repositories" />}
             {repositoriesFailed && (
               <BackofficeInlineError
                 message={t('repositories.loadFailed')}

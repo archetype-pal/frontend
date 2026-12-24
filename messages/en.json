@@ -1132,6 +1132,10 @@
     }
   },
   "backoffice": {
+    "emptyPicker": {
+      "repositories": "No repositories yet. <link>Add the first one</link>.",
+      "scribes": "No scribes yet. <link>Add the first one</link>."
+    },
     "shell": {
       "loading": "Loading..."
     },
@@ -1421,11 +1425,10 @@
       "sectionLocationDesc": "The archive and shelf reference for this document.",
       "fieldRepository": "Repository",
       "repositoryPlaceholder": "Select repository...",
-      "noRepositories": "No repositories yet. <link>Add the first one</link>.",
       "fieldLocus": "Locus",
       "locusOptional": "(optional)",
       "locusPlaceholder": "e.g. f.1r",
-      "shelfmarkPlaceholder": "e.g. GD55/1",
+      "shelfmarkPlaceholder": "e.g. Harley MS 603",
       "shelfmarkWarning": "A {shelfmark} is recommended so the {item} can be identified later.",
       "sectionIdentityTitle": "What is it?",
       "sectionIdentityDesc": "The historical identity and classification of this document.",
@@ -2810,7 +2813,7 @@
       "volumeCreateFailed": "Failed to create item",
       "selectVolumePlaceholder": "Select item...",
       "newPhysicalVolume": "New item",
-      "shelfmarkWithExamplePlaceholder": "{label} (e.g. GD55/1)",
+      "shelfmarkWithExamplePlaceholder": "{label} (e.g. Harley MS 603)",
       "searchByLabelPlaceholder": "Search by repository or {label}...",
       "noVolumesFound": "No items found.",
       "createNewVolume": "Create new item...",
@@ -2897,7 +2900,6 @@
       "selectScribePlaceholder": "Select scribe...",
       "searchScribesPlaceholder": "Search scribes...",
       "noScribesFound": "No scribes found.",
-      "noScribes": "No scribes yet. <link>Add the first one</link>.",
       "scribesLoadFailed": "Failed to load scribes.",
       "handCreated": "Hand added",
       "handCreateFailed": "Failed to add hand",

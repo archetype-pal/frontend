@@ -18,6 +18,7 @@ import {
 } from '@/components/ui/dialog';
 import { SearchableSelect } from '@/components/ui/searchable-select';
 import { FieldLabel } from '@/components/backoffice/common/help-tooltip';
+import { EmptyPickerHint } from '@/components/backoffice/common/empty-picker-hint';
 import { BackofficeInlineError } from '@/components/backoffice/common/query-state';
 import { useAuth } from '@/contexts/auth-context';
 import { createHand } from '@/services/backoffice/scribes';
@@ -188,17 +189,7 @@ function AddHandDialog({
               clearLabel={tCommon('clear')}
               disabled={!scribes}
             />
-            {scribes?.length === 0 && (
-              <p className="text-xs text-muted-foreground">
-                {t.rich('manuscriptsDetail.noScribes', {
-                  link: (chunks) => (
-                    <Link href="/backoffice/scribes" className="text-primary underline">
-                      {chunks}
-                    </Link>
-                  ),
-                })}
-              </p>
-            )}
+            {scribes?.length === 0 && <EmptyPickerHint kind="scribes" />}
             {scribesFailed && (
               <BackofficeInlineError
                 message={t('manuscriptsDetail.scribesLoadFailed')}

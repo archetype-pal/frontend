@@ -139,9 +139,9 @@ describe('CurrentItemCombobox', () => {
     expect(getCurrentItemsMock).toHaveBeenCalledWith(expect.objectContaining({ repository: 3 }));
     fireEvent.click(screen.getByRole('button', { name: 'Create "GD55/9"' }));
 
-    expect((screen.getByPlaceholderText('Shelfmark (e.g. GD55/1)') as HTMLInputElement).value).toBe(
-      'GD55/9'
-    );
+    expect(
+      (screen.getByPlaceholderText('Shelfmark (e.g. Harley MS 603)') as HTMLInputElement).value
+    ).toBe('GD55/9');
     fireEvent.click(screen.getByRole('button', { name: 'Create' }));
 
     await waitFor(() =>
@@ -162,9 +162,9 @@ describe('CurrentItemCombobox', () => {
       key: 'Enter',
     });
 
-    expect((screen.getByPlaceholderText('Shelfmark (e.g. GD55/1)') as HTMLInputElement).value).toBe(
-      'GD55/9'
-    );
+    expect(
+      (screen.getByPlaceholderText('Shelfmark (e.g. Harley MS 603)') as HTMLInputElement).value
+    ).toBe('GD55/9');
   });
 
   it('does not search for the old text when reopened right after closing', async () => {
