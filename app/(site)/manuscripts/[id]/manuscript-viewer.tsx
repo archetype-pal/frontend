@@ -78,21 +78,6 @@ function textOfType(image: ManuscriptImage, type: string): string | undefined {
   return textEntry(image, type)?.content;
 }
 
-// Order the plates the way a charter is read: face, then dorse, then seals.
-const LOCUS_RANK: Record<string, number> = {
-  face: 0,
-  recto: 0,
-  front: 0,
-  dorse: 1,
-  verso: 1,
-  back: 1,
-  seal: 2,
-};
-
-function locusRank(locus: string | undefined): number {
-  return LOCUS_RANK[(locus ?? '').toLowerCase()] ?? 3;
-}
-
 function nonEmpty(value: string | null | undefined): value is string {
   return typeof value === 'string' && value.trim().length > 0;
 }
@@ -188,31 +173,26 @@ export function ManuscriptViewer({
   const title = manuscript.display_label?.trim() || `Manuscript #${manuscript.id}`;
   const repository = current.repository;
 
-  const orderedImages = React.useMemo(
-    () => [...images].sort((a, b) => locusRank(a.locus) - locusRank(b.locus)),
-    [images]
-  );
-
   // Featured plate: prefer the text-bearing leaf, then the most-annotated, then first.
   const featured = React.useMemo(() => {
     return (
-      orderedImages.find((img) => textOfType(img, 'transcription')) ??
-      orderedImages.find((img) => annotationCount(img) > 0) ??
-      orderedImages[0]
+      images.find((img) => textOfType(img, 'transcription')) ??
+      images.find((img) => annotationCount(img) > 0) ??
+      images[0]
     );
-  }, [orderedImages]);
+  }, [images]);
 
   // Leaves that carry an edition (transcription and/or translation).
   const editions = React.useMemo(
     () =>
-      orderedImages
+      images
         .map((img) => ({
           image: img,
           transcription: textEntry(img, 'transcription'),
           translation: textEntry(img, 'translation'),
         }))
         .filter((e) => e.transcription || e.translation),
-    [orderedImages]
+    [images]
   );
 
   // The languages the editors set on the texts, e.g. "Latin & English".
@@ -232,7 +212,7 @@ export function ManuscriptViewer({
   const origins = historical.origins ?? [];
   const probableDates = historical.probable_dates ?? [];
   const contents = manuscript.texts ?? [];
-  const totalAnnotations = orderedImages.reduce((sum, img) => sum + annotationCount(img), 0);
+  const totalAnnotations = images.reduce((sum, img) => sum + annotationCount(img), 0);
 
   // Structured TEI description (roadmap 5.2). The API only ever serves
   // published areas; the helper orders them canonically, sanitizes each one and
@@ -263,7 +243,7 @@ export function ManuscriptViewer({
     descriptions.length > 0 && { id: 'description', label: t('sections.legacyDescriptions') },
     editions.length > 0 && { id: 'text', label: t('sections.text') },
     contents.length > 0 && { id: CONTENTS_SECTION_ID, label: t('sections.contents') },
-    orderedImages.length > 0 && { id: 'images', label: t('sections.images') },
+    images.length > 0 && { id: 'images', label: t('sections.images') },
     hands.length > 0 && { id: 'hands', label: t('sections.hands') },
     { id: 'record', label: t('sections.record') },
   ].filter(Boolean) as { id: string; label: string }[];
@@ -323,7 +303,7 @@ export function ManuscriptViewer({
           </p>
 
           <dl className="mt-8 flex flex-wrap gap-x-10 gap-y-5">
-            {orderedImages.length > 0 ? <Stat value={orderedImages.length} label="Images" /> : null}
+            {images.length > 0 ? <Stat value={images.length} label="Images" /> : null}
             {totalAnnotations > 0 ? (
               <Stat value={totalAnnotations.toLocaleString()} label="Annotations" />
             ) : null}
@@ -512,14 +492,14 @@ export function ManuscriptViewer({
       <ContentsSection entries={contents} />
 
       {/* ── Images: plate gallery ─────────────────────────────────────── */}
-      {orderedImages.length > 0 ? (
+      {images.length > 0 ? (
         <section id="images" className="mt-20 scroll-mt-24">
           <SectionHeading
             title="Images"
-            aside={`${orderedImages.length} ${orderedImages.length === 1 ? 'plate' : 'plates'}`}
+            aside={`${images.length} ${images.length === 1 ? 'plate' : 'plates'}`}
           />
           <ul className="grid grid-cols-2 gap-5 sm:grid-cols-3 lg:grid-cols-4">
-            {orderedImages.map((image) => (
+            {images.map((image) => (
               <PlateCard key={image.id} image={image} manuscriptId={manuscript.id} />
             ))}
           </ul>

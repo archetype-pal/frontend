@@ -5,7 +5,7 @@ interface PaginatedItemImages {
   results?: ManuscriptImage[];
 }
 
-/** Every image of an item part, in the API's order: by locus, then id. */
+/** Every image of an item part, in the API's order: face, dorse, seals, then by locus. */
 export async function fetchItemPartImages(itemPartId: number): Promise<ManuscriptImage[]> {
   const response = await apiFetch(
     `/api/v1/manuscripts/item-images/?item_part=${itemPartId}&limit=100`,
