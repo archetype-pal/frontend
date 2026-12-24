@@ -76,12 +76,8 @@ export const DEFAULT_MODEL_LABELS: Record<ModelLabelKey, LocalizedLabel> = {
   searchCategoryPeople: { en: 'People', fr: 'Personnes', de: 'Personen' },
   searchCategoryPlaces: { en: 'Places', fr: 'Lieux', de: 'Orte' },
   siteTitle: { en: 'Archetype', fr: 'Archetype', de: 'Archetype' },
-  siteTagline: {
-    en: 'Archetype tagline',
-    fr: 'Archetype tagline',
-    de: 'Archetype tagline',
-  },
-  // Empty means "hidden": an editor can clear a footer line.
+  // Empty means "hidden": an editor can clear the tagline or a footer line.
+  siteTagline: { en: '', fr: '', de: '' },
   footerLine1: { en: '', fr: '', de: '' },
   footerLine2: { en: '', fr: '', de: '' },
   footerBottomLine: { en: '', fr: '', de: '' },

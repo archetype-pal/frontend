@@ -6,6 +6,7 @@ import type { MenuHeading, PageListItem } from '@/lib/pages';
 import Footer from './footer';
 
 const mockState = vi.hoisted(() => ({
+  partners: [] as { id: number; name: string; logo: string; url: string }[],
   pages: [] as PageListItem[],
   headings: [] as MenuHeading[],
   aboutEnabled: true,
@@ -42,7 +43,7 @@ vi.mock('@/lib/site-features-server', () => ({
 }));
 
 vi.mock('@/utils/api', () => ({
-  fetchPartners: async () => [],
+  fetchPartners: async () => mockState.partners,
   getCarouselImageUrl: (url: string) => url,
 }));
 
@@ -140,4 +141,16 @@ describe('<Footer> label links', () => {
     await renderLine1('Copy');
     expect(hrefOf('poweredBy')).toBe('https://archetype-pal.ink');
   });
+});
+
+it('shows the Partners column only when there is a partner', async () => {
+  const { unmount } = render(await Footer());
+  expect(screen.queryByRole('heading', { name: 'partners' })).toBeNull();
+  unmount();
+
+  mockState.partners = [{ id: 1, name: 'A Library', logo: '/logo.png', url: '' }];
+  render(await Footer());
+  expect(screen.getByRole('heading', { name: 'partners' })).toBeTruthy();
+  expect(screen.getByRole('img', { name: 'A Library' })).toBeTruthy();
+  mockState.partners = [];
 });

@@ -9,6 +9,7 @@ import Header from './header';
 import { renderWithQueryClient } from '@/test/render';
 
 const mockState = vi.hoisted(() => ({
+  tagline: 'Test corpus',
   enabledCategories: ['images'] as ResultType[],
   push: vi.fn(),
   loadGlobalSuggestions: vi.fn(),
@@ -49,7 +50,10 @@ vi.mock('@/contexts/collection-context', () => ({
 vi.mock('@/contexts/model-labels-context', () => ({
   useModelLabels: () => ({
     getLabel: (key: string) => {
-      const labels: Record<string, string> = { siteTitle: 'Archetype', siteTagline: 'Test corpus' };
+      const labels: Record<string, string> = {
+        siteTitle: 'Archetype',
+        siteTagline: mockState.tagline,
+      };
       return labels[key] ?? key;
     },
   }),
@@ -93,11 +97,24 @@ function listItem(slug: string, title: string, menuHeading: string | null): Page
 }
 
 beforeEach(() => {
+  mockState.tagline = 'Test corpus';
   mockState.enabledCategories = ['images'];
   mockState.siteFeatures = { sectionOrder: ['search'], enabledSections: ['search'] };
   mockState.push.mockClear();
   mockState.loadGlobalSuggestions.mockClear();
   mockState.getServerSuggestions.mockClear();
+});
+
+describe('<Header> tagline', () => {
+  it('is shown, and gone when a site leaves it empty', () => {
+    const { container, unmount } = renderWithQueryClient(<Header />);
+    expect(container.textContent).toContain('Test corpus');
+    unmount();
+
+    mockState.tagline = '';
+    renderWithQueryClient(<Header />);
+    expect(screen.getByRole('heading', { level: 1 }).nextElementSibling).toBeNull();
+  });
 });
 
 describe('<Header> search entry points', () => {

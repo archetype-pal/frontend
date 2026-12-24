@@ -51,7 +51,7 @@ export const helpTexts = {
 
   // -- Current Location --
   'currentLocation.repository': {
-    description: 'The archive or library where this charter is held today.',
+    description: 'The archive or library where this item is held today.',
     example: 'National Records of Scotland, Durham Cathedral Archives',
   },
   'currentLocation.shelfmark': {
