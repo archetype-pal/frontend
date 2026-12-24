@@ -103,15 +103,5 @@ export function useViewerAnnotationLoader({
   ]);
 
   /** Reload from the server, discarding local state. Throws if the fetch fails. */
-  const reloadAnnotations = React.useCallback(async () => {
-    // `currentUrl: ''` suppresses the deep-link handling the initial load wants:
-    // resetting the view must not re-apply the annotation a share URL points at.
-    const refreshed = await build({ currentViewerAnnotations: [], currentUrl: '' });
-    if (refreshed === null) return;
-
-    setInitialA9sAnnots(refreshed);
-    resetEditorFrom(refreshed);
-  }, [build, resetEditorFrom]);
-
-  return { initialA9sAnnots, setInitialA9sAnnots, annotationsLoadedFor, reloadAnnotations };
+  return { initialA9sAnnots, setInitialA9sAnnots, annotationsLoadedFor };
 }

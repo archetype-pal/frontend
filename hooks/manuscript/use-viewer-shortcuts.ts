@@ -21,7 +21,7 @@ interface UseViewerShortcutsArgs {
   unsavedChanges: number;
   handleConfirmDraftAnnotation: (popupId: string) => Promise<void>;
   handleCreateAnnotation: (kind?: AnnotationCreationKind) => void;
-  handleDefaultZoom: () => Promise<void>;
+  handleDefaultZoom: () => void;
   handleDeleteTool: () => void;
   handleModifyTool: () => void;
   handleMoveTool: () => void;
@@ -127,7 +127,7 @@ export function useViewerShortcuts({
       // Plain S saves the active popup first; without a popup it saves the toolbar state.
       { key: 's', handler: saveActivePopupOrToolbar },
 
-      { key: 'Home', handler: accept(() => void handleDefaultZoom()) },
+      { key: 'Home', handler: accept(handleDefaultZoom) },
       { key: 'f', handler: accept(handleToggleFullScreen) },
       { key: 'g', handler: accept(handleMoveTool) },
       { key: 'm', handler: accept(handleModifyTool) },

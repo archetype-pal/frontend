@@ -431,7 +431,7 @@ describe('ManuscriptViewer smoke test', () => {
     await waitFor(() => expect(enablePan).toHaveBeenCalledTimes(2));
   });
 
-  it('resets the view and reloads the saved annotations when Reset view is clicked', async () => {
+  it('resets only the view when Reset view is clicked', async () => {
     render(<ManuscriptViewer imageId="4432" mode="editor" capabilities={EDITING_CAPS} />);
     await screen.findByRole('button', { name: 'Image tools' });
 
@@ -459,10 +459,7 @@ describe('ManuscriptViewer smoke test', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Reset view' }));
 
     expect(goHome).toHaveBeenCalledTimes(1);
-    // The unsaved draft is dropped in favour of the saved annotations.
-    await waitFor(() =>
-      expect(screen.getByRole('button', { name: 'Save (s)' })).toHaveProperty('disabled', true)
-    );
+    expect(screen.getByRole('button', { name: 'Save (s)' })).toHaveProperty('disabled', false);
   });
 
   it('uses plain s to immediately save an edited active popup', async () => {
@@ -926,6 +923,23 @@ describe('ManuscriptViewer smoke test', () => {
         annotoriousPropsRef.current!.onCreate?.(draftAnnotation('local-1'));
       });
       expect(asksOnLink()).toBe(true);
+    });
+
+    it('keeps a new box, as if OK had been pressed, when the next one is drawn', async () => {
+      await renderViewer(EDITING_CAPS);
+      await openPopup(draftAnnotation('local-1'));
+      const target = { selector: { type: 'FragmentSelector', value: 'xywh=pixel:5,5,9,9' } };
+      let kept: unknown;
+      act(() => {
+        kept = annotoriousPropsRef.current!.onKeepDraft?.({
+          ...draftAnnotation('local-1'),
+          target,
+        });
+        annotoriousPropsRef.current!.onSelect?.(draftAnnotation('local-2'));
+      });
+      expect(kept).toMatchObject({ id: 'local-1', target });
+      expect(screen.getAllByRole('dialog')).toHaveLength(1);
+      expect(screen.getByRole('status').textContent).toBe('Unsaved1');
     });
 
     it('keeps the popup of a new box in Modify, and still asks', async () => {

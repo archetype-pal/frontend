@@ -312,7 +312,26 @@ export function useDraftSaveFlow({
     ]
   );
 
+  // Going on beside a new box counts as OK on its popup.
+  const handleKeepDraft = React.useCallback(
+    (draft: A9sAnnotation): A9sAnnotation | null => {
+      const popup = getPopupById(draft.id);
+      if (!popup) return null;
+
+      const kept = buildPopupAnnotationPayload({
+        popup: { ...popup, annotation: { ...popup.annotation, target: draft.target } },
+        isEditorial: getAnnotationKind(popup.annotation) === 'editorial',
+        positionNameById,
+      });
+      editorState.markCreated(kept);
+      removePopupById(draft.id);
+      return kept;
+    },
+    [getPopupById, getAnnotationKind, positionNameById, editorState, removePopupById]
+  );
+
   return {
+    handleKeepDraft,
     handleViewerCreate,
     handleViewerUpdate,
     handleConfirmDraftAnnotation,

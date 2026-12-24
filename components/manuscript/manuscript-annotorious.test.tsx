@@ -208,6 +208,22 @@ describe('ManuscriptAnnotorious', () => {
       expect(newBox()).toBeNull();
     });
 
+    it('keeps the box, in its last shape, when the annotator goes on beside it', async () => {
+      const onKeepDraft = vi.fn((draft: Annotation) => ({ ...draft, body: [] }));
+      const onSelect = vi.fn();
+      const api = await drawBox(undefined, { onKeepDraft, onSelect });
+      const first = onSelect.mock.lastCall![0];
+
+      fireEvent.pointerDown(newBox()!, { button: 0 });
+      expect(onKeepDraft).not.toHaveBeenCalled();
+
+      await drawBox(api);
+      expect(onKeepDraft).toHaveBeenCalledOnce();
+      expect(onKeepDraft.mock.calls[0][0]).toMatchObject({ id: first.id, target: first.target });
+      expect(onSelect.mock.lastCall![0].id).not.toBe(first.id);
+      expect(api.getAnnotations?.().map((a) => a.id)).toContain(first.id);
+    });
+
     it('can still draw after an Escape with nothing selected', async () => {
       const api = await drawBox();
       for (let press = 0; press < 2; press += 1) {
