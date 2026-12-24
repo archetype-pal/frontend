@@ -1,5 +1,5 @@
 /** @vitest-environment jsdom */
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { Allograph } from '@/types/allographs';
@@ -462,40 +462,110 @@ describe('ManuscriptViewer smoke test', () => {
     expect(screen.getByRole('button', { name: 'Save (s)' })).toHaveProperty('disabled', false);
   });
 
-  it.each([
-    ['S', () => fireEvent.keyDown(window, { key: 's' })],
-    ['Ctrl+S', () => fireEvent.keyDown(window, { key: 's', ctrlKey: true })],
-    ['the Save button', () => fireEvent.click(screen.getByRole('button', { name: 'Save (s)' }))],
-  ])('saves an edited popup that is still open with %s', async (_, save) => {
-    render(<ManuscriptViewer imageId="4432" mode="editor" capabilities={EDITING_CAPS} />);
-    await screen.findByRole('button', { name: 'Image tools' });
+  describe('saving while popups are open', () => {
+    const glyph = (id: string, note = 'before') => ({
+      ...draftAnnotation(id),
+      _meta: { annotationType: 'image', allographId: allographA.id, handId: 10, note },
+    });
+    const box = (id: string) => ({
+      ...draftAnnotation(id),
+      _meta: { annotationType: 'public', allographId: allographA.id, handId: 10 },
+    });
 
-    const props = annotoriousPropsRef.current;
-    act(() => {
-      props!.exposeApi?.(mockViewerApi);
-      props!.onSelect?.({
-        id: 'db:12',
-        target: { selector: { type: 'FragmentSelector', value: 'xywh=pixel:0,0,10,10' } },
-        body: [],
-        _meta: { annotationType: 'image', note: 'before' },
+    async function renderSignedIn() {
+      authRef.current = true;
+      render(
+        <>
+          <ManuscriptViewer imageId="4432" mode="editor" capabilities={EDITING_CAPS} />
+          <Toaster />
+        </>
+      );
+      await screen.findByRole('button', { name: 'Image tools' });
+      act(() => {
+        annotoriousPropsRef.current!.exposeApi?.(mockViewerApi);
       });
+      return annotoriousPropsRef.current!;
+    }
+
+    async function typeNote(value: string) {
+      const dialog = (await screen.findAllByRole('dialog')).at(-1)!;
+      fireEvent.mouseDown(within(dialog).getByRole('tab', { name: 'Notes' }), { button: 0 });
+      fireEvent.change(await within(dialog).findByPlaceholderText('Type note'), {
+        target: { value },
+      });
+    }
+
+    const clickSave = () => fireEvent.click(screen.getByRole('button', { name: 'Save (s)' }));
+
+    it.each([
+      ['S', () => fireEvent.keyDown(window, { key: 's' })],
+      ['Ctrl+S', () => fireEvent.keyDown(window, { key: 's', ctrlKey: true })],
+      ['the Save button', clickSave],
+    ])('sends an edited popup with %s', async (_, save) => {
+      const props = await renderSignedIn();
+      act(() => props.onSelect?.(glyph('db:12')));
+      await typeNote('after');
+
+      save();
+
+      await waitFor(() =>
+        expect(annotationServiceMocks.updateViewerAnnotation).toHaveBeenCalledWith(
+          12,
+          expect.objectContaining({ note: 'after' })
+        )
+      );
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     });
 
-    expect(await screen.findByRole('dialog')).toBeTruthy();
-    fireEvent.mouseDown(screen.getByRole('tab', { name: 'Notes' }), {
-      button: 0,
-      ctrlKey: false,
-    });
-    fireEvent.change(await screen.findByPlaceholderText('Type note'), {
-      target: { value: 'after' },
-    });
-    expect(screen.getByRole('button', { name: 'Save Annotation' })).toHaveProperty(
-      'disabled',
-      false
-    );
+    it('sends a new box still in its popup along with a confirmed one', async () => {
+      const props = await renderSignedIn();
+      await act(async () => props.onCreate?.(box('local-1')));
+      act(() => props.onSelect?.(box('local-2')));
+      await screen.findByRole('dialog');
 
-    save();
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+      clickSave();
+
+      await waitFor(() =>
+        expect(annotationServiceMocks.createViewerAnnotation).toHaveBeenCalledTimes(2)
+      );
+    });
+
+    it('sends every edited popup when several are open', async () => {
+      localStorage.setItem('annotationViewerSettings', '{"allowMultipleBoxes":true}');
+      await renderSignedIn();
+      act(() => annotoriousPropsRef.current!.onSelect?.(glyph('db:12')));
+      await typeNote('first');
+      act(() => annotoriousPropsRef.current!.onSelect?.(glyph('db:13')));
+      await waitFor(() => expect(screen.getAllByRole('dialog')).toHaveLength(2));
+      await typeNote('second');
+
+      clickSave();
+
+      await waitFor(() =>
+        expect(annotationServiceMocks.updateViewerAnnotation).toHaveBeenCalledTimes(2)
+      );
+      for (const [id, note] of [
+        [12, 'first'],
+        [13, 'second'],
+      ]) {
+        expect(annotationServiceMocks.updateViewerAnnotation).toHaveBeenCalledWith(
+          id,
+          expect.objectContaining({ note })
+        );
+      }
+      localStorage.clear();
+    });
+
+    it('keeps the popup open when its letter is missing', async () => {
+      const props = await renderSignedIn();
+      act(() => props.onSelect?.(draftAnnotation('local-1')));
+      await screen.findByRole('dialog');
+
+      clickSave();
+
+      expect(await screen.findByText(/Choose an allograph from the dropdown/)).toBeTruthy();
+      expect(screen.getByRole('dialog')).toBeTruthy();
+    });
   });
 
   it('opens the allograph thumbnail gallery from an image-scoped header selection', async () => {

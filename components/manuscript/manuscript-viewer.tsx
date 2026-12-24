@@ -597,27 +597,33 @@ export default function ManuscriptViewer({
   // alongside the text-panel highlight.
   useSearchRegionTarget({ imageId, osdReady, manuscriptImage, a9sSnapshot, viewerApiRef });
 
-  const { handleKeepDraft, handleViewerCreate, handleViewerUpdate, handleConfirmDraftAnnotation } =
-    useDraftSaveFlow({
-      editorState,
-      viewerApiRef,
-      getPopupById,
-      updatePopupById,
-      removePopupById,
-      getAnnotationKind,
-      positionNameById,
-      selectMultipleAnnotations: viewerSettings.selectMultipleAnnotations,
-      notifyLocalAnnotationCreate,
-      notifyLocalAnnotationUpdate,
-      activeTool,
-      setActiveTool,
-      rearmCreateTool,
-      textLinkingActive,
-      persistRegionGeometry,
-      filteredAllographId: filteredAllograph?.id,
-      activeAssignmentHandId: activeAssignmentHand?.id,
-      currentCreationKind,
-    });
+  const {
+    annotationFromPopup,
+    keepPopupValues,
+    handleKeepDraft,
+    handleViewerCreate,
+    handleViewerUpdate,
+    handleConfirmDraftAnnotation,
+  } = useDraftSaveFlow({
+    editorState,
+    viewerApiRef,
+    getPopupById,
+    updatePopupById,
+    removePopupById,
+    getAnnotationKind,
+    positionNameById,
+    selectMultipleAnnotations: viewerSettings.selectMultipleAnnotations,
+    notifyLocalAnnotationCreate,
+    notifyLocalAnnotationUpdate,
+    activeTool,
+    setActiveTool,
+    rearmCreateTool,
+    textLinkingActive,
+    persistRegionGeometry,
+    filteredAllographId: filteredAllograph?.id,
+    activeAssignmentHandId: activeAssignmentHand?.id,
+    currentCreationKind,
+  });
 
   const {
     handleConfirmDelete,
@@ -748,23 +754,31 @@ export default function ManuscriptViewer({
     setActiveTool('delete');
   }, [canDeleteAnnotations, setActiveTool]);
 
-  const handleSave = React.useCallback(async (): Promise<void> => {
-    // Pre-flight validation lives in the viewer because the rules depend
-    // on viewer-side classification (getAnnotationKind uses getCanonicalAnnotation).
-    // The hook stays validation-free.
-    const validationError = Object.values(editorRecords)
-      .filter((r) => r.dirtyState === 'created' || r.dirtyState === 'updated')
-      .map((r) => getStandardSaveValidationError(r.annotation))
-      .find((m): m is string => Boolean(m));
+  // Pre-flight validation lives in the viewer because the rules depend
+  // on viewer-side classification (getAnnotationKind uses getCanonicalAnnotation).
+  // The hook stays validation-free.
+  const reportMissingDetails = React.useCallback(
+    (annotation: A9sAnnotation): boolean => {
+      const error = getStandardSaveValidationError(annotation);
+      if (error) {
+        showActionNotification({
+          kind: 'error',
+          title: 'Annotation details required',
+          description: error,
+        });
+      }
+      return error !== null;
+    },
+    [getStandardSaveValidationError]
+  );
 
-    if (validationError) {
-      showActionNotification({
-        kind: 'error',
-        title: 'Annotation details required',
-        description: validationError,
-      });
-      return;
-    }
+  const handleSave = React.useCallback(async (): Promise<void> => {
+    const incomplete = Object.values(editorRecords).some(
+      (r) =>
+        (r.dirtyState === 'created' || r.dirtyState === 'updated') &&
+        reportMissingDetails(r.annotation)
+    );
+    if (incomplete) return;
 
     const outcome = await editorState.saveAll();
     const { notice, committed } = describeSaveOutcome(outcome);
@@ -779,13 +793,7 @@ export default function ManuscriptViewer({
     }
 
     if (notice) showActionNotification(notice);
-  }, [
-    editorRecords,
-    getStandardSaveValidationError,
-    editorState,
-    clearPopupCollection,
-    setInitialA9sAnnots,
-  ]);
+  }, [editorRecords, reportMissingDetails, editorState, clearPopupCollection, setInitialA9sAnnots]);
 
   const handleAllographDialogOpenChange = React.useCallback(
     (open: boolean) => {
@@ -840,11 +848,15 @@ export default function ManuscriptViewer({
     isShortcutsOpen,
     setIsShortcutsOpen,
     handleSavePopupAnnotation,
-    handleSaveWithPopup,
+    handleSaveWithPopups,
     canSave,
   } = useViewerShortcuts({
     viewerApiRef,
     activePopupRecord,
+    openPopups,
+    annotationFromPopup,
+    keepPopupValues,
+    reportMissingDetails,
     getPopupById,
     canCreateEditorialAnnotations,
     canDeleteAnnotations,
@@ -1068,7 +1080,7 @@ export default function ManuscriptViewer({
               onRefresh={() => handleDefaultZoom()}
               onCreateAnnotation={handleCreateAnnotation}
               canSave={canSave}
-              onSave={handleSaveWithPopup}
+              onSave={handleSaveWithPopups}
               onDeleteTool={handleDeleteTool}
               onModifyTool={handleModifyTool}
               onShowShortcuts={() => setIsShortcutsOpen(true)}

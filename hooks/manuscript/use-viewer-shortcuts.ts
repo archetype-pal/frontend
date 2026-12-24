@@ -5,7 +5,7 @@ import * as React from 'react';
 import { isDbId } from '@/lib/annotation-popup-utils';
 import { hasPopupAnnotationChanges } from '@/lib/manuscript-viewer-popup-utils';
 import { useHotkeys, type HotkeyDefinition } from '@/hooks/use-hotkeys';
-import type { ViewerApi } from '@/components/manuscript/manuscript-annotorious';
+import type { Annotation, ViewerApi } from '@/components/manuscript/manuscript-annotorious';
 import type { AnnotationCreationKind, PopupRecord } from '@/types/annotation-viewer';
 
 const LEGACY_SHORTCUT_PAN_STEP = 60;
@@ -13,6 +13,11 @@ const LEGACY_SHORTCUT_PAN_STEP = 60;
 interface UseViewerShortcutsArgs {
   viewerApiRef: React.RefObject<ViewerApi | null>;
   activePopupRecord: PopupRecord | null;
+  openPopups: PopupRecord[];
+  annotationFromPopup: (popup: PopupRecord) => Annotation;
+  keepPopupValues: (popup: PopupRecord) => void;
+  /** Tells the user what the annotation still needs; false when it can be saved. */
+  reportMissingDetails: (annotation: Annotation) => boolean;
   getPopupById: (popupId: string) => PopupRecord | null;
   canCreateEditorialAnnotations: boolean;
   canDeleteAnnotations: boolean;
@@ -39,6 +44,10 @@ interface UseViewerShortcutsArgs {
 export function useViewerShortcuts({
   viewerApiRef,
   activePopupRecord,
+  openPopups,
+  annotationFromPopup,
+  keepPopupValues,
+  reportMissingDetails,
   getPopupById,
   canCreateEditorialAnnotations,
   canDeleteAnnotations,
@@ -86,18 +95,26 @@ export function useViewerShortcuts({
     void handleSave();
   }, [canSaveNow, handleSave, pendingPopupSaveRequest]);
 
-  const activePopupToSave =
-    activePopupRecord &&
-    (!isDbId(activePopupRecord.annotation.id) || hasPopupAnnotationChanges(activePopupRecord))
-      ? activePopupRecord.id
-      : null;
+  const popupsToSave = openPopups.filter(
+    (popup) => !isDbId(popup.annotation.id) || hasPopupAnnotationChanges(popup)
+  );
 
-  // Every way to save goes through here: saving closes the popups, so what the open one
-  // holds has to be confirmed first.
-  const handleSaveWithPopup = React.useCallback(() => {
-    if (activePopupToSave) void handleSavePopupAnnotation(activePopupToSave);
+  // Every way to save goes through here: saving closes the popups, so what they hold has
+  // to be confirmed first.
+  const handleSaveWithPopups = () => {
+    if (popupsToSave.some((popup) => reportMissingDetails(annotationFromPopup(popup)))) return;
+
+    const active = popupsToSave.find((popup) => popup.id === activePopupRecord?.id);
+    for (const popup of popupsToSave) if (popup !== active) keepPopupValues(popup);
+
+    if (active) void handleSavePopupAnnotation(active.id);
+    else if (popupsToSave.length > 0) setPendingPopupSaveRequest((prev) => prev + 1);
     else if (canSaveNow) void handleSave();
-  }, [activePopupToSave, canSaveNow, handleSave, handleSavePopupAnnotation]);
+  };
+  const saveRef = React.useRef(handleSaveWithPopups);
+  React.useEffect(() => {
+    saveRef.current = handleSaveWithPopups;
+  });
 
   const zoomIn = React.useCallback(() => viewerApiRef.current?.zoomIn(), [viewerApiRef]);
   const zoomOut = React.useCallback(() => viewerApiRef.current?.zoomOut(), [viewerApiRef]);
@@ -116,7 +133,7 @@ export function useViewerShortcuts({
     const save = (event: KeyboardEvent) => {
       if (!canPersistAnyAnnotations || isPublicDemoMode) return;
       event.preventDefault();
-      handleSaveWithPopup();
+      saveRef.current();
     };
     const defs: HotkeyDefinition[] = [
       // Cmd/Ctrl+S — only shortcut that's allowed inside text inputs.
@@ -185,7 +202,6 @@ export function useViewerShortcuts({
     handleDeleteTool,
     handleModifyTool,
     handleMoveTool,
-    handleSaveWithPopup,
     handleToggleFullScreen,
     handleToggleMoveDrawTool,
     isPublicDemoMode,
@@ -199,7 +215,7 @@ export function useViewerShortcuts({
     isShortcutsOpen,
     setIsShortcutsOpen,
     handleSavePopupAnnotation,
-    handleSaveWithPopup,
-    canSave: canSaveNow || activePopupToSave !== null,
+    handleSaveWithPopups,
+    canSave: canSaveNow || popupsToSave.length > 0,
   };
 }
