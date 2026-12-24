@@ -406,9 +406,11 @@ export default function Header({
               <h1 className="text-3xl md:text-4xl font-serif font-bold tracking-tight text-title-bar-foreground leading-tight">
                 {getLabel('siteTitle')}
               </h1>
-              <p className="hidden md:block text-sm text-title-bar-foreground/85 max-w-xs pb-0.5">
-                {getLabel('siteTagline')}
-              </p>
+              {getLabel('siteTagline') && (
+                <p className="hidden md:block text-sm text-title-bar-foreground/85 max-w-xs pb-0.5">
+                  {getLabel('siteTagline')}
+                </p>
+              )}
             </div>
           </div>
         </div>

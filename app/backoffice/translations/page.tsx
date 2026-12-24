@@ -46,7 +46,8 @@ const generalConfigFieldMeta: LabelFieldMeta[] = [
   {
     key: 'siteTagline',
     title: 'Site Tagline',
-    description: 'The short strapline shown next to the site title in the header.',
+    description:
+      'The short strapline shown next to the site title in the header. Leave empty to hide it.',
   },
   {
     key: 'siteDescription',
