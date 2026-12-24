@@ -283,7 +283,7 @@ export default function Header({
             >
               <Link href={defaultSearchHref}>
                 <Compass className="h-4 w-4 mr-1 group-hover:scale-110 transition-transform" />
-                Explore
+                {t('explore')}
               </Link>
             </Button>
           </li>
@@ -434,7 +434,7 @@ export default function Header({
               isMenuOpen ? 'flex' : 'hidden lg:flex'
             }`}
           >
-            <ul className="flex flex-col lg:flex-row lg:items-center gap-2 lg:gap-1 mr-0 lg:mr-2">
+            <ul className="flex flex-col lg:flex-row lg:flex-wrap lg:items-center gap-2 lg:gap-1 mr-0 lg:mr-2">
               <li>
                 <Button
                   asChild
@@ -450,11 +450,12 @@ export default function Header({
               </li>
               {orderedSections.map((navKey) => renderNavEntry(navKey))}
             </ul>
-            <div className="flex flex-col lg:flex-row items-center gap-3 w-full lg:w-auto">
+            {/* The search box gives way first; the menu wraps only once the box is at its smallest. */}
+            <div className="flex flex-col lg:flex-row lg:flex-1 lg:justify-end items-center gap-3 w-full">
               {isSectionEnabled('search') && defaultSearchType && (
                 <div
                   className={cn(
-                    'relative w-full lg:w-72 xl:w-80',
+                    'relative w-full lg:flex-1 lg:min-w-40 lg:max-w-72 xl:max-w-80',
                     // On the search page the page itself owns a prominent search
                     // field, so the desktop nav search would be a confusing
                     // second box. Keep it on mobile, where the page header has none.

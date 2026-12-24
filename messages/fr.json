@@ -60,6 +60,7 @@
   "nav": {
     "home": "Accueil",
     "search": "Rechercher",
+    "explore": "Explorer",
     "collection": "{name} ({count})",
     "lightbox": "Visionneuse",
     "compare": "Comparer ({count})",
@@ -1131,6 +1132,10 @@
     }
   },
   "backoffice": {
+    "emptyPicker": {
+      "repositories": "Aucun dépôt pour le moment. <link>Ajouter le premier</link>.",
+      "scribes": "Aucun scribe pour le moment. <link>Ajouter le premier</link>."
+    },
     "shell": {
       "loading": "Chargement..."
     },
@@ -1423,7 +1428,7 @@
       "fieldLocus": "Locus",
       "locusOptional": "(facultatif)",
       "locusPlaceholder": "ex. f.1r",
-      "shelfmarkPlaceholder": "ex. GD55/1",
+      "shelfmarkPlaceholder": "ex. Harley MS 603",
       "shelfmarkWarning": "Une {shelfmark} est recommandée afin que le {item} puisse être identifié ultérieurement.",
       "sectionIdentityTitle": "De quoi s'agit-il ?",
       "sectionIdentityDesc": "L'identité historique et la classification de ce document.",
@@ -2808,7 +2813,7 @@
       "volumeCreateFailed": "Échec de la création de l'élément",
       "selectVolumePlaceholder": "Sélectionner un élément...",
       "newPhysicalVolume": "Nouvel élément",
-      "shelfmarkWithExamplePlaceholder": "{label} (p. ex. GD55/1)",
+      "shelfmarkWithExamplePlaceholder": "{label} (p. ex. Harley MS 603)",
       "searchByLabelPlaceholder": "Rechercher par dépôt ou {label}...",
       "noVolumesFound": "Aucun élément trouvé.",
       "createNewVolume": "Créer un nouvel élément...",

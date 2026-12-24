@@ -147,6 +147,18 @@ describe('ItemPartHandsSection', () => {
     expect(screen.queryByText('Failed to load scribes.')).toBeNull();
   });
 
+  it('says where to add the first scribe when there is none', async () => {
+    proxyFetchMock.mockImplementation(async (path: string) =>
+      page(path.includes('/scribes/scribes/') ? [] : [HAND])
+    );
+    renderSection();
+    await screen.findByText('Hands (1)');
+    fireEvent.click(screen.getByRole('button', { name: 'Add hand' }));
+
+    const link = await screen.findByRole('link', { name: 'Add the first one' });
+    expect(link.getAttribute('href')).toBe('/backoffice/scribes');
+  });
+
   it('names the scribe picker after its label', async () => {
     renderSection();
     await screen.findByText('Hands (1)');

@@ -31,6 +31,7 @@ import {
   getRepositories,
 } from '@/services/backoffice/manuscripts';
 import { backofficeKeys } from '@/lib/backoffice/query-keys';
+import { EmptyPickerHint } from '@/components/backoffice/common/empty-picker-hint';
 import { BackofficeInlineError } from '@/components/backoffice/common/query-state';
 import { toastApiError } from '@/lib/backoffice/format-api-error';
 import type { CurrentItemOption, Repository } from '@/types/backoffice';
@@ -188,6 +189,7 @@ export function CurrentItemCombobox({
                   ))}
                 </SelectContent>
               </Select>
+              {repositoriesData?.length === 0 && <EmptyPickerHint kind="repositories" />}
               {repositoriesFailed && (
                 <BackofficeInlineError
                   message={t('repositories.loadFailed')}

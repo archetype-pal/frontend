@@ -121,7 +121,7 @@ describe('<Header> search entry points', () => {
   it('uses the first enabled search category instead of hardcoded Manuscripts', async () => {
     renderHeader();
 
-    expect(screen.getByRole('link', { name: /Explore/ }).getAttribute('href')).toBe(
+    expect(screen.getByRole('link', { name: /explore/i }).getAttribute('href')).toBe(
       '/search/images'
     );
 
