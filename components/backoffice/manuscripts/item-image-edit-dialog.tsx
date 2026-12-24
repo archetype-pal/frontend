@@ -182,7 +182,11 @@ export function ItemImageEditDialog({
                 id={`part-${image.id}`}
                 currentPartId={itemPartId}
                 label={targetPart?.label ?? itemPartLabel}
-                onPick={setTargetPart}
+                onPick={(part) => {
+                  setTargetPart(part);
+                  // Its place was among the old part's images.
+                  setSequence('');
+                }}
               />
               {targetPart && (
                 <p className="text-xs text-muted-foreground">
@@ -210,14 +214,15 @@ export function ItemImageEditDialog({
               </Label>
               <Input
                 id={`sequence-${image.id}`}
-                type="number"
-                min={0}
-                step={1}
+                inputMode="numeric"
                 value={sequence}
-                onChange={(e) => setSequence(e.target.value)}
-                placeholder={t('manuscriptsDetail.sequencePlaceholder')}
+                onChange={(e) => setSequence(e.target.value.replace(/\D/g, ''))}
+                aria-describedby={`sequence-hint-${image.id}`}
                 className="h-9"
               />
+              <p id={`sequence-hint-${image.id}`} className="text-xs text-muted-foreground">
+                {t('manuscriptsDetail.sequenceHint')}
+              </p>
             </div>
 
             <div className="space-y-1.5">
