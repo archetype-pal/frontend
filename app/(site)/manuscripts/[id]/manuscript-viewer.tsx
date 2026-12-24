@@ -170,10 +170,14 @@ export function ManuscriptViewer({
   const tMsDesc = useTranslations('backoffice');
 
   // A link to a section can arrive before the section exists, and the browser then stays at
-  // the top. Further down, the reader has reloaded and keeps their place.
+  // the top. A reload keeps the reader's place.
   React.useEffect(() => {
     const section = window.location.hash.slice(1);
-    if (section && window.scrollY === 0) document.getElementById(section)?.scrollIntoView();
+    // jsdom has no navigation entries.
+    const [visit] = (performance.getEntriesByType?.('navigation') ??
+      []) as PerformanceNavigationTiming[];
+    if (section && window.scrollY === 0 && visit?.type !== 'reload')
+      document.getElementById(section)?.scrollIntoView();
   }, []);
 
   const { historical_item: historical, current_item: current } = manuscript;

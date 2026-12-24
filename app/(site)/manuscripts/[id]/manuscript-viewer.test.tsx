@@ -94,7 +94,13 @@ describe('ManuscriptViewer — link to a section', () => {
     expect(scrollIntoView.mock.contexts[0]).toHaveProperty('id', 'record');
   });
 
-  it('leaves a reader who reloads further down where they were', () => {
+  it('stays at the top on a reload there', () => {
+    vi.stubGlobal('performance', { getEntriesByType: () => [{ type: 'reload' }] });
+    renderViewer(false);
+    expect(scrollIntoView).not.toHaveBeenCalled();
+  });
+
+  it('leaves a reader further down where they were', () => {
     vi.stubGlobal('scrollY', 900);
     renderViewer(false);
     expect(scrollIntoView).not.toHaveBeenCalled();
