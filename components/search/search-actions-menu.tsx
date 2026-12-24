@@ -17,15 +17,9 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { SavedSearchesPanel } from '@/components/search/saved-searches';
-import { useModelLabels } from '@/contexts/model-labels-context';
+import { useSearchFieldLabel } from '@/hooks/search/use-search-field-label';
 import { type ResultType } from '@/lib/search-types';
-import {
-  buildSortFields,
-  humanizeSortField,
-  parseOrdering,
-  sortLabelKey,
-  type SearchOrdering,
-} from '@/lib/search-sort';
+import { buildSortFields, parseOrdering, type SearchOrdering } from '@/lib/search-sort';
 
 export type ViewMode = 'table' | 'grid' | 'timeline' | 'distribution';
 
@@ -79,18 +73,10 @@ export function SearchActionsMenu({
   onSortChange,
 }: SearchActionsMenuProps) {
   const t = useTranslations('search');
-  const { getLabel } = useModelLabels();
   const tCommon = useTranslations('common');
   const [menuOpen, setMenuOpen] = React.useState(false);
 
-  const labelForSortField = React.useCallback(
-    (attribute: string) => {
-      const key = `sortFields.${sortLabelKey(attribute, resultType)}`;
-      const translated = t.has(key) ? t(key, { itemDate: getLabel('fieldItemDate') }) : '';
-      return translated || humanizeSortField(attribute);
-    },
-    [t, resultType, getLabel]
-  );
+  const labelForSortField = useSearchFieldLabel(resultType);
   const sortFields = React.useMemo(
     () => (onSortChange ? buildSortFields(ordering, labelForSortField) : []),
     [ordering, labelForSortField, onSortChange]

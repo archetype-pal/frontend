@@ -207,8 +207,8 @@
     "queryBuilder": {
       "opIs": "est",
       "opIsNot": "n'est pas",
-      "opContains": "contient (texte intégral)",
-      "opStartsWith": "commence par (texte intégral)",
+      "opContains": "contient les mots",
+      "opStartsWith": "commence par",
       "opIsEmpty": "est vide",
       "opIsNotEmpty": "n'est pas vide",
       "opEquals": "égal à",
