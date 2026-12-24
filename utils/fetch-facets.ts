@@ -163,7 +163,6 @@ export function getSearchResultsQueryOptions(
   };
 }
 
-/** Convert Meilisearch facetDistribution + facetStats into "fields" shape for normalizeFacets. */
 /** The earliest real year: records without one are indexed as year 0. */
 function firstYear(min: number, distribution: Record<string, number> = {}): number {
   if (min !== 0) return min;
@@ -171,6 +170,7 @@ function firstYear(min: number, distribution: Record<string, number> = {}): numb
   return years.length > 0 ? Math.min(...years) : min;
 }
 
+/** Convert Meilisearch facetDistribution + facetStats into "fields" shape for normalizeFacets. */
 function meilisearchFacetsToFields(
   facetDistribution: Record<string, Record<string, number>> = {},
   facetStats: Record<string, Record<string, number>> = {}

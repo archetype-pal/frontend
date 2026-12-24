@@ -5,6 +5,7 @@ import { jsonResponse } from '@/test/responses';
 import type { FacetData } from '@/types/facets';
 import {
   fetchDateBounds,
+  fetchFacetsAndResults,
   getSearchResultsQueryOptions,
   withFixedDateBounds,
 } from '@/utils/fetch-facets';
@@ -76,7 +77,7 @@ describe('fetchDateBounds', () => {
   it('starts at the first real year when some records have none', async () => {
     vi.stubGlobal(
       'fetch',
-      vi.fn().mockResolvedValue(
+      vi.fn(async () =>
         jsonResponse({
           facetStats: { date_min: { min: 0, max: 1308 }, date_max: { min: 0, max: 1309 } },
           facetDistribution: { date_min: { '0': 3, '1095': 7, '1093': 1 } },
@@ -85,6 +86,8 @@ describe('fetchDateBounds', () => {
     );
 
     await expect(fetchDateBounds('manuscripts')).resolves.toEqual([1093, 1309]);
+    const found = await fetchFacetsAndResults('manuscripts');
+    expect(found?.facets.text_date).toMatchObject({ range: [1093, 1309] });
   });
 
   it('reads the hand date extent on Graphs', async () => {
