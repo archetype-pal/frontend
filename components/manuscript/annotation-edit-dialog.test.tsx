@@ -315,6 +315,33 @@ describe('AnnotationEditDialog — allograph-switch save correctness', () => {
   });
 });
 
+describe('AnnotationEditDialog — positions under another allograph', () => {
+  beforeEach(() => {
+    updateViewerAnnotationMock.mockReset();
+    updateViewerAnnotationMock.mockResolvedValue(makeGraph());
+  });
+
+  it.each([
+    ['keeps them all when it lists none', [], undefined],
+    ['drops only those it does not list', [{ id: 1000, name: 'initial' }], [1000]],
+  ])('%s', async (_name, listed, saved) => {
+    render(
+      <AnnotationEditDialog
+        open
+        onOpenChange={vi.fn()}
+        graphs={[makeGraph({ id: 39, allograph: 1, positions: [1000, 1001] })]}
+        allographs={[ALLOGRAPH_A, { ...ALLOGRAPH_C, positions: listed }]}
+        hands={[HAND]}
+      />
+    );
+    await switchAllographTo('c-shape');
+    fireEvent.click(screen.getByRole('button', { name: /^Save/ }));
+
+    await waitFor(() => expect(updateViewerAnnotationMock).toHaveBeenCalledTimes(1));
+    expect(updateViewerAnnotationMock.mock.calls[0][1].positions).toEqual(saved);
+  });
+});
+
 describe('AnnotationEditDialog — keyboard save', () => {
   beforeEach(() => {
     updateViewerAnnotationMock.mockReset();

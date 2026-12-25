@@ -570,6 +570,30 @@ describe('ManuscriptViewer smoke test', () => {
       localStorage.clear();
     });
 
+    it('holds the image and the keys still until the save is done', async () => {
+      let finish: (graph: object) => void = () => undefined;
+      annotationServiceMocks.createViewerAnnotation.mockImplementation(
+        () => new Promise((resolve) => (finish = resolve))
+      );
+      const props = await renderSignedIn();
+      await act(async () => {
+        props.onCreate?.(box('local-1'));
+      });
+      const image = screen.getByRole('region', { name: 'Manuscript image' });
+
+      fireEvent.keyDown(window, { key: 's' });
+      await waitFor(() =>
+        expect(annotationServiceMocks.createViewerAnnotation).toHaveBeenCalledTimes(1)
+      );
+      expect(image.hasAttribute('inert')).toBe(true);
+      fireEvent.keyDown(window, { key: 's' });
+      await act(async () => {});
+      expect(annotationServiceMocks.createViewerAnnotation).toHaveBeenCalledTimes(1);
+
+      await act(async () => finish({}));
+      await waitFor(() => expect(image.hasAttribute('inert')).toBe(false));
+    });
+
     it('keeps the popup open when its letter is missing', async () => {
       const props = await renderSignedIn();
       act(() => props.onSelect?.(draftAnnotation('local-1')));

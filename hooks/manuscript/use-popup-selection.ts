@@ -13,6 +13,8 @@ import {
 } from '@/lib/annotation-notes';
 import { annotationCountLabel } from '@/lib/manuscript-viewer-collection';
 import { isTextRegionAnnotation } from '@/lib/manuscript-viewer-annotation-types';
+import { positionsKeptUnder } from '@/lib/allograph-positions';
+import type { Allograph } from '@/types/allographs';
 import type {
   Annotation as A9sAnnotation,
   ViewerApi,
@@ -52,6 +54,7 @@ interface UsePopupSelectionArgs {
    *  only); drives the text panel's Delete affordance. Cleared for glyphs/deselect. */
   setSelectedRegionGraphId: React.Dispatch<React.SetStateAction<number | null>>;
   // derived
+  allographs: Allograph[];
   allographNameById: Map<number, string>;
   getCanonicalAnnotation: (annotation: A9sAnnotation) => A9sWithMeta;
   // settings
@@ -103,6 +106,7 @@ export function usePopupSelection({
   setSelectedAnnotationIds,
   setLinkedGraphId,
   setSelectedRegionGraphId,
+  allographs,
   allographNameById,
   getCanonicalAnnotation,
   allowMultipleBoxes,
@@ -193,10 +197,13 @@ export function usePopupSelection({
         draftAllographId: value,
         draftAllographText: value != null ? (allographNameById.get(value) ?? '') : '',
         draftGraphcomponentSet: [],
-        draftPositionIds: [],
+        draftPositionIds: positionsKeptUnder(
+          allographs.find((allograph) => allograph.id === value),
+          getPopupById(popupId)?.draftPositionIds ?? []
+        ),
       });
     },
-    [allographNameById, updatePopupById]
+    [allographNameById, allographs, getPopupById, updatePopupById]
   );
 
   const handleDraftHandIdChange = React.useCallback(
