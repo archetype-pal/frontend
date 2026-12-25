@@ -28,6 +28,8 @@ export function useSearchResults(resultType: ResultType, queryState: QueryState,
     staleTime: searchQuery.staleTime,
     refetchOnWindowFocus: false,
     placeholderData: keepPreviousData,
+    // Say soon that the search is down; the default would keep the placeholders for 7 seconds.
+    retry: 1,
   });
 
   // Prefetch next page when current page loads successfully
@@ -60,6 +62,9 @@ export function useSearchResults(resultType: ResultType, queryState: QueryState,
     apiUrl: searchQuery.apiUrl,
     data: data ?? EMPTY_SEARCH_RESULT,
     dataResultType,
+    /** The search itself failed: there is no answer to show, not even an empty one. */
+    loadFailed: query.isError && data === undefined,
+    retry: query.refetch,
     isFetching: query.isFetching,
     isLoading: query.isLoading,
     isPlaceholderData: query.isPlaceholderData,

@@ -155,10 +155,8 @@ export function getSearchResultsQueryOptions(
   return {
     apiUrl,
     queryKey: searchKeys.facets(resultType, keyUrl),
-    queryFn: async ({ signal }: { signal?: AbortSignal }) => {
-      const response = await fetchFacetsAndResults(resultType, apiUrl, signal);
-      return response ?? EMPTY_SEARCH_RESULT;
-    },
+    queryFn: ({ signal }: { signal?: AbortSignal }) =>
+      fetchFacetsAndResults(resultType, apiUrl, signal),
     staleTime: SEARCH_RESULTS_STALE_TIME_MS,
   };
 }
@@ -204,14 +202,10 @@ export async function fetchCount(
   signal?: AbortSignal
 ): Promise<number> {
   const endpoint = url || getSearchBaseListUrl(resultType);
-  try {
-    const res = await fetch(endpoint, { cache: 'no-store', signal });
-    if (!res.ok) return 0;
-    const data = (await res.json()) as { total?: number; results?: unknown[] };
-    return data.total ?? (Array.isArray(data.results) ? data.results.length : 0);
-  } catch {
-    return 0;
-  }
+  const res = await fetch(endpoint, { cache: 'no-store', signal });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const data = (await res.json()) as { total?: number; results?: unknown[] };
+  return data.total ?? (Array.isArray(data.results) ? data.results.length : 0);
 }
 
 export type DateBounds = [number, number];
@@ -252,27 +246,21 @@ export function withFixedDateBounds(
   };
 }
 
+/** Throws when the search cannot be done, so an outage is never shown as "no results". */
 export async function fetchFacetsAndResults(
   resultType: ResultType,
   url?: string,
   signal?: AbortSignal
-): Promise<SearchResult | null> {
+): Promise<SearchResult> {
   const endpoint = url || getSearchBaseFacetUrl(resultType);
 
   const parsed = new URL(endpoint);
   const limit = parseInt(parsed.searchParams.get('limit') || '20', 10) || 20;
   const offset = parseInt(parsed.searchParams.get('offset') || '0', 10) || 0;
 
-  let raw: unknown;
-  try {
-    const res = await fetch(endpoint, { cache: 'no-store', signal });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    raw = await res.json();
-  } catch (e) {
-    if ((e as DOMException)?.name === 'AbortError') return null;
-    console.error('Fetch or JSON error:', e);
-    return null;
-  }
+  const res = await fetch(endpoint, { cache: 'no-store', signal });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const raw: unknown = await res.json();
 
   type ApiResponse = {
     facetDistribution?: Record<string, Record<string, number>>;

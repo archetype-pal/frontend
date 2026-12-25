@@ -52,7 +52,6 @@ export function SearchProvider({ children }: { children: React.ReactNode }) {
         queryKey: searchKeys.globalSuggestions(requestedType),
         queryFn: async () => {
           const resp = await fetchFacetsAndResults(requestedType, url);
-          if (!resp || !Array.isArray(resp.results)) return [];
           return getSuggestionsPool(resp.results);
         },
         staleTime: 5 * 60_000,
@@ -60,6 +59,8 @@ export function SearchProvider({ children }: { children: React.ReactNode }) {
       if (globalPoolTypeRef.current !== requestedType) return;
       globalPoolRef.current = pool;
       setSuggestionsPool((prev) => (replacingType || prev.length === 0 ? pool : prev));
+    } catch {
+      // Suggestions are a help, not the search: without them the page still works.
     } finally {
       if (globalPoolTypeRef.current === requestedType) {
         globalLoadRequestedRef.current = false;
