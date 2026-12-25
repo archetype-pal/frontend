@@ -21,7 +21,8 @@ vi.mock('@/components/ui/action-toast', () => ({
   showActionNotification: vi.fn(),
 }));
 
-import { linkRegionToElement } from '@/services/image-texts';
+import { fetchAnnotationsForImage } from '@/services/annotations';
+import { fetchImageTextsForImage, linkRegionToElement } from '@/services/image-texts';
 
 type Args = Parameters<typeof useImageTextLinking>[0];
 
@@ -54,6 +55,7 @@ function makeArgs(viewerApi: ViewerApi, overrides: Partial<Args> = {}): Args {
     viewerApiRef: { current: viewerApi },
     refreshEditorFrom: vi.fn((annotations: A9sAnnotation[]) => annotations),
     setInitialA9sAnnots: vi.fn(),
+    lastSaveRef: { current: null },
     ...overrides,
   };
 }
@@ -128,5 +130,35 @@ describe('useImageTextLinking — reload', () => {
     await act(() => result.current.reloadTextsAndAnnotations());
 
     expect(args.refreshEditorFrom).toHaveBeenCalledWith([]);
+  });
+
+  it('reads the annotations after a running save, and again when one starts meanwhile', async () => {
+    let endFirst = () => {};
+    const lastSaveRef: Args['lastSaveRef'] = {
+      current: new Promise<void>((resolve) => (endFirst = resolve)),
+    };
+    const args = makeArgs(makeViewerApi(), {
+      manuscriptImage: { id: 49, iiif_image: 'x' } as unknown as Args['manuscriptImage'],
+      lastSaveRef,
+    });
+    const { result } = renderHook(() => useImageTextLinking(args));
+    vi.mocked(fetchImageTextsForImage).mockClear();
+
+    let reload = Promise.resolve();
+    await act(async () => {
+      reload = result.current.reloadTextsAndAnnotations();
+    });
+    expect(fetchImageTextsForImage).toHaveBeenCalledTimes(1);
+    expect(fetchAnnotationsForImage).not.toHaveBeenCalled();
+
+    vi.mocked(fetchAnnotationsForImage).mockImplementationOnce(async () => {
+      lastSaveRef.current = Promise.reject(new Error('offline'));
+      return [];
+    });
+    endFirst();
+    await act(() => reload);
+    const images = vi.mocked(fetchAnnotationsForImage).mock.calls.filter((c) => c[2] === 'image');
+    expect(images).toHaveLength(2);
+    expect(args.setInitialA9sAnnots).toHaveBeenCalledTimes(1);
   });
 });

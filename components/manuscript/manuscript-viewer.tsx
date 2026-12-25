@@ -307,6 +307,7 @@ export default function ManuscriptViewer({
     handNameById,
   });
 
+  const lastSaveRef = React.useRef<Promise<unknown> | null>(null);
   const {
     imageTexts,
     linkedGraphId,
@@ -336,6 +337,7 @@ export default function ManuscriptViewer({
     viewerApiRef,
     refreshEditorFrom,
     setInitialA9sAnnots,
+    lastSaveRef,
   });
 
   // A visitor may sketch boxes but cannot save them, so has nothing to lose.
@@ -789,7 +791,9 @@ export default function ManuscriptViewer({
     // would create the new boxes twice. So the image waits.
     setIsSaving(true);
     try {
-      const outcome = await editorState.saveAll();
+      const save = editorState.saveAll();
+      lastSaveRef.current = save;
+      const outcome = await save;
       const { notice, committed } = describeSaveOutcome(outcome);
 
       // 'all-succeeded' and 'partial' both committed to the server → clear the
