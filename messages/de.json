@@ -2987,6 +2987,7 @@
       "description": "Verwalten Sie {dateLabel}-Datensätze, die in {historicalItemPlural} verwendet werden",
       "fieldDateString": "{dateLabel}-Zeichenfolge",
       "fieldDatePlaceholder": "z. B. s.xii",
+      "fieldYearPlaceholder": "z. B. 1150, oder 0 ohne Jahr",
       "deleteDescription": "Dies kann sich auf {historicalItemPlural} auswirken, die auf {dateLabel} verweisen."
     },
     "dateCombobox": {

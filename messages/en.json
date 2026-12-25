@@ -2987,6 +2987,7 @@
       "description": "Manage {dateLabel} records used across {historicalItemPlural}",
       "fieldDateString": "{dateLabel} string",
       "fieldDatePlaceholder": "e.g. s.xii",
+      "fieldYearPlaceholder": "e.g. 1150, or 0 for no year",
       "deleteDescription": "This may affect {historicalItemPlural} that reference this {dateLabel}."
     },
     "dateCombobox": {

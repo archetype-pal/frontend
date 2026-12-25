@@ -52,6 +52,7 @@ import {
   useExistingImageText,
 } from '@/components/backoffice/image-text-create-guards';
 import { backofficeKeys } from '@/lib/backoffice/query-keys';
+import { teiFragment } from '@/lib/tei-file';
 import type { ImageTextKind } from '@/types/image-text';
 
 type NewTextKind = ImageTextKind;
@@ -245,14 +246,17 @@ function TeiFileField({ onChange }: { onChange: (file: TeiFile | null) => void }
 
   async function handleFile(file: File | undefined) {
     if (!file) return;
-    const content = await file.text();
+    const { content, linesBefore } = teiFragment(await file.text());
     setFileName(file.name);
     setErrors(null);
     setValidating(true);
     onChange(null);
     let found: TeiValidationError[];
     try {
-      found = (await validateTei(content)).errors;
+      found = (await validateTei(content)).errors.map((error) => ({
+        ...error,
+        line: error.line + linesBefore,
+      }));
     } catch {
       found = [{ line: 0, col: 0, message: t('importTei.validatorUnreachable') }];
     }

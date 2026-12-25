@@ -2987,6 +2987,7 @@
       "description": "Gérer les enregistrements de {dateLabel} utilisés dans les {historicalItemPlural}",
       "fieldDateString": "Chaîne de {dateLabel}",
       "fieldDatePlaceholder": "p. ex. s.xii",
+      "fieldYearPlaceholder": "p. ex. 1150, ou 0 sans année",
       "deleteDescription": "Cela peut affecter les {historicalItemPlural} faisant référence à cette {dateLabel}."
     },
     "dateCombobox": {
