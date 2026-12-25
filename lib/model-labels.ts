@@ -223,7 +223,25 @@ export function getModelLabel(
   return isHideableLabel(key) ? labels[key][locale] : resolveModelLabel(labels[key], locale);
 }
 
-export function pluralizeLabel(label: string): string {
+/** Plurals of the shipped labels, where no simple rule makes them. */
+const PLURALS: Record<'fr' | 'de', Record<string, string>> = {
+  fr: {
+    'Objet historique': 'Objets historiques',
+    'Numéro de catalogue': 'Numéros de catalogue',
+    Position: 'Positions',
+    Date: 'Dates',
+  },
+  de: {
+    'Historisches Objekt': 'Historische Objekte',
+    Katalognummer: 'Katalognummern',
+    Position: 'Positionen',
+    Datum: 'Daten',
+  },
+};
+
+/** English follows its rules. In other languages a label that a site has reworded stays as it is. */
+export function pluralizeLabel(label: string, locale: ModelLabelLocale = 'en'): string {
+  if (locale !== 'en') return PLURALS[locale][label] ?? label;
   // Match the suffix's casing to the character it replaces/follows so an all-caps
   // or stylised label keeps a consistent case (e.g. 'CITY' -> 'CITIES', not 'CITies').
   if (/[^aeiou]y$/i.test(label)) {
