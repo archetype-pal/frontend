@@ -11,29 +11,37 @@ import type { ViewerCapabilities } from '@/types/annotation-viewer';
 // test doesn't pull in the real (canvas-heavy) annotorious module — but capture
 // the props the viewer hands it, so tests can drive its events (exposeApi /
 // onSelect / onCreate …) and exercise the viewer's wiring.
-const { annotoriousPropsRef, authRef, annotationServiceMocks } = vi.hoisted(() => ({
-  annotoriousPropsRef: { current: null as Record<string, (...args: unknown[]) => unknown> | null },
-  authRef: { current: false },
-  annotationServiceMocks: {
-    fetchAnnotationsForImage: vi.fn(
-      async (
-        _imageId?: string,
-        _allographId?: string,
-        _annotationType?: string | null,
-        _authenticated?: boolean
-      ): Promise<BackendGraph[]> => []
-    ),
-    createViewerAnnotation: vi.fn(async () => ({})),
-    updateViewerAnnotation: vi.fn(async () => ({})),
-    deleteViewerAnnotation: vi.fn(async () => undefined),
-  },
-}));
+const { annotoriousPropsRef, textEditorPropsRef, authRef, annotationServiceMocks } = vi.hoisted(
+  () => ({
+    annotoriousPropsRef: {
+      current: null as Record<string, (...args: unknown[]) => unknown> | null,
+    },
+    textEditorPropsRef: {
+      current: null as { value: string; onChange: (next: string) => void } | null,
+    },
+    authRef: { current: false },
+    annotationServiceMocks: {
+      fetchAnnotationsForImage: vi.fn(
+        async (
+          _imageId?: string,
+          _allographId?: string,
+          _annotationType?: string | null,
+          _authenticated?: boolean
+        ): Promise<BackendGraph[]> => []
+      ),
+      createViewerAnnotation: vi.fn(async () => ({})),
+      updateViewerAnnotation: vi.fn(async () => ({})),
+      deleteViewerAnnotation: vi.fn(async () => undefined),
+    },
+  })
+);
 
 vi.mock('next/dynamic', () => ({
   default: () =>
     function DynamicStub(props: Record<string, (...args: unknown[]) => unknown>) {
       // The text panel's editor is loaded the same way.
       if ('exposeApi' in props) annotoriousPropsRef.current = props;
+      if ('onValidityChange' in props) textEditorPropsRef.current = props as never;
       return null;
     },
 }));
@@ -884,6 +892,24 @@ describe('ManuscriptViewer smoke test', () => {
       expect(screen.getByRole('button', { name: 'Draw region to link (d / space)' })).toBeTruthy();
     });
 
+    it('keeps typed text when the panel is closed, and asks before leaving', async () => {
+      renderWithText(EDITING_CAPS);
+      await screen.findByRole('link', { name: 'Open in the full editor' });
+      expect(asksOnLink()).toBe(false);
+
+      act(() => textEditorPropsRef.current!.onChange('<p>Willelmus dei gratia rex</p>'));
+      expect(asksOnLink()).toBe(true);
+
+      fireEvent.click(screen.getByRole('button', { name: 'Hide text panel' }));
+      expect(screen.queryByRole('link', { name: 'Open in the full editor' })).toBeNull();
+      expect(asksOnLink()).toBe(true);
+
+      textEditorPropsRef.current = null;
+      fireEvent.click(screen.getByText('Text', { selector: 'button, label, span' }));
+      await screen.findByRole('link', { name: 'Open in the full editor' });
+      expect(textEditorPropsRef.current!.value).toBe('<p>Willelmus dei gratia rex</p>');
+    });
+
     it('offers no region drawing to a user who may annotate but not manage', async () => {
       renderWithText(makeCaps({ canEditTexts: false }));
       await screen.findByText('Willelmus rex');
@@ -1003,6 +1029,42 @@ describe('ManuscriptViewer smoke test', () => {
         annotoriousPropsRef.current!.onCreate?.(draftAnnotation('local-1'));
       });
       expect(asksOnLink()).toBe(true);
+    });
+
+    it('confirms a new box on Enter from the image, and only from there', async () => {
+      await renderViewer(EDITING_CAPS);
+      await openPopup(draftAnnotation('local-1'));
+      const field = document.body.appendChild(document.createElement('input'));
+
+      // As Annotorious does with the Enter on one of its shapes.
+      const shape = document.body.appendChild(
+        document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+      );
+      const heard = vi.fn();
+      shape.addEventListener('keydown', (event) => {
+        heard();
+        event.stopPropagation();
+      });
+
+      fireEvent.keyDown(field, { key: 'Enter' });
+      fireEvent.keyDown(screen.getByRole('button', { name: 'Image tools' }), { key: 'Enter' });
+      expect(screen.getByRole('dialog')).toBeTruthy();
+
+      fireEvent.keyDown(shape, { key: 'Enter' });
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+      expect(screen.getByRole('status').textContent).toBe('Unsaved1');
+      expect(heard).not.toHaveBeenCalled();
+      field.remove();
+      shape.remove();
+    });
+
+    it('leaves the popup of a saved annotation open on Enter from the image', async () => {
+      await renderViewer(EDITING_CAPS);
+      await openPopup(savedAnnotation);
+      fireEvent.keyDown(document.body, { key: 'Enter' });
+      await act(async () => {});
+      expect(screen.getByRole('dialog')).toBeTruthy();
+      expect(screen.getByRole('status').textContent).toBe('Unsaved0');
     });
 
     it('keeps a new box, as if OK had been pressed, when the next one is drawn', async () => {

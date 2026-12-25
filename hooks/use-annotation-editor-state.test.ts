@@ -406,6 +406,15 @@ describe('useAnnotationEditorState — refreshFrom', () => {
     expect(result.current.editorRecords['draft:1'].dirtyState).toBe('created');
   });
 
+  it('keeps a box confirmed in the same tick, before React has rendered it', () => {
+    const { result } = renderHook(() => useAnnotationEditorState(makeArgs()));
+    act(() => {
+      result.current.markCreated(makeAnnotation('draft:1'));
+      result.current.refreshFrom([makeAnnotation('db:1')]);
+    });
+    expect(Object.keys(result.current.editorRecords).sort()).toEqual(['db:1', 'draft:1']);
+  });
+
   it('does not bring back a text region that was linked meanwhile', () => {
     const { result } = renderHook(() => useAnnotationEditorState(makeArgs()));
     act(() => {

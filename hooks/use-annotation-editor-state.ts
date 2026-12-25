@@ -271,13 +271,12 @@ export function useAnnotationEditorState(
   }, [editorRecords]);
 
   const refreshFrom = React.useCallback((annotations: A9sAnnotation[]) => {
-    const next = mergeUnsavedRecordsIntoRefresh(
-      buildHydratedEditorRecordMap(annotations),
-      unsavedEditorRecords(editorRecordsRef.current)
-    );
-    editorRecordsRef.current = next;
-    setEditorRecords(next);
-    return liveAnnotations(next);
+    const refreshed = buildHydratedEditorRecordMap(annotations);
+    const merge = (records: AnnotationEditorRecordMap) =>
+      mergeUnsavedRecordsIntoRefresh(refreshed, unsavedEditorRecords(records));
+    // In the updater, so a box confirmed a moment ago, not rendered yet, counts too.
+    setEditorRecords(merge);
+    return liveAnnotations(merge(editorRecordsRef.current));
   }, []);
 
   // Cleanup on unmount: flush any buffered drag updates so the user's

@@ -125,6 +125,8 @@ export function useViewerShortcuts({
     const target = event.target as Element | null;
     if (target?.closest?.('button, a, [role="dialog"], [role="menu"], [role="listbox"]')) return;
     event.preventDefault();
+    // Or Annotorious would also select the shape that has the focus.
+    event.stopPropagation();
     void handleConfirmDraftAnnotation(popup.id);
   };
   const confirmRef = React.useRef(confirmNewBox);
