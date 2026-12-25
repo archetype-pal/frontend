@@ -8,7 +8,7 @@ export type SavedSearch = {
   keyword: string;
   url: string;
   filterCount: number;
-  resultCount: number;
+  resultCount?: number;
   savedAt: number;
 };
 

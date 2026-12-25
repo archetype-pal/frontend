@@ -100,6 +100,8 @@
     "loadingTimeline": "Chargement de la chronologie…",
     "timelineNoYear": "Non affichés (aucune année enregistrée) : {count}",
     "loadingCharts": "Chargement des graphiques…",
+    "loadFailed": "La recherche n'est pas disponible",
+    "loadFailedHint": "Un problème est survenu de notre côté. Veuillez réessayer dans un instant.",
     "distributionError": "Impossible de charger les statistiques. Réessayez en basculant vers la vue Graphiques.",
     "noResults": "Aucun résultat dans les archives",
     "noResultsKeyword": "Aucun {typeLabel} ne correspond à « {keyword} ». Essayez un terme plus large ou assouplissez les filtres.",

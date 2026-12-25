@@ -100,6 +100,8 @@
     "loadingTimeline": "Loading timeline…",
     "timelineNoYear": "Not shown (no year recorded): {count}",
     "loadingCharts": "Loading charts…",
+    "loadFailed": "The search is not available",
+    "loadFailedHint": "Something went wrong on our side. Please try again in a moment.",
     "distributionError": "Could not load distribution stats. Please retry by toggling the Charts view.",
     "noResults": "Nothing in the archive matches",
     "noResultsKeyword": "No {typeLabel} matched \"{keyword}\". Try a broader term or loosen the filters.",
