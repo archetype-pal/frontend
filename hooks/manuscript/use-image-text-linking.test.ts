@@ -21,6 +21,7 @@ vi.mock('@/components/ui/action-toast', () => ({
   showActionNotification: vi.fn(),
 }));
 
+import { fetchAnnotationsForImage } from '@/services/annotations';
 import { fetchImageTextsForImage, linkRegionToElement } from '@/services/image-texts';
 
 type Args = Parameters<typeof useImageTextLinking>[0];
@@ -131,7 +132,7 @@ describe('useImageTextLinking — reload', () => {
     expect(args.refreshEditorFrom).toHaveBeenCalledWith([]);
   });
 
-  it('waits for a running save, and reads again when one starts meanwhile', async () => {
+  it('reads the annotations after a running save, and again when one starts meanwhile', async () => {
     let endFirst = () => {};
     const lastSaveRef: Args['lastSaveRef'] = {
       current: new Promise<void>((resolve) => (endFirst = resolve)),
@@ -142,20 +143,22 @@ describe('useImageTextLinking — reload', () => {
     });
     const { result } = renderHook(() => useImageTextLinking(args));
     vi.mocked(fetchImageTextsForImage).mockClear();
-    vi.mocked(fetchImageTextsForImage).mockImplementationOnce(async () => {
-      lastSaveRef.current = Promise.reject(new Error('offline'));
-      return [];
-    });
 
     let reload = Promise.resolve();
     await act(async () => {
       reload = result.current.reloadTextsAndAnnotations();
     });
-    expect(fetchImageTextsForImage).not.toHaveBeenCalled();
+    expect(fetchImageTextsForImage).toHaveBeenCalledTimes(1);
+    expect(fetchAnnotationsForImage).not.toHaveBeenCalled();
 
+    vi.mocked(fetchAnnotationsForImage).mockImplementationOnce(async () => {
+      lastSaveRef.current = Promise.reject(new Error('offline'));
+      return [];
+    });
     endFirst();
     await act(() => reload);
-    expect(fetchImageTextsForImage).toHaveBeenCalledTimes(2);
+    const images = vi.mocked(fetchAnnotationsForImage).mock.calls.filter((c) => c[2] === 'image');
+    expect(images).toHaveLength(2);
     expect(args.setInitialA9sAnnots).toHaveBeenCalledTimes(1);
   });
 });

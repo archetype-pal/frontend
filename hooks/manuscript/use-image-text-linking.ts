@@ -158,7 +158,10 @@ export function useImageTextLinking({
   // the link-region flow so the new region + corresp appear).
   const reloadTextsAndAnnotations = React.useCallback(async () => {
     if (!manuscriptImage || !imageHeight) return;
-    let texts: ImageTextDetail[] | null;
+    // The texts don't wait for a save: until they are read again, the editor holds the old one.
+    const textsRead = fetchImageTextsForImage(imageId, isAuthenticated)
+      .then(setImageTexts)
+      .catch(() => null);
     let refreshed: A9sAnnotation[] | null;
     let save: Promise<unknown> | null;
     // A save shows what it reads itself, so a read that overlaps it would hide this change
@@ -166,29 +169,26 @@ export function useImageTextLinking({
     do {
       save = lastSaveRef.current;
       await save?.catch(() => null);
-      [texts, refreshed] = await Promise.all([
-        fetchImageTextsForImage(imageId, isAuthenticated).catch(() => null),
-        buildInitialViewerAnnotations({
-          itemImageId: String(manuscriptImage.id),
-          iiifImage: manuscriptImage.iiif_image,
-          imageHeight,
-          allographNameById,
-          isPublicDemoMode,
-          includeEditorial: canViewEditorialControls,
-          includeText: true,
-          authenticated: isAuthenticated,
-          // Not the drafts on the image: a save may turn one into a saved annotation while
-          // this loads, and it would come back beside it. `refreshEditorFrom` adds the unsaved
-          // work of that moment, and the image keeps a box that is still in its popup.
-          currentViewerAnnotations: [],
-          currentUrl: '',
-        }).catch(() => null),
-      ]);
+      refreshed = await buildInitialViewerAnnotations({
+        itemImageId: String(manuscriptImage.id),
+        iiifImage: manuscriptImage.iiif_image,
+        imageHeight,
+        allographNameById,
+        isPublicDemoMode,
+        includeEditorial: canViewEditorialControls,
+        includeText: true,
+        authenticated: isAuthenticated,
+        // Not the drafts on the image: a save may turn one into a saved annotation while
+        // this loads, and it would come back beside it. `refreshEditorFrom` adds the unsaved
+        // work of that moment, and the image keeps a box that is still in its popup.
+        currentViewerAnnotations: [],
+        currentUrl: '',
+      }).catch(() => null);
     } while (lastSaveRef.current !== save);
-    if (texts) setImageTexts(texts);
     if (refreshed) {
       setInitialA9sAnnots(refreshEditorFrom(refreshed));
     }
+    await textsRead;
   }, [
     manuscriptImage,
     imageHeight,
