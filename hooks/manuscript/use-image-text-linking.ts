@@ -166,9 +166,10 @@ export function useImageTextLinking({
         includeEditorial: canViewEditorialControls,
         includeText: true,
         authenticated: isAuthenticated,
-        // Preserve any in-progress local drafts across the post-link reseed
-        // (the merge keeps non-db drafts; passing [] would silently drop them).
-        currentViewerAnnotations: viewerApiRef.current?.getAnnotations?.() ?? [],
+        // Not the drafts on the image: a save may turn one into a saved annotation while
+        // this loads, and it would come back beside it. `refreshEditorFrom` adds the unsaved
+        // work of that moment, and the image keeps a box that is still in its popup.
+        currentViewerAnnotations: [],
         currentUrl: '',
       }).catch(() => null),
     ]);
@@ -184,7 +185,6 @@ export function useImageTextLinking({
     allographNameById,
     isPublicDemoMode,
     canViewEditorialControls,
-    viewerApiRef,
     refreshEditorFrom,
     setInitialA9sAnnots,
   ]);

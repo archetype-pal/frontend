@@ -13,6 +13,10 @@ vi.mock('@/services/image-texts', () => ({
   linkRegionToElement: vi.fn().mockResolvedValue(undefined),
 }));
 
+vi.mock('@/services/annotations', () => ({
+  fetchAnnotationsForImage: vi.fn().mockResolvedValue([]),
+}));
+
 vi.mock('@/components/ui/action-toast', () => ({
   showActionNotification: vi.fn(),
 }));
@@ -109,5 +113,20 @@ describe('useImageTextLinking — live link paths', () => {
     await act(async () => {
       await Promise.resolve();
     });
+  });
+});
+
+describe('useImageTextLinking — reload', () => {
+  it('does not bring back the drafts it saw on the image, which a save may have stored since', async () => {
+    const viewerApi = makeViewerApi();
+    vi.mocked(viewerApi.getAnnotations!).mockReturnValue([makeRegion('local-1')]);
+    const args = makeArgs(viewerApi, {
+      manuscriptImage: { id: 49, iiif_image: 'x' } as unknown as Args['manuscriptImage'],
+    });
+    const { result } = renderHook(() => useImageTextLinking(args));
+
+    await act(() => result.current.reloadTextsAndAnnotations());
+
+    expect(args.refreshEditorFrom).toHaveBeenCalledWith([]);
   });
 });

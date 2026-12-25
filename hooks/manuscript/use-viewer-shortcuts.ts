@@ -10,7 +10,12 @@ import type { AnnotationCreationKind, PopupRecord } from '@/types/annotation-vie
 
 const LEGACY_SHORTCUT_PAN_STEP = 60;
 
-const NO_HOTKEYS: HotkeyDefinition[] = [];
+// Ctrl+S must still not open the browser's own dialog.
+const ignore = (event: KeyboardEvent) => event.preventDefault();
+const SAVING_HOTKEYS: HotkeyDefinition[] = [
+  { key: 's', metaKey: true, allowInEditable: true, handler: ignore },
+  { key: 's', ctrlKey: true, allowInEditable: true, handler: ignore },
+];
 
 interface UseViewerShortcutsArgs {
   viewerApiRef: React.RefObject<ViewerApi | null>;
@@ -238,7 +243,7 @@ export function useViewerShortcuts({
     zoomIn,
     zoomOut,
   ]);
-  useHotkeys(isSaving ? NO_HOTKEYS : viewerHotkeys);
+  useHotkeys(isSaving ? SAVING_HOTKEYS : viewerHotkeys);
 
   return {
     isShortcutsOpen,

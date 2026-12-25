@@ -68,6 +68,7 @@ interface AnnotationPopupCardProps {
 
   draftPositionIds: number[];
   onDraftPositionIdsChange: (value: number[]) => void;
+  recordedPositions?: { id: number; name: string }[];
 
   draftInternalNoteText: string;
   onDraftInternalNoteTextChange: (value: string) => void;
@@ -125,6 +126,7 @@ export function AnnotationPopupCard({
   onDraftGraphcomponentSetChange,
   draftPositionIds,
   onDraftPositionIdsChange,
+  recordedPositions,
   draftInternalNoteText,
   onDraftInternalNoteTextChange,
   onCancelDraftAnnotation,
@@ -224,6 +226,7 @@ export function AnnotationPopupCard({
           onDraftGraphcomponentSetChange={onDraftGraphcomponentSetChange}
           draftPositionIds={draftPositionIds}
           onDraftPositionIdsChange={onDraftPositionIdsChange}
+          recordedPositions={recordedPositions}
           draftNoteText={draftNoteText}
           onDraftNoteTextChange={onDraftNoteTextChange}
           onCancelDraftAnnotation={onCancelDraftAnnotation}

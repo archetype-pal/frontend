@@ -33,13 +33,14 @@ describe('describeSaveOutcome', () => {
     expect(v.notice?.description).toBe('2 could not be saved.');
   });
 
-  it('warns on saved-but-refresh-failed (not committed)', () => {
+  it('warns on saved-but-refresh-failed, and commits what was saved', () => {
     const v = describeSaveOutcome({
       kind: 'saved-but-refresh-failed',
       succeededCount: 4,
       message: 'net',
+      seed: [],
     });
-    expect(v.committed).toBe(false);
+    expect(v.committed).toBe(true);
     expect(v.notice).toMatchObject({ kind: 'error', title: 'Saved but could not refresh' });
     expect(v.notice?.description).toContain('4 saved');
     expect(v.notice?.description).toContain('net');
