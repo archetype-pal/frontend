@@ -21,7 +21,7 @@ vi.mock('@/components/ui/action-toast', () => ({
   showActionNotification: vi.fn(),
 }));
 
-import { linkRegionToElement } from '@/services/image-texts';
+import { fetchImageTextsForImage, linkRegionToElement } from '@/services/image-texts';
 
 type Args = Parameters<typeof useImageTextLinking>[0];
 
@@ -54,6 +54,7 @@ function makeArgs(viewerApi: ViewerApi, overrides: Partial<Args> = {}): Args {
     viewerApiRef: { current: viewerApi },
     refreshEditorFrom: vi.fn((annotations: A9sAnnotation[]) => annotations),
     setInitialA9sAnnots: vi.fn(),
+    lastSaveRef: { current: null },
     ...overrides,
   };
 }
@@ -128,5 +129,33 @@ describe('useImageTextLinking — reload', () => {
     await act(() => result.current.reloadTextsAndAnnotations());
 
     expect(args.refreshEditorFrom).toHaveBeenCalledWith([]);
+  });
+
+  it('waits for a running save, and reads again when one starts meanwhile', async () => {
+    let endFirst = () => {};
+    const lastSaveRef: Args['lastSaveRef'] = {
+      current: new Promise<void>((resolve) => (endFirst = resolve)),
+    };
+    const args = makeArgs(makeViewerApi(), {
+      manuscriptImage: { id: 49, iiif_image: 'x' } as unknown as Args['manuscriptImage'],
+      lastSaveRef,
+    });
+    const { result } = renderHook(() => useImageTextLinking(args));
+    vi.mocked(fetchImageTextsForImage).mockClear();
+    vi.mocked(fetchImageTextsForImage).mockImplementationOnce(async () => {
+      lastSaveRef.current = Promise.reject(new Error('offline'));
+      return [];
+    });
+
+    let reload = Promise.resolve();
+    await act(async () => {
+      reload = result.current.reloadTextsAndAnnotations();
+    });
+    expect(fetchImageTextsForImage).not.toHaveBeenCalled();
+
+    endFirst();
+    await act(() => reload);
+    expect(fetchImageTextsForImage).toHaveBeenCalledTimes(2);
+    expect(args.setInitialA9sAnnots).toHaveBeenCalledTimes(1);
   });
 });
