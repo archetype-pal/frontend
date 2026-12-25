@@ -152,4 +152,11 @@ describe('ModelLabelsProvider sync with replaced initialConfig prop', () => {
     rerender(<Holder cfg={cfgB} />);
     expect(probeRef.current?.value?.getLabel('appManuscripts')).toBe('B');
   });
+
+  it('getPluralLabel follows the language of the site', () => {
+    const { result } = renderHook(() => useModelLabels(), {
+      wrapper: withProvider(getDefaultModelLabelsConfig(), 'de'),
+    });
+    expect(result.current.getPluralLabel('catalogueNumber')).toBe('Katalognummern');
+  });
 });

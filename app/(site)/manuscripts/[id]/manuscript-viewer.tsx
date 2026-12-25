@@ -3,7 +3,7 @@
 import * as React from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { ArrowUpRight, BookOpen } from 'lucide-react';
 
 import type { Manuscript, ManuscriptImage } from '@/types/manuscript';
@@ -89,7 +89,7 @@ function Stat({ value, label }: { value: number | string; label: string }) {
 function DetailRow({ term, children }: { term: string; children: React.ReactNode }) {
   return (
     <div className="grid grid-cols-[minmax(7rem,9rem)_1fr] gap-x-4 py-3">
-      <dt className="pt-0.5 text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+      <dt className="hyphens-auto break-words pt-0.5 text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
         {term}
       </dt>
       <dd className="font-serif text-foreground">{children}</dd>
@@ -100,6 +100,7 @@ function DetailRow({ term, children }: { term: string; children: React.ReactNode
 /* ── Plate (image) card ───────────────────────────────────────────────── */
 
 function PlateCard({ image, manuscriptId }: { image: ManuscriptImage; manuscriptId: number }) {
+  const t = useTranslations('manuscript.page');
   const count = annotationCount(image);
   const transcribed = Boolean(textOfType(image, 'transcription'));
   return (
@@ -112,7 +113,9 @@ function PlateCard({ image, manuscriptId }: { image: ManuscriptImage; manuscript
           <div className="relative aspect-square overflow-hidden rounded-sm bg-muted">
             <Image
               src={imageSrc(image.iiif_image, { maxSize: 700 })}
-              alt={image.locus ? `${image.locus} of manuscript` : 'Manuscript image'}
+              alt={
+                image.locus ? t('locusOfManuscript', { locus: image.locus }) : t('manuscriptImage')
+              }
               fill
               sizes="(min-width: 1024px) 24vw, (min-width: 640px) 33vw, 50vw"
               className="object-contain transition-transform duration-500 group-hover:scale-[1.03]"
@@ -121,17 +124,17 @@ function PlateCard({ image, manuscriptId }: { image: ManuscriptImage; manuscript
           </div>
           {transcribed ? (
             <span className="absolute left-3 top-3 rounded-full bg-primary/90 px-2 py-0.5 text-[0.65rem] font-semibold uppercase tracking-wide text-primary-foreground backdrop-blur">
-              Transcribed
+              {t('transcribed')}
             </span>
           ) : null}
         </div>
         <div className="mt-2.5 flex items-baseline justify-between gap-2 px-0.5">
           <span className="font-serif text-sm capitalize text-foreground transition-colors group-hover:text-primary">
-            {image.locus || 'Image'}
+            {image.locus || t('image')}
           </span>
           {count > 0 ? (
             <span className="text-xs tabular-nums text-muted-foreground">
-              {count} {count === 1 ? 'annotation' : 'annotations'}
+              {t('annotationCount', { count })}
             </span>
           ) : null}
         </div>
@@ -150,6 +153,9 @@ export function ManuscriptViewer({
 }: ManuscriptViewerProps) {
   const { getLabel, getPluralLabel } = useModelLabels();
   const t = useTranslations('manuscript');
+  const tPage = useTranslations('manuscript.page');
+  const tNav = useTranslations('nav');
+  const locale = useLocale();
   const { config: siteFeatures, isSectionEnabled } = useSiteFeatures();
   const manuscriptsSearchEnabled =
     isSectionEnabled('search') && isSearchCategoryEnabled(siteFeatures, 'manuscripts');
@@ -170,7 +176,7 @@ export function ManuscriptViewer({
   }, []);
 
   const { historical_item: historical, current_item: current } = manuscript;
-  const title = manuscript.display_label?.trim() || `Manuscript #${manuscript.id}`;
+  const title = manuscript.display_label?.trim() || tPage('untitled', { id: manuscript.id });
   const repository = current.repository;
 
   // Featured plate: prefer the text-bearing leaf, then the most-annotated, then first.
@@ -254,7 +260,7 @@ export function ManuscriptViewer({
         <BreadcrumbList>
           <BreadcrumbItem>
             <BreadcrumbLink asChild>
-              <Link href="/">Home</Link>
+              <Link href="/">{tNav('home')}</Link>
             </BreadcrumbLink>
           </BreadcrumbItem>
           <BreadcrumbSeparator />
@@ -303,12 +309,12 @@ export function ManuscriptViewer({
           </p>
 
           <dl className="mt-8 flex flex-wrap gap-x-10 gap-y-5">
-            {images.length > 0 ? <Stat value={images.length} label="Images" /> : null}
+            {images.length > 0 ? <Stat value={images.length} label={t('sections.images')} /> : null}
             {totalAnnotations > 0 ? (
-              <Stat value={totalAnnotations.toLocaleString()} label="Annotations" />
+              <Stat value={totalAnnotations.toLocaleString(locale)} label={tPage('annotations')} />
             ) : null}
             {catalogueNumbers.length > 0 ? (
-              <Stat value={catalogueNumbers.length} label="References" />
+              <Stat value={catalogueNumbers.length} label={tPage('references')} />
             ) : null}
           </dl>
 
@@ -317,7 +323,7 @@ export function ManuscriptViewer({
               <Button asChild size="lg">
                 <Link href={`/manuscripts/${manuscript.id}/images/${featured.id}`}>
                   <BookOpen className="mr-2 h-4 w-4" />
-                  Open image viewer
+                  {tPage('openViewer')}
                 </Link>
               </Button>
             ) : null}
@@ -342,7 +348,7 @@ export function ManuscriptViewer({
 
           {sections.length > 1 ? (
             <nav
-              aria-label="On this page"
+              aria-label={tPage('onThisPage')}
               className="mt-9 flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-border pt-5"
             >
               {sections.map((section) => (
@@ -363,13 +369,19 @@ export function ManuscriptViewer({
             <Link
               href={`/manuscripts/${manuscript.id}/images/${featured.id}`}
               className="group block focus-visible:outline-none"
-              aria-label={`Open ${featured.locus || 'image'} in the viewer`}
+              aria-label={
+                featured.locus
+                  ? tPage('openLocusInViewer', { locus: featured.locus })
+                  : tPage('openViewer')
+              }
             >
               <div className="relative overflow-hidden rounded-lg border border-border bg-card p-2.5 shadow-sm transition-all duration-300 group-hover:-translate-y-0.5 group-hover:shadow-lg group-focus-visible:ring-2 group-focus-visible:ring-ring">
                 <div className="relative aspect-[4/3] overflow-hidden rounded-md bg-muted">
                   <Image
                     src={imageSrc(featured.iiif_image, { maxSize: 1400 })}
-                    alt={featured.locus ? `${featured.locus} of ${title}` : title}
+                    alt={
+                      featured.locus ? tPage('locusOf', { locus: featured.locus, title }) : title
+                    }
                     fill
                     sizes="(min-width: 1024px) 40vw, 100vw"
                     className="object-contain transition-transform duration-500 group-hover:scale-[1.02]"
@@ -379,18 +391,18 @@ export function ManuscriptViewer({
                 </div>
                 <div className="pointer-events-none absolute inset-2.5 flex items-end rounded-md bg-gradient-to-t from-foreground/55 via-transparent to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100">
                   <span className="m-3 inline-flex items-center gap-1.5 rounded-full bg-background/90 px-3 py-1 text-xs font-medium text-foreground backdrop-blur">
-                    Open image <ArrowUpRight className="h-3.5 w-3.5" />
+                    {tPage('openImage')} <ArrowUpRight className="h-3.5 w-3.5" />
                   </span>
                 </div>
               </div>
             </Link>
             <figcaption className="mt-3 flex items-baseline justify-between gap-2 px-1 text-sm">
               <span className="font-serif capitalize text-foreground">
-                {featured.locus || 'Image'}
+                {featured.locus || tPage('image')}
               </span>
               {annotationCount(featured) > 0 ? (
                 <span className="text-muted-foreground">
-                  {annotationCount(featured)} annotations
+                  {tPage('annotationCount', { count: annotationCount(featured) })}
                 </span>
               ) : null}
             </figcaption>
@@ -444,14 +456,14 @@ export function ManuscriptViewer({
                 <div key={edition.image.id}>
                   {editions.length > 1 ? (
                     <p className="mb-5 text-xs font-semibold uppercase tracking-[0.18em] text-accent">
-                      {edition.image.locus || 'Leaf'}
+                      {edition.image.locus || tPage('leaf')}
                     </p>
                   ) : null}
                   <div className={cn('grid gap-10', hasBoth && 'lg:grid-cols-2 lg:gap-14')}>
                     {edition.transcription ? (
                       <div>
                         <h3 className="mb-4 flex items-baseline gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
-                          Transcription
+                          {tPage('transcription')}
                           {nonEmpty(edition.transcription.language) ? (
                             <span className="font-normal normal-case tracking-normal text-muted-foreground/70">
                               {edition.transcription.language}
@@ -467,7 +479,7 @@ export function ManuscriptViewer({
                     {edition.translation ? (
                       <div className={cn(hasBoth && 'lg:border-l lg:border-border lg:pl-14')}>
                         <h3 className="mb-4 flex items-baseline gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
-                          Translation
+                          {tPage('translation')}
                           {nonEmpty(edition.translation.language) ? (
                             <span className="font-normal normal-case tracking-normal text-muted-foreground/70">
                               {edition.translation.language}
@@ -495,8 +507,8 @@ export function ManuscriptViewer({
       {images.length > 0 ? (
         <section id="images" className="mt-20 scroll-mt-24">
           <SectionHeading
-            title="Images"
-            aside={`${images.length} ${images.length === 1 ? 'plate' : 'plates'}`}
+            title={t('sections.images')}
+            aside={tPage('plateCount', { count: images.length })}
           />
           <ul className="grid grid-cols-2 gap-5 sm:grid-cols-3 lg:grid-cols-4">
             {images.map((image) => (
@@ -511,7 +523,7 @@ export function ManuscriptViewer({
         <section id="hands" className="mt-20 scroll-mt-24">
           <SectionHeading
             title={t('sections.hands')}
-            aside={`${hands.length} ${hands.length === 1 ? 'hand' : 'hands'}`}
+            aside={tPage('handCount', { count: hands.length })}
           />
           <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {hands.map((hand) => {
@@ -524,7 +536,7 @@ export function ManuscriptViewer({
                   >
                     <span className="min-w-0">
                       <span className="font-serif text-foreground transition-colors group-hover:text-primary">
-                        {nonEmpty(hand.name) ? hand.name : `Hand #${hand.id}`}
+                        {nonEmpty(hand.name) ? hand.name : tPage('unnamedHand', { id: hand.id })}
                       </span>
                       {nonEmpty(meta) ? (
                         <span className="mt-0.5 block truncate text-xs uppercase tracking-[0.12em] text-muted-foreground">
@@ -543,10 +555,10 @@ export function ManuscriptViewer({
 
       {/* ── Record: archival metadata ─────────────────────────────────── */}
       <section id="record" className="mt-20 scroll-mt-24">
-        <SectionHeading title="Catalogue record" aside={current.shelfmark} />
+        <SectionHeading title={tPage('catalogueRecord')} aside={current.shelfmark} />
         <div className="grid gap-x-14 gap-y-10 lg:grid-cols-[1.1fr_0.9fr]">
           <dl className="divide-y divide-border">
-            <DetailRow term="Repository">
+            <DetailRow term={tPage('repository')}>
               {nonEmpty(repository.url) ? (
                 <Link
                   href={repository.url}
@@ -559,19 +571,19 @@ export function ManuscriptViewer({
               )}
             </DetailRow>
             {nonEmpty(repository.place) ? (
-              <DetailRow term="Location">{repository.place}</DetailRow>
+              <DetailRow term={tPage('location')}>{repository.place}</DetailRow>
             ) : null}
             {nonEmpty(current.shelfmark) ? (
               <DetailRow term={getLabel('fieldShelfmark')}>{current.shelfmark}</DetailRow>
             ) : null}
             {nonEmpty(historical.type) ? (
-              <DetailRow term="Type">{historical.type}</DetailRow>
+              <DetailRow term={tPage('type')}>{historical.type}</DetailRow>
             ) : null}
             {nonEmpty(historical.date_display) ? (
-              <DetailRow term="Date">{historical.date_display}</DetailRow>
+              <DetailRow term={tPage('date')}>{historical.date_display}</DetailRow>
             ) : null}
             {nonEmpty(historical.format) ? (
-              <DetailRow term="Format">{historical.format}</DetailRow>
+              <DetailRow term={tPage('format')}>{historical.format}</DetailRow>
             ) : null}
             {probableDates.length > 0 ? (
               <DetailRow term={t('probableDates')}>{probableDates.join('; ')}</DetailRow>
@@ -580,7 +592,7 @@ export function ManuscriptViewer({
               <DetailRow term={t('probableDate')}>{historical.probable_text_date}</DetailRow>
             ) : null}
             {nonEmpty(historical.dating_notes) ? (
-              <DetailRow term="Dating notes">{historical.dating_notes}</DetailRow>
+              <DetailRow term={tPage('datingNotes')}>{historical.dating_notes}</DetailRow>
             ) : null}
             {origins.length > 0 ? (
               <DetailRow term={t('origin')}>
