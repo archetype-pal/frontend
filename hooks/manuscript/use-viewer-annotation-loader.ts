@@ -16,7 +16,7 @@ interface UseViewerAnnotationLoaderArgs {
   isPublicDemoMode: boolean;
   canViewEditorialControls: boolean;
   isAuthenticated: boolean;
-  resetEditorFrom: (annotations: A9sAnnotation[]) => void;
+  refreshEditorFrom: (annotations: A9sAnnotation[]) => A9sAnnotation[];
   viewerApiRef: React.RefObject<ViewerApi | null>;
 }
 
@@ -29,7 +29,7 @@ export function useViewerAnnotationLoader({
   isPublicDemoMode,
   canViewEditorialControls,
   isAuthenticated,
-  resetEditorFrom,
+  refreshEditorFrom,
   viewerApiRef,
 }: UseViewerAnnotationLoaderArgs) {
   const [initialA9sAnnots, setInitialA9sAnnots] = React.useState<A9sAnnotation[]>([]);
@@ -72,13 +72,11 @@ export function useViewerAnnotationLoader({
         });
         if (merged === null || !isMounted) return;
 
-        setInitialA9sAnnots(merged);
-        resetEditorFrom(merged);
+        setInitialA9sAnnots(refreshEditorFrom(merged));
         setAnnotationsLoadedFor(imageId);
       } catch {
         if (isMounted) {
-          setInitialA9sAnnots([]);
-          resetEditorFrom([]);
+          setInitialA9sAnnots(refreshEditorFrom([]));
           setAnnotationsLoadedFor(null); // don't-know, not nothing-is-live
         }
       }
@@ -92,7 +90,7 @@ export function useViewerAnnotationLoader({
   }, [
     build,
     imageId, // stamped into annotationsLoadedFor; a stale id would gate the wrong image
-    resetEditorFrom,
+    refreshEditorFrom,
     viewerApiRef,
   ]);
 

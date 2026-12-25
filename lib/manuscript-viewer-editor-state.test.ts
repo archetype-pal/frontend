@@ -7,7 +7,7 @@ import {
   markAnnotationCreated,
   markAnnotationDeleted,
   markAnnotationUpdated,
-  mergeFailedRecordsIntoRefresh,
+  mergeUnsavedRecordsIntoRefresh,
   partitionSaveResults,
   type SaveResultPartition,
 } from './manuscript-viewer-editor-state';
@@ -234,10 +234,10 @@ describe('partitionSaveResults', () => {
   });
 });
 
-describe('mergeFailedRecordsIntoRefresh', () => {
+describe('mergeUnsavedRecordsIntoRefresh', () => {
   it('returns the refreshed map unchanged when no failures', () => {
     const refreshed = { a: makeRecord('a', 'clean', 'persisted') };
-    expect(mergeFailedRecordsIntoRefresh(refreshed, [])).toBe(refreshed);
+    expect(mergeUnsavedRecordsIntoRefresh(refreshed, [])).toBe(refreshed);
   });
 
   it('overlays a failed update on top of the refreshed entry', () => {
@@ -245,14 +245,14 @@ describe('mergeFailedRecordsIntoRefresh', () => {
     // record is still marked updated with their in-flight changes.
     const refreshed = { 'db:1': makeRecord('db:1', 'clean', 'persisted') };
     const localFailedUpdate = makeRecord('db:1', 'updated', 'persisted');
-    const merged = mergeFailedRecordsIntoRefresh(refreshed, [localFailedUpdate]);
+    const merged = mergeUnsavedRecordsIntoRefresh(refreshed, [localFailedUpdate]);
     expect(merged['db:1'].dirtyState).toBe('updated');
   });
 
   it('preserves a failed create that the server does not know about', () => {
     const refreshed = { 'db:1': makeRecord('db:1', 'clean', 'persisted') };
     const localFailedCreate = makeRecord('local-uuid', 'created', 'draft');
-    const merged = mergeFailedRecordsIntoRefresh(refreshed, [localFailedCreate]);
+    const merged = mergeUnsavedRecordsIntoRefresh(refreshed, [localFailedCreate]);
     expect(merged['local-uuid'].dirtyState).toBe('created');
     expect(merged['db:1'].dirtyState).toBe('clean');
   });
@@ -260,7 +260,7 @@ describe('mergeFailedRecordsIntoRefresh', () => {
   it('preserves a failed delete (record stays locally marked deleted)', () => {
     const refreshed = { 'db:9': makeRecord('db:9', 'clean', 'persisted') };
     const localFailedDelete = makeRecord('db:9', 'deleted', 'persisted');
-    const merged = mergeFailedRecordsIntoRefresh(refreshed, [localFailedDelete]);
+    const merged = mergeUnsavedRecordsIntoRefresh(refreshed, [localFailedDelete]);
     expect(merged['db:9'].dirtyState).toBe('deleted');
     expect(merged['db:9'].isDeleted).toBe(true);
   });
@@ -268,7 +268,7 @@ describe('mergeFailedRecordsIntoRefresh', () => {
   it('does not mutate the input map', () => {
     const refreshed = { a: makeRecord('a', 'clean', 'persisted') };
     const before = { ...refreshed };
-    mergeFailedRecordsIntoRefresh(refreshed, [makeRecord('b', 'created', 'draft')]);
+    mergeUnsavedRecordsIntoRefresh(refreshed, [makeRecord('b', 'created', 'draft')]);
     expect(refreshed).toEqual(before);
   });
 });

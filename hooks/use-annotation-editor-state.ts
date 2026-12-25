@@ -15,8 +15,10 @@ import {
   markAnnotationCreated,
   markAnnotationDeleted,
   markAnnotationUpdated,
-  mergeFailedRecordsIntoRefresh,
+  liveAnnotations,
+  mergeUnsavedRecordsIntoRefresh,
   partitionSaveResults,
+  unsavedEditorRecords,
 } from '@/lib/manuscript-viewer-editor-state';
 import { isTextRegionAnnotation } from '@/lib/manuscript-viewer-annotation-types';
 import {
@@ -108,9 +110,11 @@ export interface AnnotationEditorState {
    * remove the previous (now-stale) id and mark the new annotation as
    * updated. No-op for the id-preserving case. */
   replaceLocalAnnotation: (oldId: string, newAnnotation: A9sAnnotation) => void;
-  /** Replace the entire map from a fresh server payload (post-save refetch
-   * or initial load). */
+  /** Replace the entire map, unsaved work included. */
   resetFrom: (annotations: A9sAnnotation[]) => void;
+  /** Take in a fresh server payload for the same image without losing unsaved
+   * work. Returns the annotations to show: the payload with that work applied. */
+  refreshFrom: (annotations: A9sAnnotation[]) => A9sAnnotation[];
   /** Save all dirty records. Returns a discriminated outcome the caller
    * uses to drive toasts, popup clears, and OSD re-seeds. */
   saveAll: () => Promise<SaveOutcome>;
@@ -132,10 +136,7 @@ export function useAnnotationEditorState(
   const [editorRecords, setEditorRecords] = React.useState<AnnotationEditorRecordMap>({});
 
   const a9sSnapshot = React.useMemo<A9sAnnotation[]>(
-    () =>
-      Object.values(editorRecords)
-        .filter((record) => !record.isDeleted)
-        .map((record) => record.annotation),
+    () => liveAnnotations(editorRecords),
     [editorRecords]
   );
 
@@ -262,6 +263,21 @@ export function useAnnotationEditorState(
 
   const resetFrom = React.useCallback((annotations: A9sAnnotation[]) => {
     setEditorRecords(buildHydratedEditorRecordMap(annotations));
+  }, []);
+
+  const editorRecordsRef = React.useRef(editorRecords);
+  React.useLayoutEffect(() => {
+    editorRecordsRef.current = editorRecords;
+  }, [editorRecords]);
+
+  const refreshFrom = React.useCallback((annotations: A9sAnnotation[]) => {
+    const next = mergeUnsavedRecordsIntoRefresh(
+      buildHydratedEditorRecordMap(annotations),
+      unsavedEditorRecords(editorRecordsRef.current)
+    );
+    editorRecordsRef.current = next;
+    setEditorRecords(next);
+    return liveAnnotations(next);
   }, []);
 
   // Cleanup on unmount: flush any buffered drag updates so the user's
@@ -433,13 +449,11 @@ export function useAnnotationEditorState(
       ...upsertRecords.filter((r) => partition.failedUpsertRecordIds.has(r.id)),
       ...deleteRecords.filter((r) => partition.failedDeleteRecordIds.has(r.id)),
     ];
-    const nextEditorRecords = mergeFailedRecordsIntoRefresh(
+    const nextEditorRecords = mergeUnsavedRecordsIntoRefresh(
       buildHydratedEditorRecordMap(mapped),
       failedRecords
     );
-    const seed = Object.values(nextEditorRecords)
-      .filter((r) => !r.isDeleted)
-      .map((r) => r.annotation);
+    const seed = liveAnnotations(nextEditorRecords);
 
     setEditorRecords(nextEditorRecords);
 
@@ -484,6 +498,7 @@ export function useAnnotationEditorState(
     markManyUpdated,
     replaceLocalAnnotation,
     resetFrom,
+    refreshFrom,
     saveAll,
   };
 }

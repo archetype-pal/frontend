@@ -33,6 +33,8 @@ const baseProps = {
   onClose: vi.fn(),
   // reader (view) mode so the panel renders ImageTextViewer, not the TEI editor.
   canEdit: false,
+  drafts: {},
+  onDraftsChange: vi.fn(),
 };
 
 // The hover highlight is a runtime <style> keyed on the hovered graph id (a

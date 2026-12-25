@@ -4,7 +4,7 @@ import * as React from 'react';
 
 import { isDbId } from '@/lib/annotation-popup-utils';
 import { hasPopupAnnotationChanges } from '@/lib/manuscript-viewer-popup-utils';
-import { useHotkeys, type HotkeyDefinition } from '@/hooks/use-hotkeys';
+import { isEditableTarget, useHotkeys, type HotkeyDefinition } from '@/hooks/use-hotkeys';
 import type { Annotation, ViewerApi } from '@/components/manuscript/manuscript-annotorious';
 import type { AnnotationCreationKind, PopupRecord } from '@/types/annotation-viewer';
 
@@ -115,6 +115,28 @@ export function useViewerShortcuts({
   React.useEffect(() => {
     saveRef.current = handleSaveWithPopups;
   });
+
+  // The popup confirms its new box on Enter while it has the focus. Correcting the box with
+  // the mouse moves the focus to the image, so Enter has to work from there too.
+  const confirmNewBox = (event: KeyboardEvent) => {
+    const popup = activePopupRecord;
+    if (event.key !== 'Enter' || event.repeat || isEditableTarget(event.target)) return;
+    if (!popup || isDbId(popup.annotation.id)) return;
+    const target = event.target as Element | null;
+    if (target?.closest?.('button, a, [role="dialog"], [role="menu"], [role="listbox"]')) return;
+    event.preventDefault();
+    void handleConfirmDraftAnnotation(popup.id);
+  };
+  const confirmRef = React.useRef(confirmNewBox);
+  React.useEffect(() => {
+    confirmRef.current = confirmNewBox;
+  });
+  // On the way down: Annotorious keeps the Enter pressed on one of its shapes to itself.
+  React.useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => confirmRef.current(event);
+    window.addEventListener('keydown', onKeyDown, { capture: true });
+    return () => window.removeEventListener('keydown', onKeyDown, { capture: true });
+  }, []);
 
   const zoomIn = React.useCallback(() => viewerApiRef.current?.zoomIn(), [viewerApiRef]);
   const zoomOut = React.useCallback(() => viewerApiRef.current?.zoomOut(), [viewerApiRef]);

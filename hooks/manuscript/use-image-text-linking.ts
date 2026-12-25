@@ -51,7 +51,7 @@ interface UseImageTextLinkingArgs {
   isPublicDemoMode: boolean;
   canViewEditorialControls: boolean;
   viewerApiRef: React.RefObject<ViewerApi | null>;
-  resetEditorFrom: (annotations: A9sAnnotation[]) => void;
+  refreshEditorFrom: (annotations: A9sAnnotation[]) => A9sAnnotation[];
   setInitialA9sAnnots: (annotations: A9sAnnotation[]) => void;
 }
 
@@ -84,7 +84,7 @@ export function useImageTextLinking({
   isPublicDemoMode,
   canViewEditorialControls,
   viewerApiRef,
-  resetEditorFrom,
+  refreshEditorFrom,
   setInitialA9sAnnots,
 }: UseImageTextLinkingArgs) {
   const t = useTranslations('manuscript');
@@ -174,8 +174,7 @@ export function useImageTextLinking({
     ]);
     if (texts) setImageTexts(texts);
     if (refreshed) {
-      setInitialA9sAnnots(refreshed);
-      resetEditorFrom(refreshed);
+      setInitialA9sAnnots(refreshEditorFrom(refreshed));
     }
   }, [
     manuscriptImage,
@@ -186,7 +185,7 @@ export function useImageTextLinking({
     isPublicDemoMode,
     canViewEditorialControls,
     viewerApiRef,
-    resetEditorFrom,
+    refreshEditorFrom,
     setInitialA9sAnnots,
   ]);
 

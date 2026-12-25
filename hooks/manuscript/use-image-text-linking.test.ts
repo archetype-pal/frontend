@@ -48,7 +48,7 @@ function makeArgs(viewerApi: ViewerApi, overrides: Partial<Args> = {}): Args {
     isPublicDemoMode: false,
     canViewEditorialControls: true,
     viewerApiRef: { current: viewerApi },
-    resetEditorFrom: vi.fn(),
+    refreshEditorFrom: vi.fn((annotations: A9sAnnotation[]) => annotations),
     setInitialA9sAnnots: vi.fn(),
     ...overrides,
   };
