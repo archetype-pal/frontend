@@ -570,6 +570,76 @@ describe('ManuscriptViewer smoke test', () => {
       localStorage.clear();
     });
 
+    it('holds the image and the keys still until the save is done', async () => {
+      let finish: (graph: object) => void = () => undefined;
+      annotationServiceMocks.createViewerAnnotation.mockImplementation(
+        () => new Promise((resolve) => (finish = resolve))
+      );
+      const props = await renderSignedIn();
+      await act(async () => {
+        props.onCreate?.(box('local-1'));
+      });
+      const image = screen.getByRole('region', { name: 'Manuscript image' });
+
+      fireEvent.keyDown(window, { key: 's' });
+      await waitFor(() =>
+        expect(annotationServiceMocks.createViewerAnnotation).toHaveBeenCalledTimes(1)
+      );
+      expect(image.hasAttribute('inert')).toBe(true);
+      fireEvent.keyDown(window, { key: 's' });
+      // False: prevented, so the browser does not open its own dialog.
+      expect(fireEvent.keyDown(window, { key: 's', ctrlKey: true })).toBe(false);
+      await act(async () => {});
+      expect(annotationServiceMocks.createViewerAnnotation).toHaveBeenCalledTimes(1);
+
+      await act(async () => finish({}));
+      await waitFor(() => expect(image.hasAttribute('inert')).toBe(false));
+    });
+
+    it.each([
+      ['lists none', [], [5, 6]],
+      ['lists one of them', [{ id: 5, name: 'initial' }], [5]],
+    ])('keeps the right positions when the new letter %s', async (_, positions, kept) => {
+      fetchBaseData.mockResolvedValueOnce({
+        image: fakeImage,
+        manuscript: fakeManuscript,
+        allographs: [allographA, { ...allographB, positions }],
+        imageHeight: 2000,
+      });
+      const props = await renderSignedIn();
+      const saved = glyph('db:12');
+      act(() =>
+        props.onSelect?.({
+          ...saved,
+          _meta: {
+            ...saved._meta,
+            positions: [5, 6],
+            positionDetails: [
+              { id: 5, name: 'initial' },
+              { id: 6, name: 'final' },
+            ],
+          },
+        })
+      );
+      const dialog = await screen.findByRole('dialog');
+      fireEvent.click(within(dialog).getAllByRole('combobox')[0]);
+      fireEvent.click(await screen.findByRole('option', { name: /Anglicana/ }));
+      fireEvent.mouseDown(within(dialog).getByRole('tab', { name: /position/i }), { button: 0 });
+      await waitFor(() =>
+        expect(within(dialog).getAllByRole('checkbox', { checked: true })).toHaveLength(kept.length)
+      );
+      expect(within(dialog).getByLabelText('initial')).toBeTruthy();
+
+      clickSave();
+
+      await waitFor(() =>
+        expect(annotationServiceMocks.updateViewerAnnotation).toHaveBeenCalledWith(
+          12,
+          expect.objectContaining({ allograph: allographB.id, positions: kept })
+        )
+      );
+    });
+
     it('keeps the popup open when its letter is missing', async () => {
       const props = await renderSignedIn();
       act(() => props.onSelect?.(draftAnnotation('local-1')));

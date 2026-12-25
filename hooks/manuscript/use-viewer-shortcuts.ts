@@ -10,6 +10,13 @@ import type { AnnotationCreationKind, PopupRecord } from '@/types/annotation-vie
 
 const LEGACY_SHORTCUT_PAN_STEP = 60;
 
+// Ctrl+S must still not open the browser's own dialog.
+const ignore = (event: KeyboardEvent) => event.preventDefault();
+const SAVING_HOTKEYS: HotkeyDefinition[] = [
+  { key: 's', metaKey: true, allowInEditable: true, handler: ignore },
+  { key: 's', ctrlKey: true, allowInEditable: true, handler: ignore },
+];
+
 interface UseViewerShortcutsArgs {
   viewerApiRef: React.RefObject<ViewerApi | null>;
   activePopupRecord: PopupRecord | null;
@@ -33,6 +40,8 @@ interface UseViewerShortcutsArgs {
   handleSave: () => Promise<void>;
   handleToggleFullScreen: () => void;
   handleToggleMoveDrawTool: () => void;
+  /** While a save runs, keys do nothing: see `handleSave`. */
+  isSaving: boolean;
 }
 
 /**
@@ -63,6 +72,7 @@ export function useViewerShortcuts({
   handleSave,
   handleToggleFullScreen,
   handleToggleMoveDrawTool,
+  isSaving,
 }: UseViewerShortcutsArgs) {
   const [isShortcutsOpen, setIsShortcutsOpen] = React.useState(false);
   const canSaveNow = canPersistAnyAnnotations && !isPublicDemoMode && unsavedChanges > 0;
@@ -120,7 +130,7 @@ export function useViewerShortcuts({
   // the mouse moves the focus to the image, so Enter has to work from there too.
   const confirmNewBox = (event: KeyboardEvent) => {
     const popup = activePopupRecord;
-    if (event.key !== 'Enter' || event.repeat || isEditableTarget(event.target)) return;
+    if (isSaving || event.key !== 'Enter' || event.repeat || isEditableTarget(event.target)) return;
     if (!popup || isDbId(popup.annotation.id)) return;
     const target = event.target as Element | null;
     if (target?.closest?.('button, a, [role="dialog"], [role="menu"], [role="listbox"]')) return;
@@ -233,7 +243,7 @@ export function useViewerShortcuts({
     zoomIn,
     zoomOut,
   ]);
-  useHotkeys(viewerHotkeys);
+  useHotkeys(isSaving ? SAVING_HOTKEYS : viewerHotkeys);
 
   return {
     isShortcutsOpen,

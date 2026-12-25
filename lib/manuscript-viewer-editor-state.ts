@@ -171,6 +171,31 @@ export function partitionSaveResults(
   return partition;
 }
 
+/** The records after a save, from the save's own answers: a new box gets the id it was stored under. */
+export function recordSavedAnnotations(
+  records: AnnotationEditorRecordMap,
+  upsertRecords: AnnotationEditorRecord[],
+  upsertResults: PromiseSettledResult<{ id: number }>[],
+  { succeededUpsertRecordIds, succeededDeleteRecordIds }: SaveResultPartition
+): AnnotationEditorRecordMap {
+  const next = { ...records };
+  succeededDeleteRecordIds.forEach((id) => delete next[id]);
+  upsertRecords.forEach((record, index) => {
+    const result = upsertResults[index];
+    if (!succeededUpsertRecordIds.has(record.id) || result?.status !== 'fulfilled') return;
+    delete next[record.id];
+    const id = `db:${result.value.id}`;
+    const { _meta } = record.annotation;
+    // The kind the server gives a saved glyph; 'public' is a draft's.
+    const annotationType = _meta?.annotationType === 'public' ? 'image' : _meta?.annotationType;
+    next[id] = createEditorRecord(
+      { ...record.annotation, id, _meta: { ..._meta, annotationType } },
+      'clean'
+    );
+  });
+  return next;
+}
+
 /** Work the server does not have yet. Text regions save themselves, so they are never part of it. */
 export function unsavedEditorRecords(records: AnnotationEditorRecordMap): AnnotationEditorRecord[] {
   return Object.values(records).filter(

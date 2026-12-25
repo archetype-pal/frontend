@@ -57,7 +57,7 @@ export function describeSaveOutcome(outcome: SaveOutcome): SaveOutcomeView {
           title: 'Saved but could not refresh',
           description: `${outcome.succeededCount} saved on the server, but reloading failed: ${outcome.message}. Reload the page to see the latest state.`,
         },
-        committed: false,
+        committed: true,
       };
     case 'all-succeeded':
       return {

@@ -329,6 +329,10 @@ describe('saveAll — network outcomes', () => {
     if (outcome!.kind !== 'saved-but-refresh-failed') throw new Error('narrowing');
     expect(outcome!.succeededCount).toBe(1);
     expect(outcome!.message).toBe('network');
+    // Known as saved, so a second save has nothing to store twice.
+    expect(Object.keys(result.current.editorRecords)).toEqual(['db:100']);
+    expect(outcome!.seed.map((a) => a.id)).toEqual(['db:100']);
+    expect(result.current.dirtyCount).toBe(0);
   });
 
   it('skips delete tasks for records without a db id', async () => {

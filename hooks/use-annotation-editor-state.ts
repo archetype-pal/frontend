@@ -18,6 +18,7 @@ import {
   liveAnnotations,
   mergeUnsavedRecordsIntoRefresh,
   partitionSaveResults,
+  recordSavedAnnotations,
   unsavedEditorRecords,
 } from '@/lib/manuscript-viewer-editor-state';
 import { isTextRegionAnnotation } from '@/lib/manuscript-viewer-annotation-types';
@@ -26,6 +27,7 @@ import {
   deleteViewerAnnotation,
   fetchAnnotationsForImage,
   updateViewerAnnotation,
+  type BackendGraph,
 } from '@/services/annotations';
 
 import type { Annotation as A9sAnnotation } from '@/components/manuscript/manuscript-annotorious';
@@ -61,7 +63,12 @@ export type SaveOutcome =
       seed: A9sAnnotation[];
     }
   | { kind: 'all-failed'; failedCount: number; firstError: string | null }
-  | { kind: 'saved-but-refresh-failed'; succeededCount: number; message: string };
+  | {
+      kind: 'saved-but-refresh-failed';
+      succeededCount: number;
+      message: string;
+      seed: A9sAnnotation[];
+    };
 
 export interface UseAnnotationEditorStateArgs {
   isAuthenticated: boolean;
@@ -326,7 +333,7 @@ export function useAnnotationEditorState(
     // (e.g. persisted-but-missing-id, shouldn't happen) so partition
     // indices stay 1:1 with the records arrays. Pre-flight validation
     // is the caller's responsibility.
-    const upsertTasks: Promise<unknown>[] = [];
+    const upsertTasks: Promise<BackendGraph>[] = [];
     const upsertRecords: AnnotationEditorRecord[] = [];
     for (const record of upsertCandidates) {
       const annotation = record.annotation;
@@ -429,10 +436,14 @@ export function useAnnotationEditorState(
       );
       refreshed = [...refreshedImage, ...refreshedEditorial, ...refreshedText];
     } catch (error) {
+      // Without the server's list, note what it took, or the next save would store it again.
+      const next = recordSavedAnnotations(editorRecords, upsertRecords, upsertResults, partition);
+      setEditorRecords(next);
       return {
         kind: 'saved-but-refresh-failed',
         succeededCount: succeededTotal,
         message: errorMessage(error, 'Failed to refresh annotations.'),
+        seed: liveAnnotations(next),
       };
     }
 

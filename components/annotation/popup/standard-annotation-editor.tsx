@@ -50,6 +50,8 @@ interface StandardAnnotationEditorProps {
 
   draftPositionIds: number[];
   onDraftPositionIdsChange: (value: number[]) => void;
+  /** The annotation's saved positions, with their names. */
+  recordedPositions?: { id: number; name: string }[];
 
   draftNoteText: string;
   onDraftNoteTextChange: (value: string) => void;
@@ -79,6 +81,7 @@ export function StandardAnnotationEditor({
   onDraftGraphcomponentSetChange,
   draftPositionIds,
   onDraftPositionIdsChange,
+  recordedPositions = [],
   draftNoteText,
   onDraftNoteTextChange,
   onCancelDraftAnnotation,
@@ -195,8 +198,19 @@ export function StandardAnnotationEditor({
   );
 
   const selectedPositionsCount = draftPositionIds.length;
+  // What the letter lists, plus what the annotation has although the letter does not list it, so
+  // that it can be read and unticked.
+  const listedPositions = selectedAllograph?.positions ?? [];
+  const offeredPositions = [
+    ...listedPositions,
+    ...recordedPositions.filter(
+      ({ id }) =>
+        !listedPositions.some((position) => position.id === id) &&
+        (listedPositions.length === 0 || draftPositionIds.includes(id))
+    ),
+  ];
   const selectedPositionNameById = new Map(
-    (selectedAllograph?.positions ?? []).map((position) => [position.id, position.name])
+    offeredPositions.map((position) => [position.id, position.name])
   );
   const detailSelectedPositionLabels = draftPositionIds.map(
     (positionId) => selectedPositionNameById.get(positionId) ?? `Position ${positionId}`
@@ -365,7 +379,7 @@ export function StandardAnnotationEditor({
         <div className="rounded-md border bg-muted/30 px-3 py-2 text-sm text-muted-foreground">
           {t('popup.editor.noAllographData')}
         </div>
-      ) : selectedAllograph.positions.length === 0 ? (
+      ) : offeredPositions.length === 0 ? (
         <div className="rounded-md border bg-muted/30 px-3 py-2 text-sm text-muted-foreground">
           {t('popup.editor.noPositionsDefined', {
             positions: getPluralLabel('position').toLowerCase(),
@@ -373,7 +387,7 @@ export function StandardAnnotationEditor({
         </div>
       ) : (
         <div className="space-y-2 rounded-md border p-3">
-          {selectedAllograph.positions.map((position) => (
+          {offeredPositions.map((position) => (
             <label
               key={position.id}
               className="flex items-center gap-2 text-sm text-muted-foreground"

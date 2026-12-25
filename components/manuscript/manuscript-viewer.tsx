@@ -556,6 +556,7 @@ export default function ManuscriptViewer({
     setSelectedAnnotationIds,
     setLinkedGraphId,
     setSelectedRegionGraphId,
+    allographs,
     allographNameById,
     getCanonicalAnnotation,
     allowMultipleBoxes: viewerSettings.allowMultipleBoxes,
@@ -775,6 +776,7 @@ export default function ManuscriptViewer({
     [getStandardSaveValidationError]
   );
 
+  const [isSaving, setIsSaving] = React.useState(false);
   const handleSave = React.useCallback(async (): Promise<void> => {
     const incomplete = Object.values(editorRecords).some(
       (r) =>
@@ -783,19 +785,26 @@ export default function ManuscriptViewer({
     );
     if (incomplete) return;
 
-    const outcome = await editorState.saveAll();
-    const { notice, committed } = describeSaveOutcome(outcome);
+    // What changes while the save runs would be overwritten by its result, and a second save
+    // would create the new boxes twice. So the image waits.
+    setIsSaving(true);
+    try {
+      const outcome = await editorState.saveAll();
+      const { notice, committed } = describeSaveOutcome(outcome);
 
-    // 'all-succeeded' and 'partial' both committed to the server → clear the
-    // selection/popups and re-seed the viewer from the saved state.
-    if (committed && 'seed' in outcome) {
-      viewerApiRef.current?.clearSelection?.();
-      clearPopupCollection();
-      viewerApiRef.current?.replaceAnnotations(outcome.seed);
-      setInitialA9sAnnots(outcome.seed);
+      // 'all-succeeded' and 'partial' both committed to the server → clear the
+      // selection/popups and re-seed the viewer from the saved state.
+      if (committed && 'seed' in outcome) {
+        viewerApiRef.current?.clearSelection?.();
+        clearPopupCollection();
+        viewerApiRef.current?.replaceAnnotations(outcome.seed);
+        setInitialA9sAnnots(outcome.seed);
+      }
+
+      if (notice) showActionNotification(notice);
+    } finally {
+      setIsSaving(false);
     }
-
-    if (notice) showActionNotification(notice);
   }, [editorRecords, reportMissingDetails, editorState, clearPopupCollection, setInitialA9sAnnots]);
 
   const handleAllographDialogOpenChange = React.useCallback(
@@ -871,6 +880,7 @@ export default function ManuscriptViewer({
       handleSave,
       handleToggleFullScreen,
       handleToggleMoveDrawTool,
+      isSaving,
     }
   );
 
@@ -1053,6 +1063,8 @@ export default function ManuscriptViewer({
           <div
             role="region"
             aria-label="Manuscript image"
+            aria-busy={isSaving}
+            inert={isSaving}
             className={cn(
               'relative min-h-0 min-w-0 flex-1 overflow-hidden rounded-lg border border-border bg-[var(--viewer-canvas)]',
               // In "Both", recede the glyph layer so the text layer reads as focus.
