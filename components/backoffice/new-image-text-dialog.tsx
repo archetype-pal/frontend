@@ -243,14 +243,22 @@ function TeiFileField({ onChange }: { onChange: (file: TeiFile | null) => void }
   const [fileName, setFileName] = useState<string | null>(null);
   const [errors, setErrors] = useState<TeiValidationError[] | null>(null);
   const [validating, setValidating] = useState(false);
+  const [noBody, setNoBody] = useState(false);
 
   async function handleFile(file: File | undefined) {
     if (!file) return;
-    const { content, linesBefore } = teiFragment(await file.text());
+    const fragment = teiFragment(await file.text());
     setFileName(file.name);
+    onChange(null);
+    if (!fragment) {
+      setNoBody(true);
+      setErrors(null);
+      return;
+    }
+    const { content, linesBefore } = fragment;
+    setNoBody(false);
     setErrors(null);
     setValidating(true);
-    onChange(null);
     let found: TeiValidationError[];
     try {
       found = (await validateTei(content)).errors.map((error) => ({
@@ -277,6 +285,11 @@ function TeiFileField({ onChange }: { onChange: (file: TeiFile | null) => void }
       {fileName && (
         <p className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
           <Upload className="h-3 w-3" /> {fileName}
+        </p>
+      )}
+      {noBody && (
+        <p className="flex items-center gap-1.5 text-[11px] font-medium text-destructive">
+          <AlertTriangle className="h-3.5 w-3.5" /> {t('importTei.noBody')}
         </p>
       )}
       {validating && (

@@ -200,6 +200,7 @@ export function SimpleCrudPage<T extends { id: number }>({
           ) : (
             <InlineEdit
               value={toEditableString(row.original[field.key])}
+              inputPlaceholder={field.placeholder}
               onSave={async (nextValue) => {
                 await save(row.original.id, nextValue);
               }}

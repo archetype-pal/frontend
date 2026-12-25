@@ -13,6 +13,8 @@ interface InlineEditProps {
   /** Render the display value differently from the raw string. */
   renderValue?: (value: string) => React.ReactNode;
   placeholder?: string;
+  /** Shown in the input while it is empty; `placeholder` stands for an empty value outside editing. */
+  inputPlaceholder?: string;
   className?: string;
   inputClassName?: string;
   disabled?: boolean;
@@ -29,6 +31,7 @@ export function InlineEdit({
   onSave,
   renderValue,
   placeholder,
+  inputPlaceholder,
   className,
   inputClassName,
   disabled = false,
@@ -95,6 +98,7 @@ export function InlineEdit({
           onKeyDown={handleKeyDown}
           onBlur={save}
           disabled={saving}
+          placeholder={inputPlaceholder}
           aria-label={ariaLabel}
           className={cn('h-7 text-sm', inputClassName)}
         />
