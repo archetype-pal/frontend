@@ -322,7 +322,7 @@
   },
   "manuscript": {
     "page": {
-      "untitled": "Handschrift Nr. {id}",
+      "untitled": "Manuskript Nr. {id}",
       "onThisPage": "Auf dieser Seite",
       "annotations": "Annotationen",
       "references": "Nachweise",
@@ -342,9 +342,10 @@
       "handCount": "{count, plural, one {# Hand} other {# Hände}}",
       "unnamedHand": "Hand Nr. {id}",
       "catalogueRecord": "Katalogeintrag",
-      "repository": "Bibliothek",
+      "repository": "Aufbewahrungsort",
       "location": "Ort",
       "type": "Typ",
+      "date": "Datum",
       "format": "Format",
       "datingNotes": "Datierungshinweise"
     },

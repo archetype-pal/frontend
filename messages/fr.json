@@ -345,6 +345,7 @@
       "repository": "Dépôt",
       "location": "Lieu",
       "type": "Type",
+      "date": "Date",
       "format": "Format",
       "datingNotes": "Notes de datation"
     },

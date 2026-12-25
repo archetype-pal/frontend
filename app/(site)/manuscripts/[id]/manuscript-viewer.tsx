@@ -3,7 +3,7 @@
 import * as React from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { ArrowUpRight, BookOpen } from 'lucide-react';
 
 import type { Manuscript, ManuscriptImage } from '@/types/manuscript';
@@ -89,7 +89,7 @@ function Stat({ value, label }: { value: number | string; label: string }) {
 function DetailRow({ term, children }: { term: string; children: React.ReactNode }) {
   return (
     <div className="grid grid-cols-[minmax(7rem,9rem)_1fr] gap-x-4 py-3">
-      <dt className="pt-0.5 text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+      <dt className="hyphens-auto break-words pt-0.5 text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
         {term}
       </dt>
       <dd className="font-serif text-foreground">{children}</dd>
@@ -155,6 +155,7 @@ export function ManuscriptViewer({
   const t = useTranslations('manuscript');
   const tPage = useTranslations('manuscript.page');
   const tNav = useTranslations('nav');
+  const locale = useLocale();
   const { config: siteFeatures, isSectionEnabled } = useSiteFeatures();
   const manuscriptsSearchEnabled =
     isSectionEnabled('search') && isSearchCategoryEnabled(siteFeatures, 'manuscripts');
@@ -310,7 +311,7 @@ export function ManuscriptViewer({
           <dl className="mt-8 flex flex-wrap gap-x-10 gap-y-5">
             {images.length > 0 ? <Stat value={images.length} label={t('sections.images')} /> : null}
             {totalAnnotations > 0 ? (
-              <Stat value={totalAnnotations.toLocaleString()} label={tPage('annotations')} />
+              <Stat value={totalAnnotations.toLocaleString(locale)} label={tPage('annotations')} />
             ) : null}
             {catalogueNumbers.length > 0 ? (
               <Stat value={catalogueNumbers.length} label={tPage('references')} />
@@ -579,7 +580,7 @@ export function ManuscriptViewer({
               <DetailRow term={tPage('type')}>{historical.type}</DetailRow>
             ) : null}
             {nonEmpty(historical.date_display) ? (
-              <DetailRow term={getLabel('date')}>{historical.date_display}</DetailRow>
+              <DetailRow term={tPage('date')}>{historical.date_display}</DetailRow>
             ) : null}
             {nonEmpty(historical.format) ? (
               <DetailRow term={tPage('format')}>{historical.format}</DetailRow>

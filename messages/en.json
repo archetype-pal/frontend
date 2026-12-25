@@ -345,6 +345,7 @@
       "repository": "Repository",
       "location": "Location",
       "type": "Type",
+      "date": "Date",
       "format": "Format",
       "datingNotes": "Dating notes"
     },
