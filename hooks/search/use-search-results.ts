@@ -66,7 +66,8 @@ export function useSearchResults(resultType: ResultType, queryState: QueryState,
     loadFailed: query.isError && data === undefined,
     retry: query.refetch,
     isFetching: query.isFetching,
-    isLoading: query.isLoading,
+    // Not `isLoading`: that is false while a retry is paused (offline or hidden tab).
+    isLoading: query.isPending,
     isPlaceholderData: query.isPlaceholderData,
   };
 }

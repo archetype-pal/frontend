@@ -27,7 +27,8 @@ export type SearchActionsMenuProps = {
   triggerId?: string;
   keyword: string;
   filterCount: number;
-  resultCount: number;
+  /** Unknown while the search is down. */
+  resultCount: number | undefined;
   viewMode: ViewMode;
   setViewMode: React.Dispatch<React.SetStateAction<ViewMode>>;
   showGridToggle: boolean;

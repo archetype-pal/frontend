@@ -20,7 +20,7 @@ type SavedSearchesPanelProps = {
   resultType: ResultType;
   keyword: string;
   filterCount: number;
-  resultCount: number;
+  resultCount: number | undefined;
   /** When following a saved link (e.g. close parent dropdown). */
   onNavigate?: () => void;
 };
@@ -90,7 +90,7 @@ export function SavedSearchesPanel({
           {resolveResultTypeLabel(resultType, getModelLabel)}
           {keyword ? ` · "${keyword}"` : ''}
           {filterCount > 0 ? ` · ${filterCount} filter${filterCount > 1 ? 's' : ''}` : ''}
-          {resultCount > 0 ? ` · ${resultCount.toLocaleString()} results` : ''}
+          {resultCount ? ` · ${resultCount.toLocaleString()} results` : ''}
         </p>
       </div>
 
@@ -109,7 +109,8 @@ export function SavedSearchesPanel({
                   <span className="text-[11px] text-muted-foreground block truncate">
                     {buildFilterSummary(search.keyword, search.filterCount, search.resultType)}
                     {' · '}
-                    {search.resultCount.toLocaleString()} results
+                    {search.resultCount !== undefined &&
+                      `${search.resultCount.toLocaleString()} results`}
                   </span>
                 </Link>
                 <button

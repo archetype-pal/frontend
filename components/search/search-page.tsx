@@ -422,7 +422,7 @@ export function SearchPage({ resultType: initialType }: { resultType?: ResultTyp
               triggerId="search-actions-trigger"
               keyword={s.submittedKeyword}
               filterCount={s.activeFilterCount}
-              resultCount={activeCount ?? s.resultCount}
+              resultCount={s.loadFailed ? undefined : (activeCount ?? s.resultCount)}
               viewMode={s.viewMode}
               setViewMode={s.setViewMode}
               showGridToggle={s.showGridToggle}
