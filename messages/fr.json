@@ -2989,6 +2989,7 @@
       "description": "Gérer les enregistrements de {dateLabel} utilisés dans les {historicalItemPlural}",
       "fieldDateString": "Chaîne de {dateLabel}",
       "fieldDatePlaceholder": "p. ex. s.xii",
+      "fieldYearPlaceholder": "p. ex. 1150, ou 0 sans année",
       "deleteDescription": "Cela peut affecter les {historicalItemPlural} faisant référence à cette {dateLabel}."
     },
     "dateCombobox": {
@@ -3024,7 +3025,8 @@
       "toastImported": "{type} nº {id} importée",
       "toastImportFailed": "Échec de l'importation",
       "title": "Importer un fichier TEI",
-      "description": "Crée un texte d'image en brouillon à partir d'un document TEI valide. Vous pourrez le modifier ensuite.",
+      "description": "Crée un texte d'image en brouillon à partir d'un document TEI valide. Vous pourrez le modifier ensuite. Les liens vers les zones de l'image ne sont pas importés.",
+      "noBody": "Ce fichier n'a pas de texte dans son body.",
       "fileLabel": "Fichier TEI",
       "validatingLabel": "Validation…",
       "validLabel": "TEI valide",

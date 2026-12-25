@@ -2989,6 +2989,7 @@
       "description": "Verwalten Sie {dateLabel}-Datensätze, die in {historicalItemPlural} verwendet werden",
       "fieldDateString": "{dateLabel}-Zeichenfolge",
       "fieldDatePlaceholder": "z. B. s.xii",
+      "fieldYearPlaceholder": "z. B. 1150, oder 0 ohne Jahr",
       "deleteDescription": "Dies kann sich auf {historicalItemPlural} auswirken, die auf {dateLabel} verweisen."
     },
     "dateCombobox": {
@@ -3024,7 +3025,8 @@
       "toastImported": "{type} #{id} importiert",
       "toastImportFailed": "Import fehlgeschlagen",
       "title": "TEI-Datei importieren",
-      "description": "Erstellt einen Bild-Text-Entwurf aus einem gültigen TEI-Dokument. Sie können ihn anschließend bearbeiten.",
+      "description": "Erstellt einen Bild-Text-Entwurf aus einem gültigen TEI-Dokument. Sie können ihn anschließend bearbeiten. Verknüpfungen mit Bildbereichen werden nicht importiert.",
+      "noBody": "Diese Datei hat keinen Text im body.",
       "fileLabel": "TEI-Datei",
       "validatingLabel": "Wird validiert…",
       "validLabel": "Gültiges TEI",

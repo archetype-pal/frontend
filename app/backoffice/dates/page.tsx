@@ -8,6 +8,10 @@ import { backofficeKeys } from '@/lib/backoffice/query-keys';
 import { SimpleCrudPage } from '@/components/backoffice/common/simple-crud-page';
 import { useModelLabels } from '@/contexts/model-labels-context';
 
+// Anything but a whole number goes to the API as typed, which refuses it: an emptied cell must not
+// become the year 0, which means "no year".
+const parseYear = (value: string) => (/^-?\d+$/.test(value.trim()) ? Number(value) : value);
+
 export default function DatesPage() {
   const t = useTranslations('backoffice');
   const { getLabel, getPluralLabel } = useModelLabels();
@@ -24,8 +28,8 @@ export default function DatesPage() {
       createFn={(payload) =>
         createDate({
           date: String(payload.date ?? ''),
-          min_weight: Number(payload.min_weight) || 0,
-          max_weight: Number(payload.max_weight) || 0,
+          min_weight: payload.min_weight as number,
+          max_weight: payload.max_weight as number,
         })
       }
       updateFn={(id, payload) => updateDate(id, payload as Partial<BackofficeDate>)}
@@ -49,16 +53,16 @@ export default function DatesPage() {
           key: 'min_weight',
           label: dateMinWeightLabel,
           inputType: 'number',
-          placeholder: '0',
-          parse: (v) => Number(v) || 0,
+          placeholder: t('dates.fieldYearPlaceholder'),
+          parse: parseYear,
           tableSize: 100,
         },
         {
           key: 'max_weight',
           label: dateMaxWeightLabel,
           inputType: 'number',
-          placeholder: '0',
-          parse: (v) => Number(v) || 0,
+          placeholder: t('dates.fieldYearPlaceholder'),
+          parse: parseYear,
           tableSize: 100,
         },
       ]}
