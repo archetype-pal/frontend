@@ -269,20 +269,10 @@ export default function ManuscriptViewer({
     editorRecords,
     a9sSnapshot,
     getCanonicalAnnotation,
-    resetFrom: resetEditorFrom,
+    refreshFrom: refreshEditorFrom,
   } = editorState;
 
   const unsavedChanges = editorState.dirtyCount;
-
-  // A visitor may sketch boxes but cannot save them, so has nothing to lose.
-  useUnsavedGuard(
-    canPersistAnyAnnotations &&
-      !isPublicDemoMode &&
-      (unsavedChanges > 0 ||
-        openPopups.some(
-          (popup) => !isDbId(popup.annotation.id) || hasPopupAnnotationChanges(popup)
-        ))
-  );
 
   const { initialA9sAnnots, setInitialA9sAnnots, annotationsLoadedFor } = useViewerAnnotationLoader(
     {
@@ -293,7 +283,7 @@ export default function ManuscriptViewer({
       isPublicDemoMode,
       canViewEditorialControls,
       isAuthenticated,
-      resetEditorFrom,
+      refreshEditorFrom,
       viewerApiRef,
     }
   );
@@ -344,9 +334,22 @@ export default function ManuscriptViewer({
     isPublicDemoMode,
     canViewEditorialControls,
     viewerApiRef,
-    resetEditorFrom,
+    refreshEditorFrom,
     setInitialA9sAnnots,
   });
+
+  // A visitor may sketch boxes but cannot save them, so has nothing to lose.
+  const hasUnsavedAnnotations =
+    canPersistAnyAnnotations &&
+    !isPublicDemoMode &&
+    (unsavedChanges > 0 ||
+      openPopups.some((popup) => !isDbId(popup.annotation.id) || hasPopupAnnotationChanges(popup)));
+  // Kept here, not in the text panel, so they outlive closing it or changing the view.
+  const [textDrafts, setTextDrafts] = React.useState<Record<number, string>>({});
+  const hasUnsavedText = imageTexts.some(
+    (text) => text.id in textDrafts && textDrafts[text.id] !== text.content
+  );
+  useUnsavedGuard(hasUnsavedAnnotations || hasUnsavedText);
 
   // The pending text-link region (a box drawn to link a phrase) is canvas-only —
   // text regions are deliberately excluded from editorRecords/a9sSnapshot — so a
@@ -812,6 +815,7 @@ export default function ManuscriptViewer({
     setHandsLoaded(false);
     setSelectedHand(undefined);
     editorState.resetFrom([]);
+    setTextDrafts({});
     // oxlint-disable-next-line react-hooks/set-state-in-effect -- per-image teardown: clears several independent state atoms alongside an imperative editor reset (editorState.resetFrom) and hook resetters; this is genuine synchronization on image change, and the `key`-reset boundary lives in the parent (out of scope to edit).
     setSelectedAnnotationIds([]);
     // (pending-link/selected-region reset → useImageTextLinking; share-URL
@@ -1180,6 +1184,8 @@ export default function ManuscriptViewer({
                   displayMode={effectiveTextDisplayMode}
                   layout={isBottomDock ? 'row' : 'column'}
                   canEdit={canEditTexts && !isPublicDemoMode}
+                  drafts={textDrafts}
+                  onDraftsChange={setTextDrafts}
                   onTextSaved={() => void reloadTextsAndAnnotations()}
                   linkedGraphId={linkedGraphId}
                   hoveredGraphId={hoveredRegionGraphId}

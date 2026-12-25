@@ -367,3 +367,62 @@ describe('saveAll — network outcomes', () => {
     expect(createViewerAnnotation).not.toHaveBeenCalled();
   });
 });
+
+describe('useAnnotationEditorState — refreshFrom', () => {
+  it('keeps every kind of unsaved work and returns what to show', () => {
+    const { result } = renderHook(() => useAnnotationEditorState(makeArgs()));
+    act(() => {
+      result.current.resetFrom(['db:1', 'db:2', 'db:3'].map((id) => makeAnnotation(id)));
+    });
+    act(() => {
+      result.current.markUpdated(makeAnnotation('db:1', { allographId: 7 }));
+      result.current.markDeleted('db:2');
+      result.current.markCreated(makeAnnotation('draft:1', { allographId: 9 }));
+    });
+
+    let shown: A9sWithMeta[] = [];
+    act(() => {
+      shown = result.current.refreshFrom(
+        ['db:1', 'db:2', 'db:3', 'db:4'].map((id) => makeAnnotation(id))
+      ) as A9sWithMeta[];
+    });
+
+    expect(shown.map((a) => a.id).sort()).toEqual(['db:1', 'db:3', 'db:4', 'draft:1']);
+    expect(shown.find((a) => a.id === 'db:1')?._meta?.allographId).toBe(7);
+    expect(result.current.a9sSnapshot.map((a) => a.id).sort()).toEqual(
+      shown.map((a) => a.id).sort()
+    );
+    expect(result.current.dirtyCount).toBe(3);
+  });
+
+  it('keeps a box confirmed while the first load was under way', () => {
+    const { result } = renderHook(() => useAnnotationEditorState(makeArgs()));
+    act(() => {
+      result.current.markCreated(makeAnnotation('draft:1'));
+    });
+    act(() => {
+      result.current.refreshFrom([makeAnnotation('db:1')]);
+    });
+    expect(result.current.editorRecords['draft:1'].dirtyState).toBe('created');
+  });
+
+  it('keeps a box confirmed in the same tick, before React has rendered it', () => {
+    const { result } = renderHook(() => useAnnotationEditorState(makeArgs()));
+    act(() => {
+      result.current.markCreated(makeAnnotation('draft:1'));
+      result.current.refreshFrom([makeAnnotation('db:1')]);
+    });
+    expect(Object.keys(result.current.editorRecords).sort()).toEqual(['db:1', 'draft:1']);
+  });
+
+  it('does not bring back a text region that was linked meanwhile', () => {
+    const { result } = renderHook(() => useAnnotationEditorState(makeArgs()));
+    act(() => {
+      result.current.resetFrom([makeAnnotation('draft:region', { annotationType: 'text' })]);
+    });
+    act(() => {
+      result.current.refreshFrom([makeAnnotation('db:5', { annotationType: 'text' })]);
+    });
+    expect(Object.keys(result.current.editorRecords)).toEqual(['db:5']);
+  });
+});
