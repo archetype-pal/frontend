@@ -57,8 +57,8 @@ export default function PagesPage() {
   const columns: DataTableColumn<PageListItem>[] = [
     {
       id: 'title',
-      header: t('pages.colTitle'),
-      accessorFn: (row) => resolvePageText(row.title, 'en'),
+      header: sortableHeader(t('pages.colTitle')),
+      accessorFn: (row) => resolvePageText(row.title, 'en') || row.slug,
       cell: ({ row }) => (
         <Link
           href={`/backoffice/pages/${row.original.slug}`}
@@ -70,7 +70,7 @@ export default function PagesPage() {
     },
     {
       accessorKey: 'slug',
-      header: t('pages.colSlug'),
+      header: sortableHeader(t('pages.colSlug')),
       cell: ({ row }) => (
         <span className="text-xs text-muted-foreground font-mono">
           {pageHref(row.original.slug)}
@@ -79,14 +79,14 @@ export default function PagesPage() {
     },
     {
       id: 'menu_heading',
-      header: t('pages.colMenuHeading'),
+      header: sortableHeader(t('pages.colMenuHeading')),
       accessorFn: (row) => headingLabel(row.menu_heading),
       cell: ({ getValue }) => <span className="text-sm">{getValue<string>()}</span>,
       size: 110,
     },
     {
       accessorKey: 'status',
-      header: t('pages.colStatus'),
+      header: sortableHeader(t('pages.colStatus')),
       cell: ({ row }) => (
         <Badge
           variant={row.original.status === 'Published' ? 'default' : 'secondary'}
@@ -105,7 +105,8 @@ export default function PagesPage() {
     },
     {
       accessorKey: 'include_in_quick_link',
-      header: t('pages.colQuickLink'),
+      header: sortableHeader(t('pages.colQuickLink')),
+      invertSorting: true,
       cell: ({ row }) =>
         row.original.include_in_quick_link ? (
           <Badge variant="outline" className="text-[10px]">
