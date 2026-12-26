@@ -26,6 +26,7 @@ import type { ThumbnailSize } from '@/components/search/thumbnail-size-control';
 import { useModelLabels } from '@/contexts/model-labels-context';
 import type { ModelLabelKey } from '@/lib/model-labels';
 import { Highlight, MatchSnippet } from './highlight';
+import { TruncatedText } from './truncated-text';
 import { CollectionStar } from '@/components/collection/collection-star';
 import { Checkbox } from '@/components/ui/checkbox';
 import type { ManuscriptCompareSelection } from '@/hooks/search/use-manuscript-compare-selection';
@@ -54,6 +55,8 @@ type Column<T> = {
   formattedKey?: string;
   accessor: (item: T) => React.ReactNode;
   className?: string;
+  /** Cuts text values to one line of this width, with the full text on hover. */
+  truncateClassName?: string;
 };
 
 function makeColumn<T>(
@@ -242,7 +245,10 @@ const COLUMNS = {
       className: 'text-center',
       sortKey: 'number_of_images_exact',
     },
-    makeColumn('Format', (m: ManuscriptListItem) => m.format ?? '—', 'format_exact'),
+    {
+      ...makeColumn('Format', (m: ManuscriptListItem) => m.format ?? '—', 'format_exact'),
+      truncateClassName: 'max-w-42',
+    },
     makeColumn('Display Label', (m: ManuscriptListItem) => m.display_label ?? '—'),
     makeColumn('Description', (m: ManuscriptListItem) => (
       <ManuscriptDescriptionCell manuscript={m} />
@@ -676,7 +682,7 @@ function ResultsTableComponent<K extends ResultType>({
               const formattedFields = getFormattedFields(row);
               const formattedText =
                 col.formattedKey && formattedFields ? formattedFields[col.formattedKey] : undefined;
-              const inner =
+              const content =
                 highlightKeyword && (typeof cell === 'string' || typeof cell === 'number') ? (
                   <Highlight
                     text={String(cell)}
@@ -685,6 +691,14 @@ function ResultsTableComponent<K extends ResultType>({
                   />
                 ) : (
                   cell
+                );
+              const inner =
+                col.truncateClassName && typeof cell === 'string' ? (
+                  <TruncatedText text={cell} className={col.truncateClassName}>
+                    {content}
+                  </TruncatedText>
+                ) : (
+                  content
                 );
 
               return (
