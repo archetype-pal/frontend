@@ -1,12 +1,33 @@
 import { render, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { MiradorViewer } from './mirador-viewer';
+import { MiradorViewer, readWindowViews } from './mirador-viewer';
 
 const mocks = vi.hoisted(() => ({
   unmount: vi.fn(),
   viewer: vi.fn(),
 }));
+
+const A = 'https://api.example/api/v1/iiif/item-parts/1/manifest';
+const B = 'https://api.example/api/v1/iiif/item-parts/2/manifest';
+
+/** A stand-in for Mirador's Redux store whose state the test can change. */
+function fakeStore(initial: object) {
+  let state = initial;
+  const listeners = new Set<() => void>();
+  return {
+    dispatch: vi.fn(),
+    getState: () => state,
+    subscribe: (listener: () => void) => {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    set(next: object) {
+      state = next;
+      listeners.forEach((listener) => listener());
+    },
+  };
+}
 
 vi.mock('mirador', () => ({
   default: { viewer: mocks.viewer },
@@ -56,5 +77,100 @@ describe('MiradorViewer', () => {
     expect(mocks.unmount.mock.invocationCallOrder[0]).toBeLessThan(
       mocks.viewer.mock.invocationCallOrder[1]
     );
+  });
+
+  it('opens each window on its saved canvas and viewport', async () => {
+    render(
+      <MiradorViewer
+        manifestUrls={[A, B]}
+        getInitialViews={() => ({
+          [A]: { canvasImageId: 42, viewport: { x: 10, y: 20, zoom: 0.5 } },
+          [B]: { viewport: { x: 1, y: 2, zoom: 3 } },
+        })}
+      />
+    );
+
+    await waitFor(() => expect(mocks.viewer).toHaveBeenCalledTimes(1));
+    expect(mocks.viewer.mock.calls[0][0].windows).toEqual([
+      {
+        manifestId: A,
+        canvasId: 'https://api.example/api/v1/iiif/canvas/42',
+        initialViewerConfig: { x: 10, y: 20, zoom: 0.5 },
+      },
+      { manifestId: B, initialViewerConfig: { x: 1, y: 2, zoom: 3 } },
+    ]);
+  });
+
+  it('reports view changes (debounced) and flushes a pending one on teardown', async () => {
+    const store = fakeStore({ windows: {}, viewers: {} });
+    mocks.viewer.mockImplementation(() => ({ store, unmount: mocks.unmount }));
+    const onViewsChange = vi.fn();
+    const { unmount } = render(<MiradorViewer manifestUrls={[A]} onViewsChange={onViewsChange} />);
+    await waitFor(() => expect(mocks.viewer).toHaveBeenCalledTimes(1));
+
+    store.set({
+      windows: { w1: { manifestId: A, canvasId: 'https://api.example/api/v1/iiif/canvas/7' } },
+      viewers: { w1: { x: 5, y: 6, zoom: 0.25 } },
+    });
+    await waitFor(() =>
+      expect(onViewsChange).toHaveBeenCalledWith({
+        [A]: { canvasImageId: 7, viewport: { x: 5, y: 6, zoom: 0.25 } },
+      })
+    );
+
+    store.set({
+      windows: { w1: { manifestId: A, canvasId: 'https://api.example/api/v1/iiif/canvas/8' } },
+      viewers: { w1: null },
+    });
+    unmount();
+    expect(onViewsChange).toHaveBeenLastCalledWith({ [A]: { canvasImageId: 8 } });
+  });
+});
+
+describe('MiradorViewer viewport restore', () => {
+  beforeEach(() => {
+    mocks.viewer.mockReset();
+    mocks.unmount.mockReset();
+  });
+
+  it('sends the saved viewport back once, after Mirador reports its own fit', async () => {
+    const saved = { x: 100, y: 200, zoom: 0.5 };
+    const store = fakeStore({ windows: { w1: { manifestId: A } }, viewers: { w1: saved } });
+    mocks.viewer.mockImplementation(() => ({ store, unmount: mocks.unmount }));
+    render(
+      <MiradorViewer manifestUrls={[A]} getInitialViews={() => ({ [A]: { viewport: saved } })} />
+    );
+    await waitFor(() => expect(mocks.viewer).toHaveBeenCalledTimes(1));
+
+    // Still the saved viewport: nothing to do.
+    store.set({ windows: { w1: { manifestId: A } }, viewers: { w1: saved } });
+    // OpenSeadragon fitted the image and Mirador recorded that.
+    store.set({ windows: { w1: { manifestId: A } }, viewers: { w1: { x: 1, y: 2, zoom: 0.1 } } });
+    // A later user zoom must not be overridden.
+    store.set({ windows: { w1: { manifestId: A } }, viewers: { w1: { x: 3, y: 4, zoom: 0.9 } } });
+    await waitFor(() => expect(store.dispatch).toHaveBeenCalledTimes(1));
+
+    expect(store.dispatch).toHaveBeenCalledWith({
+      type: 'mirador/UPDATE_VIEWPORT',
+      windowId: 'w1',
+      payload: saved,
+    });
+  });
+});
+
+describe('readWindowViews', () => {
+  it('maps windows back to their manifests and skips unknown ones', () => {
+    expect(
+      readWindowViews(
+        {
+          windows: {
+            w1: { manifestId: B, canvasId: 'https://api.example/api/v1/iiif/canvas/3' },
+            w2: { manifestId: 'https://other/manifest' },
+          },
+          viewers: { w1: { x: 1, y: 2, zoom: 0 } },
+        },
+        [A, B]
+      )
+    ).toEqual({ [B]: { canvasImageId: 3 } });
   });
 });
