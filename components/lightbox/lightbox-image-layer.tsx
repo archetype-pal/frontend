@@ -16,13 +16,13 @@ interface LightboxImageLayerProps {
 function clampPosition(
   x: number,
   y: number,
-  containerRect: DOMRect,
+  container: { width: number; height: number },
   imageSize: { width: number; height: number }
 ) {
   const MIN_VISIBLE = 50;
   return {
-    x: Math.max(MIN_VISIBLE - imageSize.width, Math.min(x, containerRect.width - MIN_VISIBLE)),
-    y: Math.max(MIN_VISIBLE - imageSize.height, Math.min(y, containerRect.height - MIN_VISIBLE)),
+    x: Math.max(MIN_VISIBLE - imageSize.width, Math.min(x, container.width - MIN_VISIBLE)),
+    y: Math.max(MIN_VISIBLE - imageSize.height, Math.min(y, container.height - MIN_VISIBLE)),
   };
 }
 
@@ -240,9 +240,14 @@ export function LightboxImageLayer({ images }: LightboxImageLayerProps) {
     const image = imagesRef.current.find((img) => img.id === imageId);
     if (!image) return;
 
-    const rawX = clientX - containerRect.left - offset.x;
-    const rawY = clientY - containerRect.top - offset.y;
-    const pos = clampPosition(rawX, rawY, containerRect, image.size);
+    // The pointer and the rects are in screen pixels; positions are inside the zoomed canvas.
+    const { zoom } = useLightboxStore.getState();
+    const pos = clampPosition(
+      (clientX - containerRect.left - offset.x) / zoom,
+      (clientY - containerRect.top - offset.y) / zoom,
+      { width: containerRect.width / zoom, height: containerRect.height / zoom },
+      image.size
+    );
     dragRef.current.lastPosition = pos;
     // Direct DOM mutation — no React re-render
     el.style.left = `${pos.x}px`;

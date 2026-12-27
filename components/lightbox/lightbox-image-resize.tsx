@@ -26,6 +26,7 @@ export function LightboxImageResize({ image, containerRef }: LightboxImageResize
     const startTop = image.position.y;
     const aspectRatio = startWidth / startHeight;
     const el = containerRef.current;
+    const { zoom } = useLightboxStore.getState();
 
     let finalWidth = startWidth;
     let finalHeight = startHeight;
@@ -33,8 +34,8 @@ export function LightboxImageResize({ image, containerRef }: LightboxImageResize
     let finalY = startTop;
 
     const handleMouseMove = (e: MouseEvent) => {
-      const deltaX = e.clientX - startX;
-      const deltaY = e.clientY - startY;
+      const deltaX = (e.clientX - startX) / zoom;
+      const deltaY = (e.clientY - startY) / zoom;
 
       let newWidth = startWidth;
       let newHeight = startHeight;

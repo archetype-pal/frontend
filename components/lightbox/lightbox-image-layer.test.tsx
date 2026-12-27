@@ -126,4 +126,29 @@ describe('LightboxImageLayer selection', () => {
     act(() => press(item, [150, 150], [150, 150]));
     expect(isSelected()).toBe(true);
   });
+
+  it('follows the pointer when the lightbox is zoomed', async () => {
+    act(() => useLightboxStore.setState({ zoom: 2, selectedImageIds: new Set([image.id]) }));
+    const item = renderLayer();
+    const container = item.parentElement!;
+    // On screen: the canvas is twice its size, and the image at (100, 100) starts at (200, 200).
+    container.getBoundingClientRect = () => new DOMRect(0, 0, 2000, 2000);
+    item.getBoundingClientRect = () => new DOMRect(200, 200, 400, 400);
+
+    act(() => press(item, [250, 250], [350, 290]));
+    expect(useLightboxStore.getState().images.get(image.id)?.position).toMatchObject({
+      x: 150,
+      y: 120,
+    });
+    await persisted(1);
+
+    const handle = item.querySelector('.cursor-se-resize') as HTMLElement;
+    act(() => press(handle, [600, 600], [700, 700]));
+    expect(useLightboxStore.getState().images.get(image.id)?.size).toEqual({
+      width: 250,
+      height: 250,
+    });
+    await persisted(2);
+    act(() => useLightboxStore.setState({ zoom: 1 }));
+  });
 });
