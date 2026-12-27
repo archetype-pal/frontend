@@ -29,6 +29,7 @@ vi.mock('@/hooks/backoffice/use-lookups', () => ({
     data: [
       { value: 'Agreement', label: 'Agreement' },
       { value: 'Charter', label: 'Charter' },
+      { value: 'roll', label: 'Roll' },
     ],
   }),
 }));
@@ -119,6 +120,15 @@ describe('<ManuscriptWorkspace>', () => {
         expect.objectContaining({ type: 'Charter', language: 'Scots' })
       )
     );
+  });
+
+  it('heads the page with the label of the type, not its stored value', async () => {
+    getHistoricalItem.mockResolvedValue({ ...ITEM, type: 'roll' });
+    renderWithQueryClient(<ManuscriptWorkspace itemId={3} />, { modelLabels: true, tooltip: true });
+    await screen.findByDisplayValue('Latin');
+
+    expect(screen.getAllByText('Roll').length).toBeGreaterThan(0);
+    expect(screen.queryByText('roll')).toBeNull();
   });
 
   it('opens on the Details tab', async () => {

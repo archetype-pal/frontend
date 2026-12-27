@@ -15,8 +15,11 @@ import {
   markAnnotationCreated,
   markAnnotationDeleted,
   markAnnotationUpdated,
-  mergeFailedRecordsIntoRefresh,
+  liveAnnotations,
+  mergeUnsavedRecordsIntoRefresh,
   partitionSaveResults,
+  recordSavedAnnotations,
+  unsavedEditorRecords,
 } from '@/lib/manuscript-viewer-editor-state';
 import { isTextRegionAnnotation } from '@/lib/manuscript-viewer-annotation-types';
 import {
@@ -24,6 +27,7 @@ import {
   deleteViewerAnnotation,
   fetchAnnotationsForImage,
   updateViewerAnnotation,
+  type BackendGraph,
 } from '@/services/annotations';
 
 import type { Annotation as A9sAnnotation } from '@/components/manuscript/manuscript-annotorious';
@@ -59,7 +63,12 @@ export type SaveOutcome =
       seed: A9sAnnotation[];
     }
   | { kind: 'all-failed'; failedCount: number; firstError: string | null }
-  | { kind: 'saved-but-refresh-failed'; succeededCount: number; message: string };
+  | {
+      kind: 'saved-but-refresh-failed';
+      succeededCount: number;
+      message: string;
+      seed: A9sAnnotation[];
+    };
 
 export interface UseAnnotationEditorStateArgs {
   isAuthenticated: boolean;
@@ -108,9 +117,11 @@ export interface AnnotationEditorState {
    * remove the previous (now-stale) id and mark the new annotation as
    * updated. No-op for the id-preserving case. */
   replaceLocalAnnotation: (oldId: string, newAnnotation: A9sAnnotation) => void;
-  /** Replace the entire map from a fresh server payload (post-save refetch
-   * or initial load). */
+  /** Replace the entire map, unsaved work included. */
   resetFrom: (annotations: A9sAnnotation[]) => void;
+  /** Take in a fresh server payload for the same image without losing unsaved
+   * work. Returns the annotations to show: the payload with that work applied. */
+  refreshFrom: (annotations: A9sAnnotation[]) => A9sAnnotation[];
   /** Save all dirty records. Returns a discriminated outcome the caller
    * uses to drive toasts, popup clears, and OSD re-seeds. */
   /** Saves what has changed, or only the records `only` picks; the rest stay unsaved. */
@@ -133,10 +144,7 @@ export function useAnnotationEditorState(
   const [editorRecords, setEditorRecords] = React.useState<AnnotationEditorRecordMap>({});
 
   const a9sSnapshot = React.useMemo<A9sAnnotation[]>(
-    () =>
-      Object.values(editorRecords)
-        .filter((record) => !record.isDeleted)
-        .map((record) => record.annotation),
+    () => liveAnnotations(editorRecords),
     [editorRecords]
   );
 
@@ -265,6 +273,20 @@ export function useAnnotationEditorState(
     setEditorRecords(buildHydratedEditorRecordMap(annotations));
   }, []);
 
+  const editorRecordsRef = React.useRef(editorRecords);
+  React.useLayoutEffect(() => {
+    editorRecordsRef.current = editorRecords;
+  }, [editorRecords]);
+
+  const refreshFrom = React.useCallback((annotations: A9sAnnotation[]) => {
+    const refreshed = buildHydratedEditorRecordMap(annotations);
+    const merge = (records: AnnotationEditorRecordMap) =>
+      mergeUnsavedRecordsIntoRefresh(refreshed, unsavedEditorRecords(records));
+    // In the updater, so a box confirmed a moment ago, not rendered yet, counts too.
+    setEditorRecords(merge);
+    return liveAnnotations(merge(editorRecordsRef.current));
+  }, []);
+
   // Cleanup on unmount: flush any buffered drag updates so the user's
   // shape edits aren't lost on component teardown.
   React.useEffect(() => {
@@ -318,7 +340,7 @@ export function useAnnotationEditorState(
       // (e.g. persisted-but-missing-id, shouldn't happen) so partition
       // indices stay 1:1 with the records arrays. Pre-flight validation
       // is the caller's responsibility.
-      const upsertTasks: Promise<unknown>[] = [];
+      const upsertTasks: Promise<BackendGraph>[] = [];
       const upsertRecords: AnnotationEditorRecord[] = [];
       for (const record of upsertCandidates) {
         const annotation = record.annotation;
@@ -350,27 +372,20 @@ export function useAnnotationEditorState(
               graphcomponent_set: graphcomponentPayload,
               note: getStandardAnnotationNote(annotation),
               internal_note: '',
+              ...(annotation._meta?.suggestionId
+                ? { suggestion: annotation._meta.suggestionId }
+                : {}),
             };
 
         if (record.source === 'persisted' && isDbAnnotation(annotation)) {
           const id = dbIdFromA9s(annotation);
           if (id == null) continue;
-          upsertTasks.push(
-            updateViewerAnnotation(id, {
-              ...writePayload,
-              ...(annotation._meta?.suggestionId
-                ? { suggestion: annotation._meta.suggestionId }
-                : {}),
-            })
-          );
+          upsertTasks.push(updateViewerAnnotation(id, writePayload));
         } else {
           upsertTasks.push(
             createViewerAnnotation({
               ...writePayload,
               item_image: Number(manuscriptImage.id),
-              ...(annotation._meta?.suggestionId
-                ? { suggestion: annotation._meta.suggestionId }
-                : {}),
             })
           );
         }
@@ -432,10 +447,14 @@ export function useAnnotationEditorState(
         );
         refreshed = [...refreshedImage, ...refreshedEditorial, ...refreshedText];
       } catch (error) {
+        // Without the server's list, note what it took, or the next save would store it again.
+        const next = recordSavedAnnotations(editorRecords, upsertRecords, upsertResults, partition);
+        setEditorRecords(next);
         return {
           kind: 'saved-but-refresh-failed',
           succeededCount: succeededTotal,
           message: errorMessage(error, 'Failed to refresh annotations.'),
+          seed: liveAnnotations(next),
         };
       }
 
@@ -451,19 +470,13 @@ export function useAnnotationEditorState(
         ...upsertRecords.filter((r) => partition.failedUpsertRecordIds.has(r.id)),
         ...deleteRecords.filter((r) => partition.failedDeleteRecordIds.has(r.id)),
         // Changes this save was not asked to make are still waiting, like the failed ones.
-        ...(only
-          ? Object.values(editorRecords).filter(
-              (r) => r.dirtyState !== 'clean' && !only(r) && !isTextRegionAnnotation(r.annotation)
-            )
-          : []),
+        ...(only ? unsavedEditorRecords(editorRecords).filter((r) => !only(r)) : []),
       ];
-      const nextEditorRecords = mergeFailedRecordsIntoRefresh(
+      const nextEditorRecords = mergeUnsavedRecordsIntoRefresh(
         buildHydratedEditorRecordMap(mapped),
         failedRecords
       );
-      const seed = Object.values(nextEditorRecords)
-        .filter((r) => !r.isDeleted)
-        .map((r) => r.annotation);
+      const seed = liveAnnotations(nextEditorRecords);
 
       setEditorRecords(nextEditorRecords);
 
@@ -510,6 +523,7 @@ export function useAnnotationEditorState(
     markManyUpdated,
     replaceLocalAnnotation,
     resetFrom,
+    refreshFrom,
     saveAll,
   };
 }

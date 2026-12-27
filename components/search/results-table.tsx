@@ -826,7 +826,9 @@ function ResultsTableComponent<K extends ResultType>({
     // The table flows in the document (no internal scroll). `overflow-visible`
     // on both this wrapper and the shared <Table>'s own wrapper lets the sticky
     // header anchor to the window; it sticks just below the site header.
-    <div className="relative overflow-visible [&>div]:overflow-visible">
+    // On a phone the table would widen the page, and with it push the Filters
+    // sheet off the screen, so there it scrolls sideways and its header does not stick.
+    <div className="relative overflow-visible [&>div]:overflow-visible max-md:overflow-x-auto max-md:[&_th]:static!">
       <Table>
         {/* `[&_tr]:border-b-0` cancels the primitive's row border so the only
             divider is the th's sticky inset border (single line under the head). */}

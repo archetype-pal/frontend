@@ -223,6 +223,27 @@ describe('saveAll — early-return outcomes', () => {
 });
 
 describe('saveAll — network outcomes', () => {
+  it('saves only the records it is asked to, and keeps the rest unsaved', async () => {
+    vi.mocked(createViewerAnnotation).mockResolvedValue(makeBackendGraph(7));
+    vi.mocked(fetchAnnotationsForImage).mockResolvedValue([]);
+    const { result } = renderHook(() => useAnnotationEditorState(makeArgs()));
+    act(() => {
+      result.current.resetFrom([makeAnnotation('db:1')]);
+      result.current.markCreated(makeAnnotation('accepted', { allographId: 5, suggestionId: 77 }));
+      result.current.markCreated(makeAnnotation('other', { allographId: 5 }));
+      result.current.markDeleted('db:1');
+    });
+
+    await act(() => result.current.saveAll((r) => r.annotation._meta?.suggestionId === 77));
+
+    expect(createViewerAnnotation).toHaveBeenCalledTimes(1);
+    expect(createViewerAnnotation).toHaveBeenCalledWith(
+      expect.objectContaining({ suggestion: 77 })
+    );
+    expect(deleteViewerAnnotation).not.toHaveBeenCalled();
+    expect(Object.keys(result.current.editorRecords).sort()).toEqual(['db:1', 'other']);
+  });
+
   it('all-succeeded: returns counts + seed, replaces records from refetch', async () => {
     vi.mocked(createViewerAnnotation).mockResolvedValue({ id: 100 } as never);
     vi.mocked(fetchAnnotationsForImage).mockImplementation(async (_id, _allo, type) =>
@@ -329,6 +350,10 @@ describe('saveAll — network outcomes', () => {
     if (outcome!.kind !== 'saved-but-refresh-failed') throw new Error('narrowing');
     expect(outcome!.succeededCount).toBe(1);
     expect(outcome!.message).toBe('network');
+    // Known as saved, so a second save has nothing to store twice.
+    expect(Object.keys(result.current.editorRecords)).toEqual(['db:100']);
+    expect(outcome!.seed.map((a) => a.id)).toEqual(['db:100']);
+    expect(result.current.dirtyCount).toBe(0);
   });
 
   it('skips delete tasks for records without a db id', async () => {
@@ -365,5 +390,64 @@ describe('saveAll — network outcomes', () => {
     // No persistable candidates → no-changes (since nothing made it through).
     await expect(result.current.saveAll()).resolves.toEqual({ kind: 'no-changes' });
     expect(createViewerAnnotation).not.toHaveBeenCalled();
+  });
+});
+
+describe('useAnnotationEditorState — refreshFrom', () => {
+  it('keeps every kind of unsaved work and returns what to show', () => {
+    const { result } = renderHook(() => useAnnotationEditorState(makeArgs()));
+    act(() => {
+      result.current.resetFrom(['db:1', 'db:2', 'db:3'].map((id) => makeAnnotation(id)));
+    });
+    act(() => {
+      result.current.markUpdated(makeAnnotation('db:1', { allographId: 7 }));
+      result.current.markDeleted('db:2');
+      result.current.markCreated(makeAnnotation('draft:1', { allographId: 9 }));
+    });
+
+    let shown: A9sWithMeta[] = [];
+    act(() => {
+      shown = result.current.refreshFrom(
+        ['db:1', 'db:2', 'db:3', 'db:4'].map((id) => makeAnnotation(id))
+      ) as A9sWithMeta[];
+    });
+
+    expect(shown.map((a) => a.id).sort()).toEqual(['db:1', 'db:3', 'db:4', 'draft:1']);
+    expect(shown.find((a) => a.id === 'db:1')?._meta?.allographId).toBe(7);
+    expect(result.current.a9sSnapshot.map((a) => a.id).sort()).toEqual(
+      shown.map((a) => a.id).sort()
+    );
+    expect(result.current.dirtyCount).toBe(3);
+  });
+
+  it('keeps a box confirmed while the first load was under way', () => {
+    const { result } = renderHook(() => useAnnotationEditorState(makeArgs()));
+    act(() => {
+      result.current.markCreated(makeAnnotation('draft:1'));
+    });
+    act(() => {
+      result.current.refreshFrom([makeAnnotation('db:1')]);
+    });
+    expect(result.current.editorRecords['draft:1'].dirtyState).toBe('created');
+  });
+
+  it('keeps a box confirmed in the same tick, before React has rendered it', () => {
+    const { result } = renderHook(() => useAnnotationEditorState(makeArgs()));
+    act(() => {
+      result.current.markCreated(makeAnnotation('draft:1'));
+      result.current.refreshFrom([makeAnnotation('db:1')]);
+    });
+    expect(Object.keys(result.current.editorRecords).sort()).toEqual(['db:1', 'draft:1']);
+  });
+
+  it('does not bring back a text region that was linked meanwhile', () => {
+    const { result } = renderHook(() => useAnnotationEditorState(makeArgs()));
+    act(() => {
+      result.current.resetFrom([makeAnnotation('draft:region', { annotationType: 'text' })]);
+    });
+    act(() => {
+      result.current.refreshFrom([makeAnnotation('db:5', { annotationType: 'text' })]);
+    });
+    expect(Object.keys(result.current.editorRecords)).toEqual(['db:5']);
   });
 });

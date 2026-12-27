@@ -33,6 +33,8 @@ const baseProps = {
   onClose: vi.fn(),
   // reader (view) mode so the panel renders ImageTextViewer, not the TEI editor.
   canEdit: false,
+  drafts: {},
+  onDraftsChange: vi.fn(),
 };
 
 // The hover highlight is a runtime <style> keyed on the hovered graph id (a
@@ -195,8 +197,9 @@ describe('ViewerTextPanel — TEI download', () => {
       />
     );
 
-    expect(getByRole('link', { name: /TEI/ }).getAttribute('href')).toBe(
-      '/api/proxy/api/v1/manuscripts/image-texts/7/tei'
-    );
+    const link = getByRole('link', { name: /TEI/ });
+    expect(link.getAttribute('href')).toBe('/api/proxy/api/v1/manuscripts/image-texts/7/tei');
+    // Tells the unsaved-changes guard that the link does not leave the page.
+    expect(link.hasAttribute('download')).toBe(true);
   });
 });

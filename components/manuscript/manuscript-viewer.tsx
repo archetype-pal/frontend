@@ -40,7 +40,10 @@ import type { PopupRecord as VisiblePopup } from '@/types/annotation-viewer';
 
 import { browserSafeIiifUrl, isDbId } from '@/lib/annotation-popup-utils';
 
-import { getPopupCardViewData } from '@/lib/manuscript-viewer-popup-utils';
+import {
+  getPopupCardViewData,
+  hasPopupAnnotationChanges,
+} from '@/lib/manuscript-viewer-popup-utils';
 
 import { dbIdFromA9s } from '@/lib/anno-mapping';
 import { isSuggestionEdited, useShapeAssist } from '@/hooks/manuscript/use-shape-assist';
@@ -49,6 +52,7 @@ import { useViewerAnnotationLoader } from '@/hooks/manuscript/use-viewer-annotat
 import { useImageAllographs } from '@/hooks/manuscript/use-image-allographs';
 import { formatAllographLabel } from '@/lib/allograph-labels';
 
+import { useUnsavedGuard } from '@/hooks/backoffice/use-unsaved-guard';
 import { useAnnotationEditorState } from '@/hooks/use-annotation-editor-state';
 import { useAnnotationNotifications } from '@/hooks/manuscript/use-annotation-notifications';
 import { useViewerEditorUiState } from '@/hooks/use-viewer-editor-ui-state';
@@ -84,6 +88,14 @@ interface ManuscriptViewerProps {
   imageId: string;
   mode?: ViewerMode;
   capabilities?: ViewerCapabilities;
+}
+
+/** Where a panel stands after a drag from its `top` (in its classes), and its room there. */
+function panelPlacement({ x, y }: { x: number; y: number }) {
+  return {
+    transform: `translate(${x}px, ${y}px)`,
+    maxHeight: `max(220px, calc(100dvh - 1rem - min(346px, 100dvh - 236px) - ${y}px))`,
+  };
 }
 
 export default function ManuscriptViewer({
@@ -199,9 +211,9 @@ export default function ManuscriptViewer({
   });
 
   // ---- Drag hooks (move) ----
-  const allographDialogDrag = useDraggablePosition({ x: 300, y: 60 });
-  const filterPanelDrag = useDraggablePosition({ x: 0, y: 250 });
-  const settingsPanelDrag = useDraggablePosition({ x: 0, y: 250 });
+  const allographDialogDrag = useDraggablePosition({ x: 40, y: 60 });
+  const filterPanelDrag = useDraggablePosition({ x: 0, y: 0 });
+  const settingsPanelDrag = useDraggablePosition({ x: 0, y: 0 });
 
   // ---- Resize hooks (corner grip; persisted per-panel) ----
   const filterPanelResize = useResizable({
@@ -269,13 +281,13 @@ export default function ManuscriptViewer({
     editorRecords,
     a9sSnapshot,
     getCanonicalAnnotation,
-    resetFrom: resetEditorFrom,
+    refreshFrom: refreshEditorFrom,
   } = editorState;
 
   const unsavedChanges = editorState.dirtyCount;
 
-  const { initialA9sAnnots, setInitialA9sAnnots, annotationsLoadedFor, reloadAnnotations } =
-    useViewerAnnotationLoader({
+  const { initialA9sAnnots, setInitialA9sAnnots, annotationsLoadedFor } = useViewerAnnotationLoader(
+    {
       imageId,
       manuscriptImage,
       imageHeight,
@@ -283,9 +295,10 @@ export default function ManuscriptViewer({
       isPublicDemoMode,
       canViewEditorialControls,
       isAuthenticated,
-      resetEditorFrom,
+      refreshEditorFrom,
       viewerApiRef,
-    });
+    }
+  );
 
   const {
     isInCollection,
@@ -306,6 +319,7 @@ export default function ManuscriptViewer({
     handNameById,
   });
 
+  const lastSaveRef = React.useRef<Promise<unknown> | null>(null);
   const {
     imageTexts,
     linkedGraphId,
@@ -333,9 +347,23 @@ export default function ManuscriptViewer({
     isPublicDemoMode,
     canViewEditorialControls,
     viewerApiRef,
-    resetEditorFrom,
+    refreshEditorFrom,
     setInitialA9sAnnots,
+    lastSaveRef,
   });
+
+  // A visitor may sketch boxes but cannot save them, so has nothing to lose.
+  const hasUnsavedAnnotations =
+    canPersistAnyAnnotations &&
+    !isPublicDemoMode &&
+    (unsavedChanges > 0 ||
+      openPopups.some((popup) => !isDbId(popup.annotation.id) || hasPopupAnnotationChanges(popup)));
+  // Kept here, not in the text panel, so they outlive closing it or changing the view.
+  const [textDrafts, setTextDrafts] = React.useState<Record<number, string>>({});
+  const hasUnsavedText = imageTexts.some(
+    (text) => text.id in textDrafts && textDrafts[text.id] !== text.content
+  );
+  useUnsavedGuard(hasUnsavedAnnotations || hasUnsavedText);
 
   // The pending text-link region (a box drawn to link a phrase) is canvas-only —
   // text regions are deliberately excluded from editorRecords/a9sSnapshot — so a
@@ -542,6 +570,7 @@ export default function ManuscriptViewer({
     setSelectedAnnotationIds,
     setLinkedGraphId,
     setSelectedRegionGraphId,
+    allographs,
     allographNameById,
     getCanonicalAnnotation,
     allowMultipleBoxes: viewerSettings.allowMultipleBoxes,
@@ -586,28 +615,33 @@ export default function ManuscriptViewer({
   // alongside the text-panel highlight.
   useSearchRegionTarget({ imageId, osdReady, manuscriptImage, a9sSnapshot, viewerApiRef });
 
-  const { handleViewerCreate, handleViewerUpdate, handleConfirmDraftAnnotation } = useDraftSaveFlow(
-    {
-      editorState,
-      viewerApiRef,
-      getPopupById,
-      updatePopupById,
-      removePopupById,
-      getAnnotationKind,
-      positionNameById,
-      selectMultipleAnnotations: viewerSettings.selectMultipleAnnotations,
-      notifyLocalAnnotationCreate,
-      notifyLocalAnnotationUpdate,
-      activeTool,
-      setActiveTool,
-      rearmCreateTool,
-      textLinkingActive,
-      persistRegionGeometry,
-      filteredAllographId: filteredAllograph?.id,
-      activeAssignmentHandId: activeAssignmentHand?.id,
-      currentCreationKind,
-    }
-  );
+  const {
+    annotationFromPopup,
+    keepPopupValues,
+    handleKeepDraft,
+    handleViewerCreate,
+    handleViewerUpdate,
+    handleConfirmDraftAnnotation,
+  } = useDraftSaveFlow({
+    editorState,
+    viewerApiRef,
+    getPopupById,
+    updatePopupById,
+    removePopupById,
+    getAnnotationKind,
+    positionNameById,
+    selectMultipleAnnotations: viewerSettings.selectMultipleAnnotations,
+    notifyLocalAnnotationCreate,
+    notifyLocalAnnotationUpdate,
+    activeTool,
+    setActiveTool,
+    rearmCreateTool,
+    textLinkingActive,
+    persistRegionGeometry,
+    filteredAllographId: filteredAllograph?.id,
+    activeAssignmentHandId: activeAssignmentHand?.id,
+    currentCreationKind,
+  });
 
   const {
     handleConfirmDelete,
@@ -666,24 +700,7 @@ export default function ManuscriptViewer({
     [setActiveTool]
   );
 
-  const handleDefaultZoom = React.useCallback(async () => {
-    viewerApiRef.current?.goHome();
-    viewerApiRef.current?.clearSelection?.();
-    viewerApiRef.current?.clearSelectedAnnotationIds?.();
-    clearPopupCollection();
-    setSelectedAnnotationIds([]);
-    dismissActionNotification(ANNOTATION_SELECTION_TOAST_ID);
-
-    try {
-      await reloadAnnotations();
-    } catch {
-      showActionNotification({
-        kind: 'error',
-        title: 'Failed to reset annotations',
-        description: 'Could not reload the saved annotations for this image.',
-      });
-    }
-  }, [clearPopupCollection, reloadAnnotations]);
+  const handleDefaultZoom = React.useCallback(() => viewerApiRef.current?.goHome(), []);
 
   const handleMoveTool = React.useCallback(() => {
     viewerApiRef.current?.enablePan();
@@ -707,7 +724,8 @@ export default function ManuscriptViewer({
   const handleModifyTool = React.useCallback(() => {
     if (textLinkingActive && !viewerCapabilities.canModifyAnnotations) return;
     cancelPendingPopupClear();
-    clearPopupCollection();
+    // Until its OK, a new box and its letter exist only in the popup.
+    if (openPopups.every((popup) => isDbId(popup.annotation.id))) clearPopupCollection();
     dismissActionNotification(ANNOTATION_SELECTION_TOAST_ID);
     viewerApiRef.current?.enableModify();
     setActiveTool('modify');
@@ -715,6 +733,7 @@ export default function ManuscriptViewer({
     textLinkingActive,
     viewerCapabilities.canModifyAnnotations,
     cancelPendingPopupClear,
+    openPopups,
     clearPopupCollection,
     setActiveTool,
   ]);
@@ -753,10 +772,28 @@ export default function ManuscriptViewer({
     setActiveTool('delete');
   }, [canDeleteAnnotations, setActiveTool]);
 
+  // Pre-flight validation lives in the viewer because the rules depend
+  // on viewer-side classification (getAnnotationKind uses getCanonicalAnnotation).
+  // The hook stays validation-free.
+  const reportMissingDetails = React.useCallback(
+    (annotation: A9sAnnotation): boolean => {
+      const error = getStandardSaveValidationError(annotation);
+      if (error) {
+        showActionNotification({
+          kind: 'error',
+          title: 'Annotation details required',
+          description: error,
+        });
+      }
+      return error !== null;
+    },
+    [getStandardSaveValidationError]
+  );
+
   // Set by accepting a model's suggestion: that decision saves that annotation, and no
   // other unsaved work with it.
   const acceptedSuggestionRef = React.useRef<number | null>(null);
-
+  const [isSaving, setIsSaving] = React.useState(false);
   const handleSave = React.useCallback(async (): Promise<void> => {
     const accepted = acceptedSuggestionRef.current;
     acceptedSuggestionRef.current = null;
@@ -765,44 +802,37 @@ export default function ManuscriptViewer({
         ? undefined
         : (record: (typeof editorRecords)[string]) =>
             record.annotation._meta?.suggestionId === accepted;
-    // Pre-flight validation lives in the viewer because the rules depend
-    // on viewer-side classification (getAnnotationKind uses getCanonicalAnnotation).
-    // The hook stays validation-free.
-    const validationError = Object.values(editorRecords)
-      .filter((r) => r.dirtyState === 'created' || r.dirtyState === 'updated')
-      .filter((r) => !only || only(r))
-      .map((r) => getStandardSaveValidationError(r.annotation))
-      .find((m): m is string => Boolean(m));
+    const incomplete = Object.values(editorRecords).some(
+      (r) =>
+        (!only || only(r)) &&
+        (r.dirtyState === 'created' || r.dirtyState === 'updated') &&
+        reportMissingDetails(r.annotation)
+    );
+    if (incomplete) return;
 
-    if (validationError) {
-      showActionNotification({
-        kind: 'error',
-        title: 'Annotation details required',
-        description: validationError,
-      });
-      return;
+    // What changes while the save runs would be overwritten by its result, and a second save
+    // would create the new boxes twice. So the image waits.
+    setIsSaving(true);
+    try {
+      const save = editorState.saveAll(only);
+      lastSaveRef.current = save;
+      const outcome = await save;
+      const { notice, committed } = describeSaveOutcome(outcome);
+
+      // 'all-succeeded' and 'partial' both committed to the server → clear the
+      // selection/popups and re-seed the viewer from the saved state.
+      if (committed && 'seed' in outcome) {
+        viewerApiRef.current?.clearSelection?.();
+        clearPopupCollection();
+        viewerApiRef.current?.replaceAnnotations(outcome.seed);
+        setInitialA9sAnnots(outcome.seed);
+      }
+
+      if (notice) showActionNotification(notice);
+    } finally {
+      setIsSaving(false);
     }
-
-    const outcome = await editorState.saveAll(only);
-    const { notice, committed } = describeSaveOutcome(outcome);
-
-    // 'all-succeeded' and 'partial' both committed to the server → clear the
-    // selection/popups and re-seed the viewer from the saved state.
-    if (committed && 'seed' in outcome) {
-      viewerApiRef.current?.clearSelection?.();
-      clearPopupCollection();
-      viewerApiRef.current?.replaceAnnotations(outcome.seed);
-      setInitialA9sAnnots(outcome.seed);
-    }
-
-    if (notice) showActionNotification(notice);
-  }, [
-    editorRecords,
-    getStandardSaveValidationError,
-    editorState,
-    clearPopupCollection,
-    setInitialA9sAnnots,
-  ]);
+  }, [editorRecords, reportMissingDetails, editorState, clearPopupCollection, setInitialA9sAnnots]);
 
   const handleAllographDialogOpenChange = React.useCallback(
     (open: boolean) => {
@@ -821,6 +851,7 @@ export default function ManuscriptViewer({
     setHandsLoaded(false);
     setSelectedHand(undefined);
     editorState.resetFrom([]);
+    setTextDrafts({});
     // oxlint-disable-next-line react-hooks/set-state-in-effect -- per-image teardown: clears several independent state atoms alongside an imperative editor reset (editorState.resetFrom) and hook resetters; this is genuine synchronization on image change, and the `key`-reset boundary lives in the parent (out of scope to edit).
     setSelectedAnnotationIds([]);
     // (pending-link/selected-region reset → useImageTextLinking; share-URL
@@ -853,9 +884,19 @@ export default function ManuscriptViewer({
     }
   }, [activePopupRecord, allographNameById, canViewEditorialControls, handlePopupTabChange]);
 
-  const { isShortcutsOpen, setIsShortcutsOpen, handleSavePopupAnnotation } = useViewerShortcuts({
+  const {
+    isShortcutsOpen,
+    setIsShortcutsOpen,
+    handleSavePopupAnnotation,
+    handleSaveWithPopups,
+    canSave,
+  } = useViewerShortcuts({
     viewerApiRef,
     activePopupRecord,
+    openPopups,
+    annotationFromPopup,
+    keepPopupValues,
+    reportMissingDetails,
     getPopupById,
     canCreateEditorialAnnotations,
     canDeleteAnnotations,
@@ -871,6 +912,7 @@ export default function ManuscriptViewer({
     handleSave,
     handleToggleFullScreen,
     handleToggleMoveDrawTool,
+    isSaving,
   });
 
   const shapeAssist = useShapeAssist({
@@ -899,9 +941,21 @@ export default function ManuscriptViewer({
       const suggestion = getPopupById(popupId)?.suggestion;
       if (!suggestion) return handleConfirmDraftAnnotation(popupId);
       acceptedSuggestionRef.current = suggestion.id;
+      // Saving closes every popup; what the others hold stays, unsaved.
+      for (const popup of openPopups) {
+        if (popup.id === popupId) continue;
+        if (!isDbId(popup.annotation.id) || hasPopupAnnotationChanges(popup))
+          keepPopupValues(popup);
+      }
       return handleSavePopupAnnotation(popupId);
     },
-    [getPopupById, handleConfirmDraftAnnotation, handleSavePopupAnnotation]
+    [
+      getPopupById,
+      handleConfirmDraftAnnotation,
+      handleSavePopupAnnotation,
+      keepPopupValues,
+      openPopups,
+    ]
   );
 
   // Closing a popup drops what is in its fields, so a suggestion is turned down with it.
@@ -998,15 +1052,13 @@ export default function ManuscriptViewer({
       }
     >
       {isFullScreen ? (
-        <div className="fixed top-0 left-0 right-0 z-40 bg-card/95 backdrop-blur border-b">
-          {annotationHeader}
-        </div>
+        <div className="relative z-40 bg-card/95 backdrop-blur border-b">{annotationHeader}</div>
       ) : (
         annotationHeader
       )}
       <AnnotationFilterPanel
         isOpen={isFilterPanelOpen}
-        transform={`translate(${filterPanelDrag.pos.x}px, ${filterPanelDrag.pos.y}px)`}
+        {...panelPlacement(filterPanelDrag.pos)}
         dragHandleProps={filterPanelDrag.bindDrag}
         annotationsEnabled={annotationsEnabled}
         onToggleAnnotations={toggleAnnotations}
@@ -1041,7 +1093,7 @@ export default function ManuscriptViewer({
 
       <AnnotationSettingsPanel
         isOpen={isSettingsPanelOpen}
-        transform={`translate(${settingsPanelDrag.pos.x}px, ${settingsPanelDrag.pos.y}px)`}
+        {...panelPlacement(settingsPanelDrag.pos)}
         dragHandleProps={settingsPanelDrag.bindDrag}
         viewerSettings={viewerSettings}
         showEditorSettings={canUseEditorSettings}
@@ -1062,7 +1114,7 @@ export default function ManuscriptViewer({
       <AllographGalleryDialog
         open={isAllographModalOpen}
         onOpenChange={handleAllographDialogOpenChange}
-        transform={`translate(calc(-50% + ${allographDialogDrag.pos.x}px), calc(-50% + ${allographDialogDrag.pos.y}px))`}
+        transform={`translate(${allographDialogDrag.pos.x}px, ${allographDialogDrag.pos.y}px)`}
         dragHandleProps={allographDialogDrag.bindDrag}
         activeAllographLabel={activeAllographLabel}
         activeHandLabel={activeHandLabel}
@@ -1088,7 +1140,7 @@ export default function ManuscriptViewer({
       {/* min-h-0 is load-bearing: without it this flex child's min-height:auto
           lets it grow to its content's intrinsic height (the image / the editor
           min-heights), overflowing the viewport and spilling over the footer. */}
-      <div className={cn('relative flex min-h-0 flex-1', isFullScreen && 'mt-20')}>
+      <div className="relative flex min-h-0 flex-1">
         <div
           className={cn(
             // gap-0: the text-panel splitter provides the divider between canvas
@@ -1109,6 +1161,8 @@ export default function ManuscriptViewer({
           <div
             role="region"
             aria-label="Manuscript image"
+            aria-busy={isSaving}
+            inert={isSaving}
             className={cn(
               'relative min-h-0 min-w-0 flex-1 overflow-hidden rounded-lg border border-border bg-[var(--viewer-canvas)]',
               // In "Both", recede the glyph layer so the text layer reads as focus.
@@ -1123,7 +1177,6 @@ export default function ManuscriptViewer({
               currentCreationKind={currentCreationKind}
               canCreateEditorialAnnotations={canCreateEditorialAnnotations}
               canPersistAnyAnnotations={canPersistAnyAnnotations}
-              unsavedChanges={unsavedChanges}
               canDeleteAnnotations={canDeleteAnnotations}
               canCreatePublicAnnotations={
                 canCreatePublicAnnotations && (!textLinkingActive || canEditTexts)
@@ -1134,9 +1187,10 @@ export default function ManuscriptViewer({
               onMoveTool={handleMoveTool}
               onZoomIn={() => viewerApiRef.current?.zoomIn()}
               onZoomOut={() => viewerApiRef.current?.zoomOut()}
-              onRefresh={() => void handleDefaultZoom()}
+              onRefresh={() => handleDefaultZoom()}
               onCreateAnnotation={handleCreateAnnotation}
-              onSave={() => void handleSave()}
+              canSave={canSave}
+              onSave={handleSaveWithPopups}
               onDeleteTool={handleDeleteTool}
               onModifyTool={handleModifyTool}
               onShowShortcuts={() => setIsShortcutsOpen(true)}
@@ -1154,6 +1208,7 @@ export default function ManuscriptViewer({
               }
               onSelectionIdsChange={handleSelectionIdsChange}
               onCreate={handleViewerCreate}
+              onKeepDraft={handleKeepDraft}
               onUpdate={handleViewerUpdate}
               onDelete={handleViewerDelete}
               onDeleteMany={handleViewerDeleteMany}
@@ -1197,7 +1252,7 @@ export default function ManuscriptViewer({
               onPopupTabChange={handlePopupTabChange}
               canSaveAnnotationShortcuts={canPersistAnyAnnotations && !isPublicDemoMode}
               canDeleteAnnotationShortcuts={canDeleteAnnotations}
-              onSaveAnnotationShortcut={handleSavePopupAnnotation}
+              onSaveAnnotationShortcut={handleSaveWithPopups}
               onDeleteAnnotationShortcut={handleDeletePopupAnnotation}
               onCopyShareUrl={(id) => void handleCopyShareUrl(id)}
               onHideShareUrl={handleHideShareUrl}
@@ -1240,6 +1295,8 @@ export default function ManuscriptViewer({
                   displayMode={effectiveTextDisplayMode}
                   layout={isBottomDock ? 'row' : 'column'}
                   canEdit={canEditTexts && !isPublicDemoMode}
+                  drafts={textDrafts}
+                  onDraftsChange={setTextDrafts}
                   onTextSaved={() => void reloadTextsAndAnnotations()}
                   linkedGraphId={linkedGraphId}
                   hoveredGraphId={hoveredRegionGraphId}

@@ -9,6 +9,14 @@ interface LightboxImageResizeProps {
   containerRef: React.RefObject<HTMLDivElement | null>;
 }
 
+/**
+ * The zoom a layer is shown at. Read off the page, because the comparison view shows the same
+ * layer at a zoom of its own.
+ */
+export function appliedZoom(layer: HTMLElement | null | undefined): number {
+  return layer?.offsetWidth ? layer.getBoundingClientRect().width / layer.offsetWidth : 1;
+}
+
 export function LightboxImageResize({ image, containerRef }: LightboxImageResizeProps) {
   const { updateImage } = useLightboxStore();
 
@@ -26,6 +34,8 @@ export function LightboxImageResize({ image, containerRef }: LightboxImageResize
     const startTop = image.position.y;
     const aspectRatio = startWidth / startHeight;
     const el = containerRef.current;
+    // The layer, not the image: rotation changes the size of an image's own box.
+    const zoom = appliedZoom(el?.parentElement);
 
     let finalWidth = startWidth;
     let finalHeight = startHeight;
@@ -33,8 +43,8 @@ export function LightboxImageResize({ image, containerRef }: LightboxImageResize
     let finalY = startTop;
 
     const handleMouseMove = (e: MouseEvent) => {
-      const deltaX = e.clientX - startX;
-      const deltaY = e.clientY - startY;
+      const deltaX = (e.clientX - startX) / zoom;
+      const deltaY = (e.clientY - startY) / zoom;
 
       let newWidth = startWidth;
       let newHeight = startHeight;

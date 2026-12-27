@@ -253,7 +253,9 @@ export function ManuscriptWorkspace({ itemId }: ManuscriptWorkspaceProps) {
             )}
           </div>
           <div className="flex items-center gap-2">
-            <Badge variant="secondary">{item.type}</Badge>
+            <Badge variant="secondary">
+              {itemTypes?.find((type) => type.value === item.type)?.label ?? item.type}
+            </Badge>
             {item.date_display && (
               <span className="text-sm text-muted-foreground">{item.date_display}</span>
             )}

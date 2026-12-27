@@ -10,15 +10,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { useModelLabels } from '@/contexts/model-labels-context';
+import { useSearchFieldLabel } from '@/hooks/search/use-search-field-label';
 import { cn } from '@/lib/utils';
-import {
-  buildSortFields,
-  humanizeSortField,
-  parseOrdering,
-  sortLabelKey,
-  type SearchOrdering,
-} from '@/lib/search-sort';
+import { buildSortFields, parseOrdering, type SearchOrdering } from '@/lib/search-sort';
 
 /** Sentinel for the "no explicit sort" option — Radix Select forbids an empty value. */
 const DEFAULT_VALUE = '__default__';
@@ -50,19 +44,7 @@ export function SortControl({
   className,
 }: SortControlProps) {
   const t = useTranslations('search');
-  const { getLabel } = useModelLabels();
-
-  const labelFor = React.useCallback(
-    (attribute: string) => {
-      // A site can add a sortable attribute without shipping a translation for
-      // it; fall back to a humanized name rather than rendering a raw key.
-      const key = `sortFields.${sortLabelKey(attribute, resultType)}`;
-      const translated = t.has(key) ? t(key, { itemDate: getLabel('fieldItemDate') }) : '';
-      return translated || humanizeSortField(attribute);
-    },
-    [t, resultType, getLabel]
-  );
-
+  const labelFor = useSearchFieldLabel(resultType);
   const fields = React.useMemo(() => buildSortFields(ordering, labelFor), [ordering, labelFor]);
   const { attribute, descending } = parseOrdering(value);
 

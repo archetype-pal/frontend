@@ -68,6 +68,7 @@ interface AnnotationPopupCardProps {
 
   draftPositionIds: number[];
   onDraftPositionIdsChange: (value: number[]) => void;
+  recordedPositions?: { id: number; name: string }[];
 
   draftInternalNoteText: string;
   onDraftInternalNoteTextChange: (value: string) => void;
@@ -126,6 +127,7 @@ export function AnnotationPopupCard({
   onDraftGraphcomponentSetChange,
   draftPositionIds,
   onDraftPositionIdsChange,
+  recordedPositions,
   draftInternalNoteText,
   onDraftInternalNoteTextChange,
   onCancelDraftAnnotation,
@@ -148,6 +150,13 @@ export function AnnotationPopupCard({
   const isEditorialDraft = popupEditorMode === 'editorial_draft';
   const isEditorialExisting = popupEditorMode === 'editorial_existing';
   const isEditorialReadOnly = popupEditorMode === 'editorial_read_only';
+
+  // Mirrors when each editor's OK button is enabled.
+  const canConfirm =
+    isPublicDemoDraft ||
+    isStandardDraft ||
+    isEditorialDraft ||
+    ((isStandardExisting || isEditorialExisting) && hasLocalChanges);
 
   const annotationKindLabel =
     isStandardDraft || isStandardExisting
@@ -184,6 +193,7 @@ export function AnnotationPopupCard({
       onCloseSelectedAnnotation={onCloseSelectedAnnotation}
       isAnnotationInCollection={isAnnotationInCollection}
       onToggleAnnotationCollection={onToggleAnnotationCollection}
+      onConfirm={canConfirm ? onConfirmDraftAnnotation : undefined}
     >
       {isPublicDemoDraft ? (
         <PublicDemoDraftEditor
@@ -218,6 +228,7 @@ export function AnnotationPopupCard({
           onDraftGraphcomponentSetChange={onDraftGraphcomponentSetChange}
           draftPositionIds={draftPositionIds}
           onDraftPositionIdsChange={onDraftPositionIdsChange}
+          recordedPositions={recordedPositions}
           draftNoteText={draftNoteText}
           onDraftNoteTextChange={onDraftNoteTextChange}
           onCancelDraftAnnotation={onCancelDraftAnnotation}

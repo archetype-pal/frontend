@@ -38,8 +38,8 @@ export function ModelLabelsProvider({
     [config, defaults, locale]
   );
   const getPluralLabel = useCallback(
-    (key: ModelLabelKey) => pluralizeLabel(getLabel(key)),
-    [getLabel]
+    (key: ModelLabelKey) => pluralizeLabel(getLabel(key), locale),
+    [getLabel, locale]
   );
 
   const value = useMemo<ModelLabelsContextValue>(

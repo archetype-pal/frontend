@@ -49,17 +49,24 @@ describe('<NewImageTextDialog fromTeiFile>', () => {
     const file = screen.getByLabelText('TEI file');
     const submit = () => screen.getByRole('button', { name: 'Import draft' }) as HTMLButtonElement;
 
-    fireEvent.change(file, { target: { files: [new File(['<TEI>'], 'bad.xml')] } });
+    fireEvent.change(file, { target: { files: [new File(['<p>'], 'bad.xml')] } });
     expect(await screen.findByText('Line 3: unclosed')).toBeTruthy();
     expect(submit().disabled).toBe(true);
 
-    fireEvent.change(file, { target: { files: [new File(['<TEI/>'], 'good.xml')] } });
+    fireEvent.change(file, { target: { files: [new File(['<TEI><text/></TEI>'], 'empty.xml')] } });
+    expect(await screen.findByText('This file has no text in its body.')).toBeTruthy();
+    expect(screen.queryByText('Line 3: unclosed')).toBeNull();
+    expect(submit().disabled).toBe(true);
+
+    fireEvent.change(file, {
+      target: { files: [new File(['<TEI><text><body><p/></body></text></TEI>'], 'good.xml')] },
+    });
     await screen.findByText('Valid TEI');
     fireEvent.click(submit());
 
     await waitFor(() =>
       expect(createImageText).toHaveBeenCalledWith(
-        expect.objectContaining({ item_image: 99, type: 'Translation', content: '<TEI/>' })
+        expect.objectContaining({ item_image: 99, type: 'Translation', content: '<p/>' })
       )
     );
   });

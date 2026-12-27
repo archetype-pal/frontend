@@ -134,6 +134,7 @@ function sanitizeStyle(style: string, allowLayout: boolean): string {
   return declarations.join(' ');
 }
 
+/** The embed on YouTube's address that sets no cookie until the video plays; null for anything else. */
 function normalizeYoutubeEmbedSrc(value: string): string | null {
   const trimmed = value.trim();
   if (!trimmed) return null;
@@ -155,11 +156,8 @@ function normalizeYoutubeEmbedSrc(value: string): string | null {
       }
     }
 
-    const canonicalHost = host.includes('youtube-nocookie')
-      ? 'www.youtube-nocookie.com'
-      : 'www.youtube.com';
     const query = safeSearch.toString();
-    return `https://${canonicalHost}/embed/${videoId}${query ? `?${query}` : ''}`;
+    return `https://www.youtube-nocookie.com/embed/${videoId}${query ? `?${query}` : ''}`;
   } catch {
     return null;
   }

@@ -4,7 +4,7 @@ FROM node:26-alpine AS base
 ARG DOCKER_IMAGE_HASH
 
 # Install pnpm in base so all stages have it (corepack unreliable on Alpine)
-RUN npm install -g pnpm@12.15.0
+RUN npm install -g pnpm@12.30.1
 
 # Install dependencies only when needed
 FROM base AS deps

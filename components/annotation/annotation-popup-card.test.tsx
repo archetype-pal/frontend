@@ -1,9 +1,10 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import * as React from 'react';
 
 import { AnnotationPopupCard } from './annotation-popup-card';
 import { ModelLabelsProvider } from '@/contexts/model-labels-context';
+import { useDraggablePosition } from '@/hooks/use-draggable-position';
 import { getDefaultModelLabelsConfig } from '@/lib/model-labels';
 
 type AnnotationPopupCardProps = React.ComponentProps<typeof AnnotationPopupCard>;
@@ -375,5 +376,172 @@ describe('AnnotationPopupCard', () => {
     const saveAnnotation = screen.getByRole('button', { name: 'Save Annotation' });
     expect(saveAnnotation.hasAttribute('disabled')).toBe(true);
     expect(saveAnnotation.getAttribute('aria-keyshortcuts')).toBe('S');
+  });
+
+  it('takes focus when a draft opens, and Enter confirms it', () => {
+    const props = renderCard();
+
+    const dialog = screen.getByRole('dialog');
+    expect(document.activeElement).toBe(dialog);
+
+    fireEvent.keyDown(dialog, { key: 'Enter' });
+    expect(props.onConfirmDraftAnnotation).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves focus alone for a saved annotation, and Enter needs a change to confirm', () => {
+    const saved = { isDraftAnnotation: false, popupEditorMode: 'standard_existing' } as const;
+    const props = renderCard(saved);
+
+    const dialog = screen.getByRole('dialog');
+    expect(document.activeElement).toBe(document.body);
+    fireEvent.keyDown(dialog, { key: 'Enter' });
+    expect(props.onConfirmDraftAnnotation).not.toHaveBeenCalled();
+
+    cleanup();
+    const changed = renderCard({ ...saved, hasLocalChanges: true });
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Enter' });
+    expect(changed.onConfirmDraftAnnotation).toHaveBeenCalledTimes(1);
+  });
+
+  it('confirms with Enter from a checkbox but not from a button or the note field', () => {
+    const allograph = {
+      id: 1,
+      name: 'Caroline',
+      components: [],
+      positions: [{ id: 5, name: 'Initial' }],
+    } as unknown as AnnotationPopupCardProps['allographOptions'][number];
+    const props = renderCard({
+      popupTab: 'positions',
+      allographOptions: [allograph],
+      draftAllographId: 1,
+    });
+
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Discard' }), { key: 'Enter' });
+    expect(props.onConfirmDraftAnnotation).not.toHaveBeenCalled();
+    fireEvent.keyDown(screen.getByRole('checkbox', { name: 'Initial' }), { key: 'Enter' });
+    expect(props.onConfirmDraftAnnotation).toHaveBeenCalledTimes(1);
+
+    cleanup();
+    const notes = renderCard({ popupTab: 'notes' });
+    fireEvent.keyDown(screen.getByPlaceholderText('Type note'), { key: 'Enter' });
+    expect(notes.onConfirmDraftAnnotation).not.toHaveBeenCalled();
+  });
+
+  it.each<[AnnotationPopupCardProps['popupEditorMode'], boolean, number]>([
+    ['public_demo_draft', true, 1],
+    ['editorial_draft', true, 1],
+    ['editorial_existing', false, 1],
+    ['editorial_read_only', false, 0],
+  ])(
+    'confirms the %s popup with Enter only where it has an OK',
+    (popupEditorMode, isDraft, times) => {
+      const props = renderCard({
+        popupEditorMode,
+        isDraftAnnotation: isDraft,
+        annotationKind: popupEditorMode === 'public_demo_draft' ? 'public' : 'editorial',
+        popupTab: 'details',
+        hasLocalChanges: true,
+      });
+
+      fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Enter' });
+      fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Enter', repeat: true });
+      expect(props.onConfirmDraftAnnotation).toHaveBeenCalledTimes(times);
+    }
+  );
+
+  it('confirms with Enter from the tab panel and the drag handle, which a click focuses', () => {
+    const { result } = renderHook(() => useDraggablePosition());
+    const props = renderCard({ dragHandleProps: result.current.bindDrag });
+
+    fireEvent.keyDown(screen.getByRole('tabpanel'), { key: 'Enter' });
+    expect(props.onConfirmDraftAnnotation).toHaveBeenCalledTimes(1);
+    fireEvent.keyDown(screen.getByLabelText(/^Move panel/), { key: 'Enter' });
+    expect(props.onConfirmDraftAnnotation).toHaveBeenCalledTimes(2);
+  });
+
+  it('leaves Enter in the portalled hand menu to the menu', () => {
+    const props = renderCard({
+      handOptions: [
+        { id: 1, name: 'Main Hand' },
+        { id: 2, name: 'Second Hand' },
+      ],
+    });
+
+    fireEvent.keyDown(screen.getAllByRole('combobox')[1], { key: 'Enter' });
+    fireEvent.keyDown(screen.getByRole('option', { name: 'Second Hand' }), { key: 'Enter' });
+    expect(props.onDraftHandIdChange).toHaveBeenCalledWith(2);
+    expect(props.onConfirmDraftAnnotation).not.toHaveBeenCalled();
+  });
+
+  describe('allograph list', () => {
+    const openList = (overrides: Partial<AnnotationPopupCardProps> = {}) => {
+      const props = renderCard({
+        allographOptions: [
+          { id: 5, name: 'Caroline', character_name: 'a', components: [], positions: [] },
+        ],
+        handOptions: [{ id: 1, name: 'Main Hand' }],
+        ...overrides,
+      });
+      const field = screen.getByRole('combobox');
+      fireEvent.click(field);
+      const search = screen.getByPlaceholderText('Search allographs...');
+      fireEvent.change(search, { target: { value: 'car' } });
+      return { props, field, search };
+    };
+    // Radix hands focus back a tick after the list is gone.
+    const listClosed = async (search: HTMLElement) => {
+      await waitFor(() => expect(search.isConnected).toBe(false));
+      await new Promise((resolve) => setTimeout(resolve));
+    };
+
+    it('moves focus to OK as soon as a draft gets its allograph', async () => {
+      const { props, search } = openList();
+      const ok = screen.getByRole('button', { name: 'OK' });
+
+      fireEvent.keyDown(search, { key: 'Enter' });
+      expect(props.onDraftAllographIdChange).toHaveBeenCalledWith(5);
+      expect(document.activeElement).toBe(ok);
+      await listClosed(search);
+      expect(document.activeElement).toBe(ok);
+
+      // Still held down, that Enter must not press OK; a new one does.
+      expect(fireEvent.keyDown(ok, { key: 'Enter', repeat: true })).toBe(false);
+      expect(fireEvent.keyDown(ok, { key: 'Enter' })).toBe(true);
+      expect(props.onConfirmDraftAnnotation).not.toHaveBeenCalled();
+    });
+
+    it('opens on A even when the image has the focus and would take the key', () => {
+      renderCard({ allographOptions: [], handOptions: [] });
+      const image = document.body.appendChild(document.createElement('div'));
+      image.addEventListener('keydown', (event) => event.preventDefault());
+
+      fireEvent.keyDown(image, { key: 'a' });
+      image.remove();
+
+      expect(screen.getByPlaceholderText('Search allographs...')).toBeTruthy();
+    });
+
+    it('returns focus to the field on Escape, without confirming', async () => {
+      const { props, field, search } = openList();
+
+      fireEvent.keyDown(search, { key: 'Escape' });
+      await listClosed(search);
+      expect(document.activeElement).toBe(field);
+      expect(props.onDraftAllographIdChange).not.toHaveBeenCalled();
+      expect(props.onConfirmDraftAnnotation).not.toHaveBeenCalled();
+    });
+
+    it('returns focus to the field after a pick on a saved annotation', async () => {
+      const { props, field, search } = openList({
+        isDraftAnnotation: false,
+        popupEditorMode: 'standard_existing',
+        hasLocalChanges: true,
+      });
+
+      fireEvent.keyDown(search, { key: 'Enter' });
+      await listClosed(search);
+      expect(props.onDraftAllographIdChange).toHaveBeenCalledWith(5);
+      expect(document.activeElement).toBe(field);
+    });
   });
 });

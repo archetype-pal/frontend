@@ -23,7 +23,7 @@ import { fetchAllographs } from '@/services/manuscripts';
 import { formatAllographLabel } from '@/lib/allograph-labels';
 import { graphToCollectionItem } from '@/lib/collection-item';
 import { downloadCsv, graphsToCsv } from '@/lib/graph-csv';
-import { openLightboxWithItems } from '@/lib/lightbox-utils';
+import { getLightboxItemsUrl } from '@/lib/lightbox-utils';
 import {
   type GroupLabels,
   filterAndGroup,
@@ -492,7 +492,9 @@ export function AnnotationGallery({
           onEdit={() => openEditor(selectedShown.map((g) => g.id))}
           onAddToCollection={addSelectedToCollection}
           onSendToLightbox={() =>
-            openLightboxWithItems(selectedShown.map((g) => ({ id: g.id, type: 'graph' as const })))
+            router.push(
+              getLightboxItemsUrl(selectedShown.map((g) => ({ id: g.id, type: 'graph' as const })))
+            )
           }
           onExport={exportSelected}
           onClear={selection.clear}

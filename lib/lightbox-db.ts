@@ -178,11 +178,26 @@ export async function getWorkspaceImages(workspaceId: string): Promise<LightboxI
   return await getDb().images.where('workspaceId').equals(workspaceId).toArray();
 }
 
-export async function deleteImage(id: string): Promise<void> {
+/** What was drawn on or cropped from an image. */
+export interface LightboxImageWork {
+  annotations: LightboxAnnotation[];
+  regions: LightboxRegion[];
+}
+
+/** Deletes an image with its drawings and crops, and returns those so they can be put back. */
+export async function deleteImage(id: string): Promise<LightboxImageWork> {
   const database = getDb();
+  const annotations = await database.annotations.where('imageId').equals(id).toArray();
+  const regions = await database.regions.where('imageId').equals(id).toArray();
   await database.images.delete(id);
-  await database.annotations.where('imageId').equals(id).delete();
-  await database.regions.where('imageId').equals(id).delete();
+  await database.annotations.bulkDelete(annotations.map((annotation) => annotation.id));
+  await database.regions.bulkDelete(regions.map((region) => region.id));
+  return { annotations, regions };
+}
+
+export async function saveImageWork({ annotations, regions }: LightboxImageWork): Promise<void> {
+  await getDb().annotations.bulkPut(annotations);
+  await getDb().regions.bulkPut(regions);
 }
 
 export async function saveWorkspace(workspace: LightboxWorkspace): Promise<string> {
@@ -205,23 +220,33 @@ export async function deleteWorkspace(id: string): Promise<void> {
 }
 
 /**
- * Atomically replace the entire persisted working set with the given workspaces
- * and images. Used when loading a saved session / imported workset so the load
- * fully REPLACES the previously-persisted state instead of merging into it
- * (otherwise reloads resurrect a union of every session ever opened). Runs in a
- * single transaction so initialize() can never observe a half-cleared state.
+ * Store the workspaces of a saved session or workset beside the reader's others. A workspace
+ * that is already there is replaced, its images included. One transaction, so initialize()
+ * never sees half of it.
  */
-export async function replaceWorkingSet(
+export async function putWorkspaces(
   workspaces: LightboxWorkspace[],
   images: LightboxImage[]
 ): Promise<void> {
   const database = getDb();
   await database.transaction('rw', database.workspaces, database.images, async () => {
-    await database.workspaces.clear();
-    await database.images.clear();
+    await database.images
+      .where('workspaceId')
+      .anyOf(workspaces.map((workspace) => workspace.id))
+      .delete();
     await database.workspaces.bulkPut(workspaces);
     await database.images.bulkPut(images);
   });
+}
+
+/** Whether `putWorkspaces` would overwrite or drop an image as it is stored now. */
+export async function wouldReplaceWork(
+  workspaces: LightboxWorkspace[],
+  images: LightboxImage[]
+): Promise<boolean> {
+  const loaded = new Map(images.map((image) => [image.id, image.updatedAt]));
+  const stored = await Promise.all(workspaces.map(({ id }) => getWorkspaceImages(id)));
+  return stored.flat().some((image) => loaded.get(image.id) !== image.updatedAt);
 }
 
 export async function saveSession(session: LightboxSession): Promise<string> {

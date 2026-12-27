@@ -50,7 +50,6 @@ export default function AnnotationsPage() {
       { value: 'image', label: t('annotations.filterImage') },
       { value: 'text', label: t('annotations.filterText') },
       { value: 'editorial', label: t('annotations.filterEditorial') },
-      { value: 'unknown', label: t('annotations.filterUnknown') },
     ],
     [t]
   );

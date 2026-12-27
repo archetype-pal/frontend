@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { toast } from 'sonner';
 
@@ -9,6 +9,7 @@ import {
   useUploadManager,
   type ResumeResult,
 } from './upload-manager-context';
+import { useUnsavedGuard } from '@/hooks/backoffice/use-unsaved-guard';
 import {
   getUploadTabId,
   listUploadBreadcrumbs,
@@ -391,6 +392,25 @@ describe('reindex nudge', () => {
 
     await waitFor(() => expect(vi.mocked(toast.info)).toHaveBeenCalledTimes(1));
     expect(vi.mocked(toast.info).mock.calls[0][0]).toContain('3');
+  });
+
+  it('asks before its button leaves a page with unsaved changes', async () => {
+    const push = vi.spyOn(routerMock, 'push');
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    renderHook(() => useUnsavedGuard(true));
+    mockedUpload.mockResolvedValue(session({ status: 'complete', item_image: 9 }));
+    renderHarness();
+    fireEvent.click(screen.getByText('enqueue three'));
+    await waitFor(() => expect(vi.mocked(toast.info)).toHaveBeenCalled());
+    const action = vi.mocked(toast.info).mock.calls[0][1]?.action as unknown as { onClick(): void };
+
+    action.onClick();
+    expect(push).not.toHaveBeenCalled();
+    confirm.mockReturnValue(true);
+    action.onClick();
+    expect(push).toHaveBeenCalledWith('/backoffice/search-engine');
+    confirm.mockRestore();
+    push.mockRestore();
   });
 });
 
