@@ -102,7 +102,9 @@ export function SearchCategoryConfigPanel({ categories, onChange }: Props) {
                           <span className="text-xs text-muted-foreground ml-1">
                             {t('siteFeatures.categorySummary', {
                               columns: config.visibleColumns.length,
-                              facets: config.visibleFacets.length,
+                              facets: config.visibleFacets.filter((facet) =>
+                                getFacetOrder(type).includes(facet)
+                              ).length,
                             })}
                           </span>
                         )}

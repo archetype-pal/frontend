@@ -50,7 +50,7 @@ const TRASH_TABS = [{ key: 'annotations', labelKey: 'trash.tabAnnotations' }] as
 
 type TrashTabKey = (typeof TRASH_TABS)[number]['key'];
 
-const ANNOTATION_TYPES = ['image', 'text', 'editorial', 'unknown'] as const;
+const ANNOTATION_TYPES = ['image', 'text', 'editorial'] as const;
 
 const ORDERING_FIELDS = {
   id: 'id',
