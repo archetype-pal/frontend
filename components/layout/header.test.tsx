@@ -9,6 +9,7 @@ import Header from './header';
 import { renderWithQueryClient } from '@/test/render';
 
 const mockState = vi.hoisted(() => ({
+  pathname: '/',
   tagline: 'Test corpus',
   enabledCategories: ['images'] as ResultType[],
   push: vi.fn(),
@@ -21,7 +22,7 @@ const mockState = vi.hoisted(() => ({
 }));
 
 vi.mock('next/navigation', () => ({
-  usePathname: () => '/',
+  usePathname: () => mockState.pathname,
   useRouter: () => ({ push: mockState.push }),
 }));
 
@@ -133,6 +134,13 @@ describe('<Header> search entry points', () => {
     fireEvent.keyDown(input, { key: 'Enter' });
 
     expect(mockState.push).toHaveBeenCalledWith('/search/images?keyword=Kelso');
+  });
+
+  it('hides its search box on the search page, which has its own', () => {
+    mockState.pathname = '/search/images';
+    renderHeader();
+    expect(screen.getByRole('combobox').closest('.hidden')).not.toBeNull();
+    mockState.pathname = '/';
   });
 
   it('asks before a search leaves a page with unsaved changes', () => {

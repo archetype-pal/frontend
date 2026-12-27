@@ -199,7 +199,7 @@ export default function ManuscriptViewer({
   });
 
   // ---- Drag hooks (move) ----
-  const allographDialogDrag = useDraggablePosition({ x: 300, y: 60 });
+  const allographDialogDrag = useDraggablePosition({ x: 40, y: 60 });
   const filterPanelDrag = useDraggablePosition({ x: 0, y: 250 });
   const settingsPanelDrag = useDraggablePosition({ x: 0, y: 250 });
 
@@ -1020,7 +1020,7 @@ export default function ManuscriptViewer({
       <AllographGalleryDialog
         open={isAllographModalOpen}
         onOpenChange={handleAllographDialogOpenChange}
-        transform={`translate(calc(-50% + ${allographDialogDrag.pos.x}px), calc(-50% + ${allographDialogDrag.pos.y}px))`}
+        transform={`translate(${allographDialogDrag.pos.x}px, ${allographDialogDrag.pos.y}px)`}
         dragHandleProps={allographDialogDrag.bindDrag}
         activeAllographLabel={activeAllographLabel}
         activeHandLabel={activeHandLabel}

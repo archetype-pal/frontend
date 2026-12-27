@@ -210,12 +210,13 @@ export function AnnotationFilterPanel({
       aria-modal={false}
       aria-label="Annotations"
       data-resizable-panel
-      className="fixed right-4 top-24 z-40 flex max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-lg border bg-background shadow-lg"
+      className="fixed right-4 top-24 z-40 flex max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-lg border bg-background shadow-lg max-sm:transform-none!"
       style={{
         transform,
         width: width ?? 380,
         height,
-        maxHeight: height ? undefined : 'calc(100dvh - 7rem)',
+        // It opens 250px below `top-24` (its start in manuscript-viewer.tsx).
+        maxHeight: height ? undefined : 'calc(100dvh - 7rem - 250px)',
       }}
     >
       <PanelHeader

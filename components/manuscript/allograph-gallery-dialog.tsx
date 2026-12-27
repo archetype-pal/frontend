@@ -46,7 +46,7 @@ export function AllographGalleryDialog({
     <Dialog open={open} onOpenChange={onOpenChange} modal={false}>
       <DialogContent
         data-resizable-panel
-        className="max-w-[calc(100vw-2rem)] overflow-auto"
+        className="max-w-[calc(100vw-2rem)] overflow-auto max-sm:transform-none!"
         style={{
           transform,
           width: width ?? 520,
