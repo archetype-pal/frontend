@@ -147,6 +147,14 @@ describe('undo / redo', () => {
     await vi.waitFor(() => expect(deleteImage).toHaveBeenCalledTimes(1));
   });
 
+  it('keeps the drawings for undo when Delete is pressed twice', async () => {
+    store().selectImage('b');
+    await Promise.all([store().removeImage('b'), store().removeImage('b')]);
+    expect(deleteImage).toHaveBeenCalledTimes(1);
+    expect(store().past).toHaveLength(1);
+    expect(store().selectedImageIds.has('b')).toBe(false);
+  });
+
   it('keeps an image that was added after the undone step', () => {
     store().moveUp('a');
     useLightboxStore.setState((s) => ({ images: new Map(s.images).set('d', image('d', 12)) }));

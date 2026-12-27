@@ -485,15 +485,15 @@ export const useLightboxStore = create<LightboxState>((set, get) => ({
   },
 
   removeImage: async (imageId) => {
-    // Save history before removal
+    if (!get().images.has(imageId)) return;
     get().saveHistory();
-
-    const { deleteImage } = await import('@/lib/lightbox-db');
-    deletedWork.set(imageId, await deleteImage(imageId));
 
     set((state) => {
       const images = new Map(state.images);
       images.delete(imageId);
+      // Deselected too: undo would show its drawings before they are written back.
+      const selectedImageIds = new Set(state.selectedImageIds);
+      selectedImageIds.delete(imageId);
 
       // Update workspace
       const workspaces = state.workspaces.map((w) => {
@@ -507,8 +507,11 @@ export const useLightboxStore = create<LightboxState>((set, get) => ({
         return w;
       });
 
-      return { images, workspaces };
+      return { images, workspaces, selectedImageIds };
     });
+
+    const { deleteImage } = await import('@/lib/lightbox-db');
+    deletedWork.set(imageId, await deleteImage(imageId));
   },
 
   updateImage: async (imageId, updates) => {
@@ -709,10 +712,15 @@ export const useLightboxStore = create<LightboxState>((set, get) => ({
   },
 
   redo: () => {
-    const { images, past, future } = get();
+    const { images, past, future, selectedImageIds } = get();
     const next = future.at(-1);
     if (!next) return;
-    set({ images: next, past: [...past, images], future: future.slice(0, -1) });
+    set({
+      images: next,
+      past: [...past, images],
+      future: future.slice(0, -1),
+      selectedImageIds: new Set([...selectedImageIds].filter((id) => next.has(id))),
+    });
     void persistStep(images, next);
   },
 }));
