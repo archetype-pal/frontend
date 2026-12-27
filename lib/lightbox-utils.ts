@@ -49,10 +49,3 @@ export function getLightboxItemsUrl(items: LightboxSourceItem[]) {
 
   return `/lightbox?${params.toString()}`;
 }
-
-/**
- * Open lightbox with selected items (images and/or graphs).
- */
-export function openLightboxWithItems(items: LightboxSourceItem[]) {
-  window.location.href = getLightboxItemsUrl(items);
-}

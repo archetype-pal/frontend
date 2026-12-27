@@ -7,7 +7,6 @@
     "news": true,
     "blogs": true,
     "featureArticles": true,
-    "events": true,
     "about": true
   },
   "sectionOrder": [
@@ -18,8 +17,7 @@
     "blogs",
     "featureArticles",
     "about",
-    "news",
-    "events"
+    "news"
   ],
   "searchCategories": {
     "manuscripts": {
@@ -123,7 +121,6 @@
         "type",
         "repository_city",
         "repository_name",
-        "status",
         "language",
         "places",
         "people",
@@ -150,8 +147,7 @@
         "repository_name",
         "text_date",
         "text_type",
-        "clause_type",
-        "status"
+        "clause_type"
       ]
     },
     "people": {
@@ -172,8 +168,7 @@
         "repository_name",
         "text_date",
         "text_type",
-        "person_type",
-        "status"
+        "person_type"
       ]
     },
     "places": {
@@ -194,8 +189,7 @@
         "repository_name",
         "text_date",
         "text_type",
-        "place_type",
-        "status"
+        "place_type"
       ]
     }
   }

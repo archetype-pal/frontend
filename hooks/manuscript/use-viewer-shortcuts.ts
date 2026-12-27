@@ -4,15 +4,27 @@ import * as React from 'react';
 
 import { isDbId } from '@/lib/annotation-popup-utils';
 import { hasPopupAnnotationChanges } from '@/lib/manuscript-viewer-popup-utils';
-import { useHotkeys, type HotkeyDefinition } from '@/hooks/use-hotkeys';
-import type { ViewerApi } from '@/components/manuscript/manuscript-annotorious';
+import { isEditableTarget, useHotkeys, type HotkeyDefinition } from '@/hooks/use-hotkeys';
+import type { Annotation, ViewerApi } from '@/components/manuscript/manuscript-annotorious';
 import type { AnnotationCreationKind, PopupRecord } from '@/types/annotation-viewer';
 
 const LEGACY_SHORTCUT_PAN_STEP = 60;
 
+// Ctrl+S must still not open the browser's own dialog.
+const ignore = (event: KeyboardEvent) => event.preventDefault();
+const SAVING_HOTKEYS: HotkeyDefinition[] = [
+  { key: 's', metaKey: true, allowInEditable: true, handler: ignore },
+  { key: 's', ctrlKey: true, allowInEditable: true, handler: ignore },
+];
+
 interface UseViewerShortcutsArgs {
   viewerApiRef: React.RefObject<ViewerApi | null>;
   activePopupRecord: PopupRecord | null;
+  openPopups: PopupRecord[];
+  annotationFromPopup: (popup: PopupRecord) => Annotation;
+  keepPopupValues: (popup: PopupRecord) => void;
+  /** Tells the user what the annotation still needs; false when it can be saved. */
+  reportMissingDetails: (annotation: Annotation) => boolean;
   getPopupById: (popupId: string) => PopupRecord | null;
   canCreateEditorialAnnotations: boolean;
   canDeleteAnnotations: boolean;
@@ -20,14 +32,18 @@ interface UseViewerShortcutsArgs {
   isPublicDemoMode: boolean;
   unsavedChanges: number;
   handleConfirmDraftAnnotation: (popupId: string) => Promise<void>;
+  /** What the popup's own OK does, when that is allowed. */
+  confirmPopup: (popupId: string) => void;
   handleCreateAnnotation: (kind?: AnnotationCreationKind) => void;
-  handleDefaultZoom: () => Promise<void>;
+  handleDefaultZoom: () => void;
   handleDeleteTool: () => void;
   handleModifyTool: () => void;
   handleMoveTool: () => void;
   handleSave: () => Promise<void>;
   handleToggleFullScreen: () => void;
   handleToggleMoveDrawTool: () => void;
+  /** While a save runs, keys do nothing: see `handleSave`. */
+  isSaving: boolean;
 }
 
 /**
@@ -39,6 +55,10 @@ interface UseViewerShortcutsArgs {
 export function useViewerShortcuts({
   viewerApiRef,
   activePopupRecord,
+  openPopups,
+  annotationFromPopup,
+  keepPopupValues,
+  reportMissingDetails,
   getPopupById,
   canCreateEditorialAnnotations,
   canDeleteAnnotations,
@@ -46,6 +66,7 @@ export function useViewerShortcuts({
   isPublicDemoMode,
   unsavedChanges,
   handleConfirmDraftAnnotation,
+  confirmPopup,
   handleCreateAnnotation,
   handleDefaultZoom,
   handleDeleteTool,
@@ -54,6 +75,7 @@ export function useViewerShortcuts({
   handleSave,
   handleToggleFullScreen,
   handleToggleMoveDrawTool,
+  isSaving,
 }: UseViewerShortcutsArgs) {
   const [isShortcutsOpen, setIsShortcutsOpen] = React.useState(false);
   const canSaveNow = canPersistAnyAnnotations && !isPublicDemoMode && unsavedChanges > 0;
@@ -86,6 +108,51 @@ export function useViewerShortcuts({
     void handleSave();
   }, [canSaveNow, handleSave, pendingPopupSaveRequest]);
 
+  const popupsToSave = openPopups.filter(
+    (popup) => !isDbId(popup.annotation.id) || hasPopupAnnotationChanges(popup)
+  );
+
+  // Every way to save goes through here: saving closes the popups, so what they hold has
+  // to be confirmed first.
+  const handleSaveWithPopups = () => {
+    if (popupsToSave.some((popup) => reportMissingDetails(annotationFromPopup(popup)))) return;
+
+    const active = popupsToSave.find((popup) => popup.id === activePopupRecord?.id);
+    for (const popup of popupsToSave) if (popup !== active) keepPopupValues(popup);
+
+    if (active) void handleSavePopupAnnotation(active.id);
+    else if (popupsToSave.length > 0) setPendingPopupSaveRequest((prev) => prev + 1);
+    else if (canSaveNow) void handleSave();
+  };
+  const saveRef = React.useRef(handleSaveWithPopups);
+  React.useEffect(() => {
+    saveRef.current = handleSaveWithPopups;
+  });
+
+  // The popup confirms its new box on Enter while it has the focus. Correcting the box with
+  // the mouse moves the focus to the image, so Enter has to work from there too.
+  const confirmNewBox = (event: KeyboardEvent) => {
+    const popup = activePopupRecord;
+    if (isSaving || event.key !== 'Enter' || event.repeat || isEditableTarget(event.target)) return;
+    if (!popup || isDbId(popup.annotation.id)) return;
+    const target = event.target as Element | null;
+    if (target?.closest?.('button, a, [role="dialog"], [role="menu"], [role="listbox"]')) return;
+    event.preventDefault();
+    // Or Annotorious would also select the shape that has the focus.
+    event.stopPropagation();
+    confirmPopup(popup.id);
+  };
+  const confirmRef = React.useRef(confirmNewBox);
+  React.useEffect(() => {
+    confirmRef.current = confirmNewBox;
+  });
+  // On the way down: Annotorious keeps the Enter pressed on one of its shapes to itself.
+  React.useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => confirmRef.current(event);
+    window.addEventListener('keydown', onKeyDown, { capture: true });
+    return () => window.removeEventListener('keydown', onKeyDown, { capture: true });
+  }, []);
+
   const zoomIn = React.useCallback(() => viewerApiRef.current?.zoomIn(), [viewerApiRef]);
   const zoomOut = React.useCallback(() => viewerApiRef.current?.zoomOut(), [viewerApiRef]);
   const panBy = React.useCallback(
@@ -100,34 +167,18 @@ export function useViewerShortcuts({
       event.preventDefault();
       handler();
     };
-    const saveIfDirty = (event: KeyboardEvent) => {
+    const save = (event: KeyboardEvent) => {
       if (!canPersistAnyAnnotations || isPublicDemoMode) return;
       event.preventDefault();
-      if (canSaveNow) void handleSave();
-    };
-    const saveActivePopupOrToolbar = (event: KeyboardEvent) => {
-      if (!canPersistAnyAnnotations || isPublicDemoMode) return;
-      event.preventDefault();
-
-      const hasSavableActivePopup =
-        activePopupRecord &&
-        (!isDbId(activePopupRecord.annotation.id) || hasPopupAnnotationChanges(activePopupRecord));
-
-      if (hasSavableActivePopup) {
-        void handleSavePopupAnnotation(activePopupRecord.id);
-        return;
-      }
-
-      if (canSaveNow) void handleSave();
+      saveRef.current();
     };
     const defs: HotkeyDefinition[] = [
       // Cmd/Ctrl+S — only shortcut that's allowed inside text inputs.
-      { key: 's', metaKey: true, allowInEditable: true, handler: saveIfDirty },
-      { key: 's', ctrlKey: true, allowInEditable: true, handler: saveIfDirty },
-      // Plain S saves the active popup first; without a popup it saves the toolbar state.
-      { key: 's', handler: saveActivePopupOrToolbar },
+      { key: 's', metaKey: true, allowInEditable: true, handler: save },
+      { key: 's', ctrlKey: true, allowInEditable: true, handler: save },
+      { key: 's', handler: save },
 
-      { key: 'Home', handler: accept(() => void handleDefaultZoom()) },
+      { key: 'Home', handler: accept(handleDefaultZoom) },
       { key: 'f', handler: accept(handleToggleFullScreen) },
       { key: 'g', handler: accept(handleMoveTool) },
       { key: 'm', handler: accept(handleModifyTool) },
@@ -183,15 +234,11 @@ export function useViewerShortcuts({
     canCreateEditorialAnnotations,
     canDeleteAnnotations,
     canPersistAnyAnnotations,
-    canSaveNow,
-    activePopupRecord,
     handleCreateAnnotation,
     handleDefaultZoom,
     handleDeleteTool,
     handleModifyTool,
     handleMoveTool,
-    handleSave,
-    handleSavePopupAnnotation,
     handleToggleFullScreen,
     handleToggleMoveDrawTool,
     isPublicDemoMode,
@@ -199,7 +246,13 @@ export function useViewerShortcuts({
     zoomIn,
     zoomOut,
   ]);
-  useHotkeys(viewerHotkeys);
+  useHotkeys(isSaving ? SAVING_HOTKEYS : viewerHotkeys);
 
-  return { isShortcutsOpen, setIsShortcutsOpen, handleSavePopupAnnotation };
+  return {
+    isShortcutsOpen,
+    setIsShortcutsOpen,
+    handleSavePopupAnnotation,
+    handleSaveWithPopups,
+    canSave: canSaveNow || popupsToSave.length > 0,
+  };
 }

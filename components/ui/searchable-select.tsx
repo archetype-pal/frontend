@@ -29,6 +29,8 @@ interface SearchableSelectProps {
   triggerClassName?: string;
   contentClassName?: string;
   onOptionHover?: (value: string | null) => void;
+  /** Takes focus when an option is picked, instead of the trigger. Clearing doesn't count. */
+  focusAfterPickRef?: React.RefObject<HTMLElement | null>;
 }
 
 export type SearchableSelectHandle = {
@@ -50,6 +52,7 @@ export const SearchableSelect = React.forwardRef<SearchableSelectHandle, Searcha
       triggerClassName,
       contentClassName,
       onOptionHover,
+      focusAfterPickRef,
     },
     ref
   ) {
@@ -71,11 +74,16 @@ export const SearchableSelect = React.forwardRef<SearchableSelectHandle, Searcha
 
     const selectAndClose = React.useCallback(
       (nextValue: string | null) => {
+        // Until its closing animation ends the list still gets keys: a quick second Enter
+        // would pick its first entry, the clear one.
+        if (!open) return;
         onValueChange(nextValue);
         resetTransientState();
         setOpen(false);
+        // Now rather than in onCloseAutoFocus, so that a second Enter already lands there.
+        if (nextValue !== null) focusAfterPickRef?.current?.focus();
       },
-      [onValueChange, resetTransientState]
+      [open, onValueChange, resetTransientState, focusAfterPickRef]
     );
 
     const openAndFocus = React.useCallback(() => {

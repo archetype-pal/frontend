@@ -13,6 +13,7 @@ import {
 } from '@/components/ui/select';
 import type { ResultType } from '@/lib/search-types';
 import { SEARCHABLE_FIELDS_BY_TYPE } from '@/lib/query-builder-fields';
+import { useSearchFieldLabel } from '@/hooks/search/use-search-field-label';
 import { QueryBuilderPanel } from '@/components/search/query-builder-panel';
 import { SearchKeywordBar } from '@/components/search/search-keyword-bar';
 import { createEmptyQueryGroup, type QueryGroup } from '@/lib/search-query';
@@ -56,6 +57,7 @@ export function AdvancedSearchPanel({
   onExactPhraseChange,
 }: AdvancedSearchPanelProps) {
   const t = useTranslations('search');
+  const labelFor = useSearchFieldLabel(resultType);
   const update = (patch: Partial<AdvancedSearchState>) => onChange({ ...value, ...patch });
 
   if (!value.enabled) {
@@ -133,7 +135,7 @@ export function AdvancedSearchPanel({
               <SelectItem value="__all">{t('advancedSearchPanel.allSearchableFields')}</SelectItem>
               {SEARCHABLE_FIELDS_BY_TYPE[resultType]?.map((field) => (
                 <SelectItem key={field} value={field}>
-                  {field}
+                  {labelFor(field)}
                 </SelectItem>
               ))}
             </SelectContent>

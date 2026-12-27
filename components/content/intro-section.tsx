@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { cn } from '@/lib/utils';
 import Link from 'next/link';
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
@@ -24,6 +25,11 @@ function normalizeCarouselLink(
 ): string | null {
   if (!url) return null;
   return url === '/about' || url === '/about/' ? aboutHref : url;
+}
+
+/** The site's own colour, darkened to give the white text over it more contrast. */
+function shade(colour: number, opacity: number): string {
+  return `color-mix(in srgb, color-mix(in srgb, var(--primary) ${colour}%, black) ${opacity}%, transparent)`;
 }
 
 export default function IntroSection() {
@@ -251,8 +257,7 @@ export default function IntroSection() {
             <div
               className="absolute inset-0 z-10 pointer-events-none"
               style={{
-                background:
-                  'linear-gradient(to top, hsla(201,90%,10%,0.55) 0%, transparent 40%), linear-gradient(to bottom, hsla(201,90%,10%,0.15) 0%, transparent 20%)',
+                background: `linear-gradient(to top, ${shade(37, 55)} 0%, transparent 40%), linear-gradient(to bottom, ${shade(37, 15)} 0%, transparent 20%)`,
               }}
             />
 
@@ -342,8 +347,7 @@ export default function IntroSection() {
               <div
                 className="absolute inset-0"
                 style={{
-                  background:
-                    'linear-gradient(135deg, hsla(201,90%,12%,0.94) 0%, hsla(201,90%,15%,0.85) 100%)',
+                  background: `linear-gradient(135deg, ${shade(45, 94)} 0%, ${shade(56, 85)} 100%)`,
                 }}
               />
             </div>
@@ -358,7 +362,13 @@ export default function IntroSection() {
             <p className="text-xs uppercase tracking-[0.3em] text-muted-foreground mb-8 text-center">
               {t('intro.discoverCollection')}
             </p>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div
+              className={cn(
+                'grid grid-cols-1 gap-6',
+                visibleCards.length === 2 && 'md:grid-cols-2',
+                visibleCards.length === 3 && 'md:grid-cols-3'
+              )}
+            >
               {visibleCards.map((card) => (
                 <Link
                   key={card.href}

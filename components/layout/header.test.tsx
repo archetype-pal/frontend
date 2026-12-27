@@ -4,10 +4,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { PageListItem } from '@/lib/pages';
 import type { ResultType } from '@/lib/search-types';
+import { useUnsavedGuard } from '@/hooks/backoffice/use-unsaved-guard';
 import Header from './header';
 import { renderWithQueryClient } from '@/test/render';
 
 const mockState = vi.hoisted(() => ({
+  pathname: '/',
+  tagline: 'Test corpus',
   enabledCategories: ['images'] as ResultType[],
   push: vi.fn(),
   loadGlobalSuggestions: vi.fn(),
@@ -31,7 +34,7 @@ vi.mock('@/services/diplomatic', () => ({
 }));
 
 vi.mock('next/navigation', () => ({
-  usePathname: () => '/',
+  usePathname: () => mockState.pathname,
   useRouter: () => ({ push: mockState.push }),
 }));
 
@@ -60,7 +63,10 @@ vi.mock('@/contexts/collection-context', () => ({
 vi.mock('@/contexts/model-labels-context', () => ({
   useModelLabels: () => ({
     getLabel: (key: string) => {
-      const labels: Record<string, string> = { siteTitle: 'Archetype', siteTagline: 'Test corpus' };
+      const labels: Record<string, string> = {
+        siteTitle: 'Archetype',
+        siteTagline: mockState.tagline,
+      };
       return labels[key] ?? key;
     },
   }),
@@ -104,7 +110,9 @@ function listItem(slug: string, title: string, menuHeading: string | null): Page
 }
 
 beforeEach(() => {
+  mockState.tagline = 'Test corpus';
   mockState.enabledCategories = ['images'];
+  mockState.pathname = '/';
   mockState.siteFeatures = { sectionOrder: ['search'], enabledSections: ['search'] };
   mockState.push.mockClear();
   mockState.loadGlobalSuggestions.mockClear();
@@ -116,11 +124,23 @@ beforeEach(() => {
     .mockResolvedValue({ formulae: 0, entities: 0, relations: 0 });
 });
 
+describe('<Header> tagline', () => {
+  it('is shown, and gone when a site leaves it empty', () => {
+    const { container, unmount } = renderWithQueryClient(<Header />);
+    expect(container.textContent).toContain('Test corpus');
+    unmount();
+
+    mockState.tagline = '';
+    renderWithQueryClient(<Header />);
+    expect(screen.getByRole('heading', { level: 1 }).nextElementSibling).toBeNull();
+  });
+});
+
 describe('<Header> search entry points', () => {
   it('uses the first enabled search category instead of hardcoded Manuscripts', async () => {
     renderHeader();
 
-    expect(screen.getByRole('link', { name: /Explore/ }).getAttribute('href')).toBe(
+    expect(screen.getByRole('link', { name: /explore/i }).getAttribute('href')).toBe(
       '/search/images'
     );
 
@@ -132,6 +152,32 @@ describe('<Header> search entry points', () => {
     fireEvent.keyDown(input, { key: 'Enter' });
 
     expect(mockState.push).toHaveBeenCalledWith('/search/images?keyword=Kelso');
+  });
+
+  it('hides its search box on the search page, which has its own', () => {
+    mockState.pathname = '/search/images';
+    renderHeader();
+    expect(screen.getByRole('combobox').closest('.hidden')).not.toBeNull();
+  });
+
+  it('asks before a search leaves a page with unsaved changes', () => {
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    function PageWithUnsavedChanges() {
+      useUnsavedGuard(true);
+      return <Header />;
+    }
+    renderWithQueryClient(<PageWithUnsavedChanges />);
+    const input = screen.getByRole('combobox');
+    fireEvent.change(input, { target: { value: 'Kelso' } });
+
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(mockState.push).not.toHaveBeenCalled();
+
+    confirm.mockReturnValue(true);
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(mockState.push).toHaveBeenCalledTimes(1);
+    expect(confirm).toHaveBeenCalledTimes(2);
+    confirm.mockRestore();
   });
 });
 

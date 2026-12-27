@@ -36,6 +36,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { useRecentEntities } from '@/hooks/backoffice/use-recent-entities';
+import { mayLeavePage } from '@/hooks/backoffice/use-unsaved-guard';
 import { useModelLabels } from '@/contexts/model-labels-context';
 import { ApiVersion } from './api-version';
 
@@ -111,6 +112,7 @@ export function BackofficeHeader({
   const fullName = [user?.first_name, user?.last_name].filter(Boolean).join(' ');
   const displayName = fullName || user?.username || t('header.userFallback');
   const requestSignOut = React.useCallback(() => {
+    if (!mayLeavePage()) return;
     if (activeCount > 0) setConfirmSignOut(true);
     else logout();
   }, [activeCount, logout]);

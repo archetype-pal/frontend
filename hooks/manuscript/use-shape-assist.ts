@@ -118,6 +118,14 @@ export function isSuggestionEdited(popup: PopupRecord): boolean {
   );
 }
 
+/** A suggested letter that was cleared leaves nothing to accept; the box is OKed once it has one again. */
+export function lacksSuggestedLetter(
+  suggestion: PopupRecord['suggestion'],
+  draftAllographId: number | null
+): boolean {
+  return suggestion?.allograph != null && draftAllographId == null;
+}
+
 export function useShapeAssist({
   canAsk,
   imageId,

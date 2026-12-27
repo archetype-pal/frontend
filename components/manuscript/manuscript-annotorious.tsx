@@ -1,5 +1,6 @@
 'use client';
 
+import { isEditableTarget } from '@/hooks/use-hotkeys';
 import { normalizeRotation } from '@/hooks/use-viewer-image-adjustments';
 import { newId } from '@/lib/id';
 import React, { useEffect, useRef } from 'react';
@@ -109,6 +110,9 @@ interface Props {
   iiifImageUrl: string;
   onCreate?: (annotation: Annotation) => void;
   onUpdate?: (annotation: Annotation) => void;
+  /** A new box still in its popup, when the annotator goes on beside it. Returns it with
+   *  what the popup holds, to stay on the image unsaved; null leaves it as it is. */
+  onKeepDraft?: (draft: Annotation) => Annotation | null;
   onDelete?: (annotation: Annotation, context?: { bulk: boolean }) => void;
   onDeleteMany?: (annotations: Annotation[]) => void;
   /** Delete a text-region (removes the graph + strips its corresp). The Delete
@@ -143,6 +147,7 @@ interface ComponentState {
 export default function ManuscriptAnnotorious({
   iiifImageUrl,
   onCreate,
+  onKeepDraft,
   onUpdate,
   onDelete,
   onDeleteMany,
@@ -169,6 +174,7 @@ export default function ManuscriptAnnotorious({
     Point: new (x: number, y: number) => OpenSeadragon.Point;
   } | null>(null);
   const onCreateRef = useRef(onCreate);
+  const onKeepDraftRef = useRef(onKeepDraft);
   const onUpdateRef = useRef(onUpdate);
   const onDeleteRef = useRef(onDelete);
   const onDeleteManyRef = useRef(onDeleteMany);
@@ -199,6 +205,8 @@ export default function ManuscriptAnnotorious({
   // region is deleted exactly ONCE per physical click — Annotorious otherwise
   // re-fires selectAnnotation in a loop while the region stays on the canvas.
   const pointerDownSeqRef = useRef(0);
+  /** The new box whose popup is open, in its current shape. */
+  const newBoxRef = useRef<Annotation | null>(null);
   const lastHandledDeleteSeqRef = useRef(-1);
   const multiSelectedIdsRef = useRef<Set<string>>(new Set());
   const allowMultipleSelectionRef = useRef(allowMultipleSelection);
@@ -355,6 +363,9 @@ export default function ManuscriptAnnotorious({
   useEffect(() => {
     onCreateRef.current = onCreate;
   }, [onCreate]);
+  useEffect(() => {
+    onKeepDraftRef.current = onKeepDraft;
+  }, [onKeepDraft]);
   useEffect(() => {
     onUpdateRef.current = onUpdate;
   }, [onUpdate]);
@@ -513,6 +524,10 @@ export default function ManuscriptAnnotorious({
 
       viewer = OpenSeadragonCtor({ ...opts, tileSources });
       osdRef.current = viewer;
+
+      // OSD focuses its canvas on click: without preventScroll the page jumps and the click misses.
+      const { canvas } = viewer;
+      canvas.focus = () => HTMLElement.prototype.focus.call(canvas, { preventScroll: true });
 
       viewer.addHandler('open-failed', (event: { message?: string }) => {
         if (!isMounted) return;
@@ -685,8 +700,11 @@ export default function ManuscriptAnnotorious({
             autoCommitDrawSelectionsRef.current &&
             currentMode === 'draw';
 
+          // cancelSelected settles later; until then getSelected still returns the old annotation.
+          let clearPending = false;
+
           const reselectCurrentAnnotation = () => {
-            const selected = anno.getSelected?.();
+            const selected = clearPending ? null : anno.getSelected?.();
             if (!selected?.id) return;
 
             selectedDisplayIdRef.current = selected.id;
@@ -718,6 +736,8 @@ export default function ManuscriptAnnotorious({
           anno.on('createSelection', (selection: Annotation) => {
             const selectionWithId = withDraftAnnotationId(selection);
 
+            newBoxRef.current = selectionWithId;
+
             selectedDisplayIdRef.current = selectionWithId.id;
             anno.readOnly = false;
             queueSyncAnnotationClasses();
@@ -729,6 +749,7 @@ export default function ManuscriptAnnotorious({
           });
 
           anno.on('createAnnotation', (a: Annotation) => {
+            newBoxRef.current = null;
             selectedDisplayIdRef.current = a.id;
             anno.readOnly = false;
 
@@ -741,6 +762,8 @@ export default function ManuscriptAnnotorious({
           });
 
           anno.on('updateAnnotation', (a: Annotation) => {
+            // OK on a new box arrives here, not as createAnnotation.
+            newBoxRef.current = null;
             selectedDisplayIdRef.current = a.id;
             queueSyncAnnotationClasses();
 
@@ -750,10 +773,12 @@ export default function ManuscriptAnnotorious({
           });
 
           anno.on('changeSelectionTarget', (target: unknown) => {
+            if (newBoxRef.current) newBoxRef.current = { ...newBoxRef.current, target };
             if (currentMode !== 'modify') return;
 
             const selected = anno.getSelected?.();
-            if (!selected) return;
+            // A new box has no id until its popup's OK, which takes the new shape with it.
+            if (!selected?.id) return;
 
             onUpdateRef.current?.({
               ...selected,
@@ -1031,6 +1056,7 @@ export default function ManuscriptAnnotorious({
           });
 
           anno.on('cancelSelected', () => {
+            newBoxRef.current = null;
             selectedDisplayIdRef.current = null;
             anno.readOnly = currentMode === 'draw' || currentMode === 'modify' ? false : true;
             queueSyncAnnotationClasses();
@@ -1167,6 +1193,8 @@ export default function ManuscriptAnnotorious({
               const rearm = () => {
                 if (currentMode === 'draw') {
                   setTimeout(() => {
+                    // A second box is open already: its handles need the mouse.
+                    if (newBoxRef.current) return;
                     anno.readOnly = false;
                     anno.setDrawingEnabled(true);
                   }, 0);
@@ -1368,7 +1396,9 @@ export default function ManuscriptAnnotorious({
               const result = annoRef.current?.cancelSelected?.();
 
               if (result && typeof result === 'object' && 'then' in result) {
+                clearPending = true;
                 void result.then(() => {
+                  clearPending = false;
                   if (annoRef.current) {
                     annoRef.current.readOnly =
                       currentMode === 'draw' || currentMode === 'modify' ? false : true;
@@ -1536,10 +1566,52 @@ export default function ManuscriptAnnotorious({
     const onPointerDownCapture = (e: PointerEvent) => {
       lastPointerDownRef.current = { x: e.clientX, y: e.clientY };
       pointerDownSeqRef.current += 1;
+
+      // Going on drawing beside a new box keeps it. Annotorious would drop it, and does
+      // not draw while it is selected, so do both before the press reaches it.
+      const anno = annoRef.current;
+      const box = newBoxRef.current;
+      if (!anno || !box || e.button !== 0 || !root.classList.contains('osd-mode-draw')) return;
+      if ((e.target as Element).closest('.a9s-annotation.editable.selected')) return;
+      const kept = onKeepDraftRef.current?.(box);
+      if (!kept) return;
+      newBoxRef.current = null;
+      void anno.cancelSelected?.();
+      anno.addAnnotation({ ...kept, type: 'Annotation' });
+      anno.setDrawingEnabled(true);
     };
 
     root.addEventListener('pointerdown', onPointerDownCapture, true);
     return () => root.removeEventListener('pointerdown', onPointerDownCapture, true);
+  }, []);
+
+  // Annotorious cancels its selection, and so deletes a new box, on any Escape
+  // keyup. Hide the keyup unless the page saw the keydown and nothing used it.
+  useEffect(() => {
+    let press: KeyboardEvent | null = null;
+
+    const onKeyDownCapture = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.repeat) return;
+      const typing =
+        isEditableTarget(event.target) && !(event.target as Element).matches('[type="checkbox"]');
+      press = typing ? null : event;
+    };
+    const onKeyUpCapture = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      // defaultPrevented is settled by now: every keydown listener has run.
+      if (!press || press.defaultPrevented) event.stopPropagation();
+      // A plain Escape also stops Annotorious drawing, though the Draw tool stays on.
+      else if (viewerRef.current?.classList.contains('osd-mode-draw'))
+        window.setTimeout(() => annoRef.current?.setDrawingEnabled(true), 0);
+      press = null;
+    };
+
+    window.addEventListener('keydown', onKeyDownCapture, true);
+    window.addEventListener('keyup', onKeyUpCapture, true);
+    return () => {
+      window.removeEventListener('keydown', onKeyDownCapture, true);
+      window.removeEventListener('keyup', onKeyUpCapture, true);
+    };
   }, []);
 
   useEffect(() => {
@@ -1547,10 +1619,9 @@ export default function ManuscriptAnnotorious({
     if (!anno || !Array.isArray(initialAnnotations)) return;
 
     // Carry forward any non-db (draft) annotations currently in the store so a
-    // re-seed from ANY parent caller (load, save, default-zoom reset, link
-    // reload) can't silently drop a freshly-drawn, not-yet-saved polygon. Only
-    // the async load path folds drafts back into initialAnnotations; this guards
-    // the other callers (e.g. handleDefaultZoom passing []). Drafts already
+    // re-seed from ANY parent caller (load, save, link reload) can't silently drop
+    // a freshly-drawn, not-yet-saved polygon. Only the async load path folds
+    // drafts back into initialAnnotations; this guards the others. Drafts already
     // present in the incoming set (by id) are not duplicated. A text-region draft
     // (the box drawn to link) is the parent's to keep: it is folded into
     // initialAnnotations while pending, so its absence means it was discarded.

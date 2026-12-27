@@ -17,6 +17,7 @@ import { PublicDemoDraftEditor } from './popup/public-demo-draft-editor';
 import { StandardAnnotationEditor } from './popup/standard-annotation-editor';
 import { EditorialAnnotationEditor } from './popup/editorial-annotation-editor';
 import { PublicAnnotationView } from './popup/public-annotation-view';
+import { lacksSuggestedLetter } from '@/hooks/manuscript/use-shape-assist';
 import type { PopupAssist, PopupTab, SelectedComponentGroup } from './popup/types';
 
 interface AnnotationPopupCardProps {
@@ -68,6 +69,7 @@ interface AnnotationPopupCardProps {
 
   draftPositionIds: number[];
   onDraftPositionIdsChange: (value: number[]) => void;
+  recordedPositions?: { id: number; name: string }[];
 
   draftInternalNoteText: string;
   onDraftInternalNoteTextChange: (value: string) => void;
@@ -126,6 +128,7 @@ export function AnnotationPopupCard({
   onDraftGraphcomponentSetChange,
   draftPositionIds,
   onDraftPositionIdsChange,
+  recordedPositions,
   draftInternalNoteText,
   onDraftInternalNoteTextChange,
   onCancelDraftAnnotation,
@@ -148,6 +151,15 @@ export function AnnotationPopupCard({
   const isEditorialDraft = popupEditorMode === 'editorial_draft';
   const isEditorialExisting = popupEditorMode === 'editorial_existing';
   const isEditorialReadOnly = popupEditorMode === 'editorial_read_only';
+
+  // Mirrors when each editor's OK button is enabled.
+  const canConfirm =
+    !assist?.asking &&
+    !lacksSuggestedLetter(assist?.suggestion ?? null, draftAllographId) &&
+    (isPublicDemoDraft ||
+      isStandardDraft ||
+      isEditorialDraft ||
+      ((isStandardExisting || isEditorialExisting) && hasLocalChanges));
 
   const annotationKindLabel =
     isStandardDraft || isStandardExisting
@@ -184,6 +196,7 @@ export function AnnotationPopupCard({
       onCloseSelectedAnnotation={onCloseSelectedAnnotation}
       isAnnotationInCollection={isAnnotationInCollection}
       onToggleAnnotationCollection={onToggleAnnotationCollection}
+      onConfirm={canConfirm ? onConfirmDraftAnnotation : undefined}
     >
       {isPublicDemoDraft ? (
         <PublicDemoDraftEditor
@@ -218,6 +231,7 @@ export function AnnotationPopupCard({
           onDraftGraphcomponentSetChange={onDraftGraphcomponentSetChange}
           draftPositionIds={draftPositionIds}
           onDraftPositionIdsChange={onDraftPositionIdsChange}
+          recordedPositions={recordedPositions}
           draftNoteText={draftNoteText}
           onDraftNoteTextChange={onDraftNoteTextChange}
           onCancelDraftAnnotation={onCancelDraftAnnotation}

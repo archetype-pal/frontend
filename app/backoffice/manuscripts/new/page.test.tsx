@@ -61,4 +61,12 @@ describe('NewManuscriptPage', () => {
     expect(payload.date).toBe(2);
     expect(payload.probable_dates).toEqual([]);
   });
+
+  it('says where to add the first repository when there is none', () => {
+    renderWithQueryClient(<NewManuscriptPage />, { modelLabels: true, tooltip: true });
+
+    expect(screen.getByRole('link', { name: 'Add the first one' }).getAttribute('href')).toBe(
+      '/backoffice/repositories'
+    );
+  });
 });

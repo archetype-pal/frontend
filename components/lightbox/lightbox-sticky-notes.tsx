@@ -6,6 +6,7 @@ import { X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { LightboxStickyNote } from '@/lib/lightbox-db';
 import { saveStickyNote, getWorkspaceStickyNotes, deleteStickyNote } from '@/lib/lightbox-db';
+import { appliedZoom } from './lightbox-image-resize';
 
 const NOTE_COLORS = [
   { bg: 'bg-yellow-100', border: 'border-yellow-300', hex: '#fef9c3' },
@@ -86,7 +87,7 @@ export function LightboxStickyNotes({ workspaceId }: LightboxStickyNotesProps) {
   };
 
   // Ref-based drag: DOM mutation during mousemove, commit to state on mouseup
-  const handleMouseDown = (e: React.MouseEvent, noteId: string) => {
+  const handleMouseDown = (e: React.MouseEvent, { id: noteId, position }: LightboxStickyNote) => {
     e.preventDefault();
     e.stopPropagation();
     const noteEl = noteRefsMap.current.get(noteId);
@@ -95,15 +96,16 @@ export function LightboxStickyNotes({ workspaceId }: LightboxStickyNotesProps) {
     const offset = { x: e.clientX - rect.left, y: e.clientY - rect.top };
     noteEl.style.cursor = 'grabbing';
 
-    let finalX = 0;
-    let finalY = 0;
+    let finalX = position.x;
+    let finalY = position.y;
 
     const handleMouseMove = (e: MouseEvent) => {
-      const container = document.querySelector('.lightbox-container');
+      const container = document.querySelector<HTMLElement>('.lightbox-container');
       if (!container) return;
       const containerRect = container.getBoundingClientRect();
-      finalX = Math.max(0, e.clientX - containerRect.left - offset.x);
-      finalY = Math.max(0, e.clientY - containerRect.top - offset.y);
+      const zoom = appliedZoom(container);
+      finalX = Math.max(0, (e.clientX - containerRect.left - offset.x) / zoom);
+      finalY = Math.max(0, (e.clientY - containerRect.top - offset.y) / zoom);
       // Direct DOM mutation — no React re-render
       noteEl.style.left = `${finalX}px`;
       noteEl.style.top = `${finalY}px`;
@@ -161,7 +163,7 @@ export function LightboxStickyNotes({ workspaceId }: LightboxStickyNotesProps) {
           >
             <div
               className="flex items-center justify-between px-2 py-1 border-b border-inherit cursor-grab"
-              onMouseDown={(e) => handleMouseDown(e, note.id)}
+              onMouseDown={(e) => handleMouseDown(e, note)}
             >
               <span className="text-[10px] font-medium text-gray-500 uppercase tracking-wide select-none">
                 {t('stickyNotes.note')}

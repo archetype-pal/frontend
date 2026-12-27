@@ -5,7 +5,7 @@
 # not from package.json.
 overrides:
   qs: ^6.16.1
-  vite: 7.3.7
+  vite: 7.3.8
   esbuild: ^0.28.1
   postcss: ^8.5.17
   tmp: ^0.2.7
@@ -36,6 +36,12 @@ allowBuilds:
 # (held, see the Dependabot config): GHSA-gcqx-w48m-w2h4, prototype poisoning
 # of the returned object, low; Mirador only merges its own config objects with
 # it. Drop the entry once Mirador moves off deepmerge.
-auditConfig:
-  ignoreGhsas:
+audit:
+  ignore:
     - GHSA-gcqx-w48m-w2h4
+
+# pnpm links agent skills that packages ship (e.g. @tanstack/react-table) into the
+# project once approved; since 12.30 an empty list here turns that off. Keep
+# third-party agent instructions out of the repo.
+skills:
+  dirs: []

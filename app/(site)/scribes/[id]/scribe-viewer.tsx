@@ -13,7 +13,7 @@ import {
 import Link from 'next/link';
 import { useTabNavigation } from '@/hooks/use-tab-navigation';
 import type { ScribeDetail, ScribeHand } from '@/types/scribe-detail';
-import { Calendar, CalendarClock, Building2, NotebookPen, User, PenTool, Pen } from 'lucide-react';
+import { Calendar, CalendarClock, Building2, NotebookPen, User, PenTool } from 'lucide-react';
 import { formatAllographLabel } from '@/lib/allograph-labels';
 import { sanitizeHtml } from '@/lib/sanitize-html';
 import { BackofficeLink } from '@/components/common/backoffice-link';
@@ -23,8 +23,8 @@ import type { ScribeSimilarHands } from '@/services/hand-similarity';
 import { ScribeSimilarHandsList } from './scribe-similar-hands';
 
 const TAB_VALUES = ['information', 'hands', 'idiographs'] as const;
-// The similar-hands tab exists only for a scribe with matches (AI programme W1.3).
-const TAB_VALUES_WITH_SIMILAR = [...TAB_VALUES, 'similar'] as const;
+const TAB_VALUES_WITHOUT_IDIOGRAPHS = ['information', 'hands'] as const;
+type ScribeTab = (typeof TAB_VALUES)[number] | 'similar';
 const DEFAULT_TAB = 'information';
 
 interface ScribeViewerProps {
@@ -35,8 +35,12 @@ interface ScribeViewerProps {
 
 export function ScribeViewer({ scribe, hands, similarHands }: ScribeViewerProps) {
   const hasSimilarHands = Boolean(similarHands?.results.length);
+  const tabs: readonly ScribeTab[] = scribe.idiographs?.length
+    ? TAB_VALUES
+    : TAB_VALUES_WITHOUT_IDIOGRAPHS;
   const { activeTab, handleTabChange } = useTabNavigation(
-    hasSimilarHands ? TAB_VALUES_WITH_SIMILAR : TAB_VALUES,
+    // The similar-hands tab exists only for a scribe with matches (AI programme W1.3).
+    hasSimilarHands ? [...tabs, 'similar' as const] : tabs,
     DEFAULT_TAB
   );
   const t = useTranslations('scribe');
@@ -83,9 +87,11 @@ export function ScribeViewer({ scribe, hands, similarHands }: ScribeViewerProps)
           <TabsTrigger value="hands">
             {t('tabs.hands')} ({hands.length})
           </TabsTrigger>
-          <TabsTrigger value="idiographs">
-            {t('tabs.idiographs')} ({idiographs.length})
-          </TabsTrigger>
+          {idiographs.length > 0 && (
+            <TabsTrigger value="idiographs">
+              {t('tabs.idiographs')} ({idiographs.length})
+            </TabsTrigger>
+          )}
           {hasSimilarHands && <TabsTrigger value="similar">{t('tabs.similar')}</TabsTrigger>}
         </TabsList>
 
@@ -219,27 +225,18 @@ export function ScribeViewer({ scribe, hands, similarHands }: ScribeViewerProps)
 
         {/* Idiographs Tab */}
         <TabsContent value="idiographs">
-          {idiographs.length > 0 ? (
-            <div className="rounded-lg border bg-card p-6">
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
-                {idiographs.map((idiograph) => (
-                  <div
-                    key={idiograph.id}
-                    className="rounded-md border bg-muted/30 px-3 py-2 text-sm font-medium"
-                  >
-                    {idiograph.label}
-                  </div>
-                ))}
-              </div>
+          <div className="rounded-lg border bg-card p-6">
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
+              {idiographs.map((idiograph) => (
+                <div
+                  key={idiograph.id}
+                  className="rounded-md border bg-muted/30 px-3 py-2 text-sm font-medium"
+                >
+                  {idiograph.label}
+                </div>
+              ))}
             </div>
-          ) : (
-            <div className="rounded-lg border bg-card p-6">
-              <div className="flex items-center gap-2 text-muted-foreground bg-muted/50 rounded-md p-4">
-                <Pen className="h-4 w-4" />
-                <span>{t('empty.idiographs')}</span>
-              </div>
-            </div>
-          )}
+          </div>
         </TabsContent>
 
         {similarHands && hasSimilarHands && (

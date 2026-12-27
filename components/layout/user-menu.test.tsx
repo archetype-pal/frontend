@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, renderHook, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { UserProfile } from '@/types';
@@ -37,6 +37,7 @@ vi.mock('@/components/ui/dropdown-menu', () => {
   };
 });
 
+import { useUnsavedGuard } from '@/hooks/backoffice/use-unsaved-guard';
 import { UserMenu } from './user-menu';
 
 const CAPABILITIES = {
@@ -99,6 +100,18 @@ describe('UserMenu', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Sign out' }));
 
     expect(logout).toHaveBeenCalledTimes(1);
+  });
+
+  it('asks before signing out of a page with unsaved changes', () => {
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    renderHook(() => useUnsavedGuard(true));
+    render(<UserMenu />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Sign out' }));
+
+    expect(confirm).toHaveBeenCalledTimes(1);
+    expect(logout).not.toHaveBeenCalled();
+    confirm.mockRestore();
   });
 
   it('links to the backoffice only for users who may manage', () => {

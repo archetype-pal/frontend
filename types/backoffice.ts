@@ -160,6 +160,8 @@ export interface ItemPartImage {
   image: string | null;
   image_path: string | null;
   locus: string;
+  /** Its place among the part's images; those without one follow, by locus. */
+  sequence?: number | null;
   tags: string[];
   /** The image's own copyright notice; empty inherits the repository's. */
   rights_statement: string;

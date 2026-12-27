@@ -142,6 +142,12 @@ describe('getModelLabel', () => {
 });
 
 describe('pluralizeLabel', () => {
+  it('does not add an English ending in other languages', () => {
+    expect(pluralizeLabel('Katalognummer', 'de')).toBe('Katalognummern');
+    expect(pluralizeLabel('Numéro de catalogue', 'fr')).toBe('Numéros de catalogue');
+    expect(pluralizeLabel('Cote', 'fr')).toBe('Cote');
+  });
+
   it('appends "s" for the simple case', () => {
     expect(pluralizeLabel('Manuscript')).toBe('Manuscripts');
     expect(pluralizeLabel('Item')).toBe('Items');

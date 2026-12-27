@@ -345,8 +345,24 @@ export function setActiveCollection(
   };
 }
 
+function isUntouched({ collections }: CollectionStorageState): boolean {
+  const [{ id, name, items }] = collections;
+  return (
+    collections.length === 1 &&
+    id === DEFAULT_COLLECTION_ID &&
+    name === DEFAULT_COLLECTION_NAME &&
+    items.length === 0
+  );
+}
+
+/** Stores the collections, or nothing while the visitor has only the empty default. */
 export function saveCollectionStorage(storage: StorageWriter, state: CollectionStorageState): void {
   try {
+    if (isUntouched(state)) {
+      storage.removeItem(COLLECTION_STORAGE_KEY);
+      storage.removeItem(LEGACY_COLLECTION_STORAGE_KEY);
+      return;
+    }
     storage.setItem(COLLECTION_STORAGE_KEY, JSON.stringify(state));
     // The versioned write landed, so a legacy key read at load has been carried over.
     storage.removeItem(LEGACY_COLLECTION_STORAGE_KEY);

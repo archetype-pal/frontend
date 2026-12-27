@@ -52,6 +52,8 @@ interface StandardAnnotationEditorProps {
 
   draftPositionIds: number[];
   onDraftPositionIdsChange: (value: number[]) => void;
+  /** The annotation's saved positions, with their names. */
+  recordedPositions?: { id: number; name: string }[];
 
   draftNoteText: string;
   onDraftNoteTextChange: (value: string) => void;
@@ -83,6 +85,7 @@ export function StandardAnnotationEditor({
   onDraftGraphcomponentSetChange,
   draftPositionIds,
   onDraftPositionIdsChange,
+  recordedPositions = [],
   draftNoteText,
   onDraftNoteTextChange,
   onCancelDraftAnnotation,
@@ -99,6 +102,7 @@ export function StandardAnnotationEditor({
     assist?.suggestion?.allograph != null && assist.suggestion.comparison?.added.length !== 0;
   const { getPluralLabel } = useModelLabels();
   const allographSelectRef = React.useRef<SearchableSelectHandle>(null);
+  const okButtonRef = React.useRef<HTMLButtonElement>(null);
 
   const standardPopupTab =
     ['details', 'components', 'positions', 'notes'].includes(popupTab) ||
@@ -131,8 +135,10 @@ export function StandardAnnotationEditor({
       allographSelectRef.current?.open();
     };
 
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    // In the capture phase: after a click on the image, OpenSeadragon has the focus and
+    // takes A to pan.
+    window.addEventListener('keydown', handleKeyDown, true);
+    return () => window.removeEventListener('keydown', handleKeyDown, true);
   }, [isActive, allographReadOnly]);
 
   const standardIdentityFields = (
@@ -164,6 +170,7 @@ export function StandardAnnotationEditor({
             emptyText={t('popup.editor.noAllographsFound')}
             clearLabel={t('popup.editor.chooseAllograph')}
             contentClassName="z-[250]"
+            focusAfterPickRef={isExisting ? undefined : okButtonRef}
           />
         </div>
       )}
@@ -203,8 +210,19 @@ export function StandardAnnotationEditor({
   );
 
   const selectedPositionsCount = draftPositionIds.length;
+  // What the letter lists, plus what the annotation has although the letter does not list it, so
+  // that it can be read and unticked.
+  const listedPositions = selectedAllograph?.positions ?? [];
+  const offeredPositions = [
+    ...listedPositions,
+    ...recordedPositions.filter(
+      ({ id }) =>
+        !listedPositions.some((position) => position.id === id) &&
+        (listedPositions.length === 0 || draftPositionIds.includes(id))
+    ),
+  ];
   const selectedPositionNameById = new Map(
-    (selectedAllograph?.positions ?? []).map((position) => [position.id, position.name])
+    offeredPositions.map((position) => [position.id, position.name])
   );
   const detailSelectedPositionLabels = draftPositionIds.map(
     (positionId) => selectedPositionNameById.get(positionId) ?? `Position ${positionId}`
@@ -373,7 +391,7 @@ export function StandardAnnotationEditor({
         <div className="rounded-md border bg-muted/30 px-3 py-2 text-sm text-muted-foreground">
           {t('popup.editor.noAllographData')}
         </div>
-      ) : selectedAllograph.positions.length === 0 ? (
+      ) : offeredPositions.length === 0 ? (
         <div className="rounded-md border bg-muted/30 px-3 py-2 text-sm text-muted-foreground">
           {t('popup.editor.noPositionsDefined', {
             positions: getPluralLabel('position').toLowerCase(),
@@ -381,7 +399,7 @@ export function StandardAnnotationEditor({
         </div>
       ) : (
         <div className="space-y-2 rounded-md border p-3">
-          {selectedAllograph.positions.map((position) => (
+          {offeredPositions.map((position) => (
             <label
               key={position.id}
               className="flex items-center gap-2 text-sm text-muted-foreground"
@@ -422,13 +440,20 @@ export function StandardAnnotationEditor({
             : t('popup.editor.discard')}
       </Button>
       <Button
+        ref={okButtonRef}
         onClick={onConfirmDraftAnnotation}
+        // Picking an allograph with Enter moves focus here; if held, it must not press OK too.
+        onKeyDown={(event) => {
+          if (event.key === 'Enter' && event.repeat) event.preventDefault();
+        }}
         disabled={
           (isExisting && !hasLocalChanges) ||
           (suggested && draftAllographId == null) ||
           assist?.asking
         }
         type="button"
+        // Focus arrives here by itself, and the usual thin ring is the button's own colour.
+        className="focus-visible:ring-2 focus-visible:ring-offset-2"
       >
         {suggested ? t('popup.assist.accept') : t('popup.editor.ok')}
       </Button>
