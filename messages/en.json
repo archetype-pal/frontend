@@ -1060,6 +1060,7 @@
       "toastSessionSaved": "Session saved successfully",
       "toastSessionSaveFailed": "Failed to save session",
       "toastSessionLoadFailed": "Failed to load session",
+      "replaceConfirm": "This workspace is already in your lightbox, and has changed since. Replace it with the saved version?",
       "toastSessionDeleteConfirm": "Are you sure you want to delete this session?",
       "toastSessionDeleteFailed": "Failed to delete session",
       "toastWorksetSaved": "Workset saved to your account",

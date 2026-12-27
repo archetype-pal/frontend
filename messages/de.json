@@ -1060,6 +1060,7 @@
       "toastSessionSaved": "Sitzung erfolgreich gespeichert",
       "toastSessionSaveFailed": "Sitzung konnte nicht gespeichert werden",
       "toastSessionLoadFailed": "Sitzung konnte nicht geladen werden",
+      "replaceConfirm": "Dieser Arbeitsbereich ist bereits in Ihrer Lightbox und wurde seitdem geändert. Durch die gespeicherte Version ersetzen?",
       "toastSessionDeleteConfirm": "Möchten Sie diese Sitzung wirklich löschen?",
       "toastSessionDeleteFailed": "Sitzung konnte nicht gelöscht werden",
       "toastWorksetSaved": "Workset in Ihrem Konto gespeichert",
