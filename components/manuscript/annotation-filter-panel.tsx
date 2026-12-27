@@ -20,6 +20,8 @@ type FilterOption = {
 interface AnnotationFilterPanelProps {
   isOpen: boolean;
   transform: string;
+  /** The room below the panel where it stands. Phones have their own, in its classes. */
+  maxHeight: string;
   dragHandleProps?: React.HTMLAttributes<HTMLDivElement>;
   /** Master show/hide for the whole annotation overlay. */
   annotationsEnabled: boolean;
@@ -176,6 +178,7 @@ function FilterSection<T extends { id: number }>({
 export function AnnotationFilterPanel({
   isOpen,
   transform,
+  maxHeight,
   dragHandleProps,
   annotationsEnabled,
   onToggleAnnotations,
@@ -210,13 +213,12 @@ export function AnnotationFilterPanel({
       aria-modal={false}
       aria-label="Annotations"
       data-resizable-panel
-      className="fixed right-4 top-24 z-40 flex max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-lg border bg-background shadow-lg max-sm:transform-none!"
+      className="fixed right-4 top-24 z-40 flex max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-lg border bg-background shadow-lg max-sm:top-[calc(var(--site-header-h,0px)+0.5rem)] max-sm:max-h-[calc(100dvh-var(--site-header-h,0px)-1.5rem)]! max-sm:transform-none!"
       style={{
         transform,
         width: width ?? 380,
         height,
-        // It opens 250px below `top-24` (its start in manuscript-viewer.tsx).
-        maxHeight: height ? undefined : 'calc(100dvh - 7rem - 250px)',
+        maxHeight,
       }}
     >
       <PanelHeader

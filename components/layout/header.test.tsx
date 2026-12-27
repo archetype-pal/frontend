@@ -100,6 +100,7 @@ function listItem(slug: string, title: string, menuHeading: string | null): Page
 beforeEach(() => {
   mockState.tagline = 'Test corpus';
   mockState.enabledCategories = ['images'];
+  mockState.pathname = '/';
   mockState.siteFeatures = { sectionOrder: ['search'], enabledSections: ['search'] };
   mockState.push.mockClear();
   mockState.loadGlobalSuggestions.mockClear();
@@ -140,7 +141,6 @@ describe('<Header> search entry points', () => {
     mockState.pathname = '/search/images';
     renderHeader();
     expect(screen.getByRole('combobox').closest('.hidden')).not.toBeNull();
-    mockState.pathname = '/';
   });
 
   it('asks before a search leaves a page with unsaved changes', () => {

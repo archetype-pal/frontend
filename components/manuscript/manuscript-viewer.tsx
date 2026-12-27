@@ -86,6 +86,9 @@ interface ManuscriptViewerProps {
   capabilities?: ViewerCapabilities;
 }
 
+/** The room below a panel that starts 6rem down the screen and was moved by `y`. */
+const panelMaxHeight = (y: number) => `max(220px, calc(100dvh - 7rem - ${y}px))`;
+
 export default function ManuscriptViewer({
   imageId,
   mode = 'public',
@@ -965,6 +968,7 @@ export default function ManuscriptViewer({
       <AnnotationFilterPanel
         isOpen={isFilterPanelOpen}
         transform={`translate(${filterPanelDrag.pos.x}px, ${filterPanelDrag.pos.y}px)`}
+        maxHeight={panelMaxHeight(filterPanelDrag.pos.y)}
         dragHandleProps={filterPanelDrag.bindDrag}
         annotationsEnabled={annotationsEnabled}
         onToggleAnnotations={toggleAnnotations}
@@ -1000,6 +1004,7 @@ export default function ManuscriptViewer({
       <AnnotationSettingsPanel
         isOpen={isSettingsPanelOpen}
         transform={`translate(${settingsPanelDrag.pos.x}px, ${settingsPanelDrag.pos.y}px)`}
+        maxHeight={panelMaxHeight(settingsPanelDrag.pos.y)}
         dragHandleProps={settingsPanelDrag.bindDrag}
         viewerSettings={viewerSettings}
         showEditorSettings={canUseEditorSettings}
