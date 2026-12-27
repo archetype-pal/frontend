@@ -17,6 +17,7 @@ import { PublicDemoDraftEditor } from './popup/public-demo-draft-editor';
 import { StandardAnnotationEditor } from './popup/standard-annotation-editor';
 import { EditorialAnnotationEditor } from './popup/editorial-annotation-editor';
 import { PublicAnnotationView } from './popup/public-annotation-view';
+import { lacksSuggestedLetter } from '@/hooks/manuscript/use-shape-assist';
 import type { PopupAssist, PopupTab, SelectedComponentGroup } from './popup/types';
 
 interface AnnotationPopupCardProps {
@@ -153,10 +154,12 @@ export function AnnotationPopupCard({
 
   // Mirrors when each editor's OK button is enabled.
   const canConfirm =
-    isPublicDemoDraft ||
-    isStandardDraft ||
-    isEditorialDraft ||
-    ((isStandardExisting || isEditorialExisting) && hasLocalChanges);
+    !assist?.asking &&
+    !lacksSuggestedLetter(assist?.suggestion ?? null, draftAllographId) &&
+    (isPublicDemoDraft ||
+      isStandardDraft ||
+      isEditorialDraft ||
+      ((isStandardExisting || isEditorialExisting) && hasLocalChanges));
 
   const annotationKindLabel =
     isStandardDraft || isStandardExisting

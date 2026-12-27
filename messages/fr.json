@@ -184,6 +184,9 @@
       "is_annotated": "Décrit",
       "status": "Statut",
       "language": "Langue",
+      "granters": "Auteurs de l’acte",
+      "beneficiaries": "Bénéficiaires",
+      "witnesses": "Témoins",
       "places": "Lieux",
       "people": "Personnes",
       "ref": "Référence"

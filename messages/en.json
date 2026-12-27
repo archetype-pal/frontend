@@ -184,6 +184,9 @@
       "is_annotated": "Described",
       "status": "Status",
       "language": "Language",
+      "granters": "Granters",
+      "beneficiaries": "Beneficiaries",
+      "witnesses": "Witnesses",
       "places": "Places",
       "people": "People",
       "ref": "Reference"

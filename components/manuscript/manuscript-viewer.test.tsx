@@ -994,6 +994,82 @@ describe('ManuscriptViewer smoke test', () => {
       expect(screen.getByRole('button', { name: 'Reject' })).toBeTruthy();
     });
 
+    describe('confirming', () => {
+      const withHand = { ...draft, _meta: { ...draft._meta, handId: 3 } };
+      const { createViewerAnnotation, updateViewerAnnotation } = annotationServiceMocks;
+
+      beforeEach(() => {
+        authRef.current = true;
+        createViewerAnnotation.mockReset().mockResolvedValue({});
+        updateViewerAnnotation.mockClear();
+      });
+      afterEach(() => {
+        authRef.current = false;
+        localStorage.clear();
+      });
+
+      async function suggestOnDraft() {
+        glyphAssist.getAssistEnabled.mockResolvedValue(true);
+        render(<ManuscriptViewer imageId="4432" mode="editor" capabilities={EDITING_CAPS} />);
+        await screen.findByRole('button', { name: 'Image tools' });
+        act(() => {
+          annotoriousPropsRef.current!.exposeApi?.(mockViewerApi);
+          annotoriousPropsRef.current!.onSelect?.(withHand as never);
+        });
+        fireEvent.click(await screen.findByRole('button', { name: 'Suggest with AI' }));
+      }
+
+      it('accepts the suggestion on Enter from the image, as the button does', async () => {
+        await suggestOnDraft();
+        await screen.findByRole('button', { name: 'Accept' });
+
+        fireEvent.keyDown(document.body, { key: 'Enter' });
+
+        await waitFor(() => expect(createViewerAnnotation).toHaveBeenCalledTimes(1));
+        expect(createViewerAnnotation).toHaveBeenCalledWith(
+          expect.objectContaining({ suggestion: 77, allograph: allographA.id })
+        );
+      });
+
+      it('leaves the popup open on Enter while the model is being asked', async () => {
+        glyphAssist.suggestShape.mockReturnValue(new Promise(() => undefined));
+        await suggestOnDraft();
+        await waitFor(() => expect(glyphAssist.suggestShape).toHaveBeenCalled());
+
+        fireEvent.keyDown(document.body, { key: 'Enter' });
+        fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Enter' });
+        await act(async () => {});
+
+        expect(screen.getByRole('dialog')).toBeTruthy();
+        expect(glyphAssist.rejectSuggestion).not.toHaveBeenCalled();
+      });
+
+      it('saves the accepted annotation alone, and keeps what another popup holds', async () => {
+        localStorage.setItem('annotationViewerSettings', '{"allowMultipleBoxes":true}');
+        await suggestOnDraft();
+        const accept = await screen.findByRole('button', { name: 'Accept' });
+        act(() =>
+          annotoriousPropsRef.current!.onSelect?.({
+            ...withHand,
+            id: 'db:12',
+            _meta: { ...withHand._meta, allographId: allographA.id },
+          } as never)
+        );
+        await waitFor(() => expect(screen.getAllByRole('dialog')).toHaveLength(2));
+        const other = screen.getAllByRole('dialog').at(-1)!;
+        fireEvent.mouseDown(within(other).getByRole('tab', { name: 'Notes' }), { button: 0 });
+        fireEvent.change(await within(other).findByPlaceholderText('Type note'), {
+          target: { value: 'mine' },
+        });
+
+        fireEvent.click(accept);
+
+        await waitFor(() => expect(createViewerAnnotation).toHaveBeenCalledTimes(1));
+        expect(updateViewerAnnotation).not.toHaveBeenCalled();
+        await waitFor(() => expect(screen.getByRole('status').textContent).toBe('Unsaved1'));
+      });
+    });
+
     it('offers nothing to accept when the model named no letter', async () => {
       glyphAssist.suggestShape.mockResolvedValue({
         ...suggestion,

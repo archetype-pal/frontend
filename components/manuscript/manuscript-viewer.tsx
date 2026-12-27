@@ -46,7 +46,11 @@ import {
 } from '@/lib/manuscript-viewer-popup-utils';
 
 import { dbIdFromA9s } from '@/lib/anno-mapping';
-import { isSuggestionEdited, useShapeAssist } from '@/hooks/manuscript/use-shape-assist';
+import {
+  isSuggestionEdited,
+  lacksSuggestedLetter,
+  useShapeAssist,
+} from '@/hooks/manuscript/use-shape-assist';
 import type { PopupAssist } from '@/components/annotation/popup/types';
 import { useViewerAnnotationLoader } from '@/hooks/manuscript/use-viewer-annotation-loader';
 import { useImageAllographs } from '@/hooks/manuscript/use-image-allographs';
@@ -884,6 +888,8 @@ export default function ManuscriptViewer({
     }
   }, [activePopupRecord, allographNameById, canViewEditorialControls, handlePopupTabChange]);
 
+  // Set below: the popup's OK also accepts a suggestion, which needs what this hook returns.
+  const confirmPopupRef = React.useRef<(popupId: string) => void>(() => undefined);
   const {
     isShortcutsOpen,
     setIsShortcutsOpen,
@@ -904,6 +910,7 @@ export default function ManuscriptViewer({
     isPublicDemoMode,
     unsavedChanges,
     handleConfirmDraftAnnotation,
+    confirmPopup: (popupId) => confirmPopupRef.current(popupId),
     handleCreateAnnotation,
     handleDefaultZoom,
     handleDeleteTool,
@@ -938,9 +945,11 @@ export default function ManuscriptViewer({
   // then; an ordinary draft stays local until the toolbar's Save.
   const handleConfirmOrAcceptDraft = React.useCallback(
     (popupId: string) => {
-      const suggestion = getPopupById(popupId)?.suggestion;
-      if (!suggestion) return handleConfirmDraftAnnotation(popupId);
-      acceptedSuggestionRef.current = suggestion.id;
+      const accepted = getPopupById(popupId);
+      if (!accepted?.suggestion) return handleConfirmDraftAnnotation(popupId);
+      // Before anything closes: a reopened popup would no longer know the suggestion.
+      if (reportMissingDetails(annotationFromPopup(accepted))) return;
+      acceptedSuggestionRef.current = accepted.suggestion.id;
       // Saving closes every popup; what the others hold stays, unsaved.
       for (const popup of openPopups) {
         if (popup.id === popupId) continue;
@@ -950,13 +959,23 @@ export default function ManuscriptViewer({
       return handleSavePopupAnnotation(popupId);
     },
     [
+      annotationFromPopup,
       getPopupById,
       handleConfirmDraftAnnotation,
       handleSavePopupAnnotation,
       keepPopupValues,
       openPopups,
+      reportMissingDetails,
     ]
   );
+  React.useEffect(() => {
+    confirmPopupRef.current = (popupId) => {
+      const popup = getPopupById(popupId);
+      if (!popup || shapeAssist.isAsking(popupId)) return;
+      if (lacksSuggestedLetter(popup.suggestion ?? null, popup.draftAllographId)) return;
+      void handleConfirmOrAcceptDraft(popupId);
+    };
+  });
 
   // Closing a popup drops what is in its fields, so a suggestion is turned down with it.
   const handleClosePopup = React.useCallback(

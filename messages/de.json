@@ -184,6 +184,9 @@
       "is_annotated": "Beschrieben",
       "status": "Status",
       "language": "Sprache",
+      "granters": "Aussteller",
+      "beneficiaries": "Empfänger",
+      "witnesses": "Zeugen",
       "places": "Orte",
       "people": "Personen",
       "ref": "Referenz"
