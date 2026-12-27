@@ -56,6 +56,7 @@ export function LightboxImport({ onClose }: LightboxImportProps) {
 
       if (data.images && Array.isArray(data.images)) {
         const { saveAnnotation } = await import('@/lib/lightbox-db');
+        const imported: LightboxImage[] = [];
         for (let i = 0; i < data.images.length; i++) {
           const imgData = data.images[i] as Record<string, unknown>;
           const lightboxImage: LightboxImage = {
@@ -81,10 +82,12 @@ export function LightboxImport({ onClose }: LightboxImportProps) {
             updatedAt: Date.now(),
           };
           await saveImage(lightboxImage);
+          imported.push(lightboxImage);
           if (Array.isArray(imgData.annotations)) {
             for (const ann of imgData.annotations as Array<Record<string, unknown>>) {
               await saveAnnotation({
-                id: (ann.id as string) || newId('annotation'),
+                // Its own id: the exported one may still belong to the original here.
+                id: newId('annotation'),
                 imageId: lightboxImage.id,
                 shape: (ann.shape as LightboxAnnotation['shape']) ?? {
                   type: 'rect',
@@ -102,6 +105,13 @@ export function LightboxImport({ onClose }: LightboxImportProps) {
             }
           }
         }
+        useLightboxStore.setState((state) => ({
+          future: [],
+          images: new Map([
+            ...state.images,
+            ...imported.map((image) => [image.id, image] as const),
+          ]),
+        }));
       }
     } else if (data.images) {
       // Just images array

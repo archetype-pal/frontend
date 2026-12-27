@@ -16,7 +16,7 @@ import { env } from '@/lib/env';
 import {
   createWorkset,
   deleteWorkset,
-  getWorkset,
+  getMyWorkset,
   listMyWorksets,
   updateWorkset,
 } from '@/services/worksets';
@@ -168,7 +168,7 @@ export function LightboxSessionManager({ onClose, onLoad }: LightboxSessionManag
   const handleLoadWorkset = async (publicId: string) => {
     if (!isAuthenticated) return;
     try {
-      const detail = await getWorkset(publicId);
+      const detail = await getMyWorkset(publicId);
       if (!detail) {
         toast.error(t('session.toastWorksetNotFound'));
         return;

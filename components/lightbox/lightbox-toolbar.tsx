@@ -77,8 +77,8 @@ export function LightboxToolbar({
     moveDown,
     undo,
     redo,
-    historyIndex,
-    history,
+    past,
+    future,
   } = useLightboxStore();
   const selectedImages = useSelectedImages();
 
@@ -250,7 +250,7 @@ export function LightboxToolbar({
           variant="ghost"
           size="sm"
           onClick={undo}
-          disabled={historyIndex <= 0}
+          disabled={past.length === 0}
           className={DISABLED_HINT}
           title={t('toolbar.undo')}
         >
@@ -260,7 +260,7 @@ export function LightboxToolbar({
           variant="ghost"
           size="sm"
           onClick={redo}
-          disabled={historyIndex >= history.length - 1}
+          disabled={future.length === 0}
           className={DISABLED_HINT}
           title={t('toolbar.redo')}
         >

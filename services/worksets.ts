@@ -15,7 +15,19 @@ const BASE = '/api/v1/worksets/';
  * an unknown id both 404 for non-owners.
  */
 export async function getWorkset(publicId: string): Promise<WorksetDetail | null> {
-  const response = await apiFetch(`${BASE}${encodeURIComponent(publicId)}/`, { cache: 'no-store' });
+  return readWorkset(
+    await apiFetch(`${BASE}${encodeURIComponent(publicId)}/`, { cache: 'no-store' })
+  );
+}
+
+/** The same for the signed-in user, whose own worksets may be Private. */
+export async function getMyWorkset(publicId: string): Promise<WorksetDetail | null> {
+  return readWorkset(
+    await proxyFetch(`${BASE}${encodeURIComponent(publicId)}/`, { cache: 'no-store' })
+  );
+}
+
+async function readWorkset(response: Response): Promise<WorksetDetail | null> {
   // Only a genuine 404 means "unknown or private" → null (→ notFound()).
   // A transient 5xx/429 must NOT masquerade as a deleted workset on a citable
   // URL, so surface it as an error for the caller's error boundary instead.

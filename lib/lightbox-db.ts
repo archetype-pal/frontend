@@ -205,20 +205,20 @@ export async function deleteWorkspace(id: string): Promise<void> {
 }
 
 /**
- * Atomically replace the entire persisted working set with the given workspaces
- * and images. Used when loading a saved session / imported workset so the load
- * fully REPLACES the previously-persisted state instead of merging into it
- * (otherwise reloads resurrect a union of every session ever opened). Runs in a
- * single transaction so initialize() can never observe a half-cleared state.
+ * Store the workspaces of a saved session or workset beside the reader's others. A workspace
+ * that is already there is replaced, its images included. One transaction, so initialize()
+ * never sees half of it.
  */
-export async function replaceWorkingSet(
+export async function putWorkspaces(
   workspaces: LightboxWorkspace[],
   images: LightboxImage[]
 ): Promise<void> {
   const database = getDb();
   await database.transaction('rw', database.workspaces, database.images, async () => {
-    await database.workspaces.clear();
-    await database.images.clear();
+    await database.images
+      .where('workspaceId')
+      .anyOf(workspaces.map((workspace) => workspace.id))
+      .delete();
     await database.workspaces.bulkPut(workspaces);
     await database.images.bulkPut(images);
   });

@@ -14,6 +14,8 @@ import type { WorksetPayload } from '@/types/workset';
 import { getCollectionItemTypeLabel, getCollectionManuscriptLabel } from '@/lib/collection-display';
 import { errorMessage } from '@/lib/error-message';
 
+type LightboxImages = Map<string, LightboxImage>;
+
 export interface LightboxState {
   // Current workspace
   currentWorkspaceId: string | null;
@@ -30,12 +32,9 @@ export interface LightboxState {
   showAnnotations: boolean;
   showGrid: boolean;
 
-  // History for undo/redo
-  history: Array<{
-    workspaces: LightboxWorkspace[];
-    images: Map<string, LightboxImage>;
-  }>;
-  historyIndex: number;
+  // Undo and redo: the images before and after the current step, nearest last.
+  past: LightboxImages[];
+  future: LightboxImages[];
 
   // Actions
   initialize: () => Promise<void>;
@@ -60,10 +59,9 @@ export interface LightboxState {
   loadSession: (sessionId: string) => Promise<void>;
   /**
    * Hydrate the store from a server workset payload. `persist` writes the
-   * workspaces/images into Dexie (used when the OWNER loads a workset to keep
-   * editing); the public read-only citable view passes `persist: false` so the
-   * viewed workset stays ephemeral and never clobbers the visitor's own
-   * local lightbox.
+   * workspaces/images into Dexie beside the reader's own (used to keep editing a
+   * workset); the public read-only citable view passes `persist: false` so the
+   * viewed workset stays ephemeral.
    */
   loadWorksetPayload: (payload: WorksetPayload, options?: { persist?: boolean }) => Promise<void>;
   setShowAnnotations: (show: boolean) => void;
@@ -183,6 +181,34 @@ function swapZIndex(get: () => LightboxState, imageId: string, direction: 1 | -1
   state.updateImage(swapId, { position: { ...swapImg.position, zIndex: image.position.zIndex } });
 }
 
+/** Loaded workspaces beside the ones already open, with the first of them current. */
+function addWorkspaces(
+  open: { workspaces: LightboxWorkspace[]; images: LightboxImages },
+  loaded: { workspaces: LightboxWorkspace[]; images: LightboxImage[] }
+) {
+  const ids = new Set(loaded.workspaces.map((workspace) => workspace.id));
+  const kept = [...open.images.values()].filter((image) => !ids.has(image.workspaceId));
+  return {
+    workspaces: [...open.workspaces.filter((w) => !ids.has(w.id)), ...loaded.workspaces],
+    images: new Map([...kept, ...loaded.images].map((image) => [image.id, image])),
+    currentWorkspaceId: loaded.workspaces[0]?.id ?? null,
+    selectedImageIds: new Set<string>(),
+    // Undoing past the load would take the loaded workspace away again.
+    past: [],
+    future: [],
+  };
+}
+
+/** Store what undo or redo changed. */
+async function persistStep(before: LightboxImages, after: LightboxImages): Promise<void> {
+  const changed = [...after.values()].filter((image) => before.get(image.id) !== image);
+  const removed = [...before.keys()].filter((id) => !after.has(id));
+  // A slider's write that is still waiting would put the undone value back.
+  [...changed.map((image) => image.id), ...removed].forEach((id) => pendingPersist.delete(id));
+  const { saveImage, deleteImage } = await import('@/lib/lightbox-db');
+  await Promise.all([...changed.map(saveImage), ...removed.map(deleteImage)]);
+}
+
 export const useLightboxStore = create<LightboxState>((set, get) => ({
   currentWorkspaceId: null,
   workspaces: [],
@@ -193,8 +219,8 @@ export const useLightboxStore = create<LightboxState>((set, get) => ({
   zoom: 1,
   showAnnotations: false,
   showGrid: false,
-  history: [],
-  historyIndex: -1,
+  past: [],
+  future: [],
 
   initialize: async () => {
     set({ isLoading: true });
@@ -204,6 +230,8 @@ export const useLightboxStore = create<LightboxState>((set, get) => ({
         workspaces,
         images,
         currentWorkspaceId: workspaces.length > 0 ? workspaces[0].id : null,
+        past: [],
+        future: [],
         isLoading: false,
       });
     } catch (error) {
@@ -219,8 +247,6 @@ export const useLightboxStore = create<LightboxState>((set, get) => ({
   },
 
   createWorkspace: async (name) => {
-    get().saveHistory();
-
     const workspaceId = createWorkspaceId();
     const workspace: LightboxWorkspace = {
       id: workspaceId,
@@ -260,6 +286,8 @@ export const useLightboxStore = create<LightboxState>((set, get) => ({
         images,
         currentWorkspaceId:
           state.currentWorkspaceId === workspaceId ? null : state.currentWorkspaceId,
+        past: [],
+        future: [],
       };
     });
   },
@@ -432,7 +460,7 @@ export const useLightboxStore = create<LightboxState>((set, get) => ({
       const workspaces = updatedWorkspace
         ? state.workspaces.map((w) => (w.id === workspaceId ? updatedWorkspace : w))
         : state.workspaces;
-      return { images, workspaces };
+      return { images, workspaces, future: [] };
     });
 
     return imageId;
@@ -576,27 +604,9 @@ export const useLightboxStore = create<LightboxState>((set, get) => ({
         throw new Error('Session not found');
       }
 
-      // Replace the persisted working set with the session's data (atomically),
-      // rather than merging via per-row put — otherwise any workspace/image that
-      // belongs to the previous set but not this session stays orphaned in Dexie
-      // and resurfaces on the next reload (initialize() reads ALL workspaces).
-      const { replaceWorkingSet } = await import('@/lib/lightbox-db');
-      await replaceWorkingSet(session.workspaces, session.images);
-
-      const imagesMap = new Map<string, LightboxImage>();
-      for (const image of session.images) {
-        imagesMap.set(image.id, image);
-      }
-
-      // Set first workspace as current
-      const firstWorkspaceId = session.workspaces[0]?.id || null;
-
-      set({
-        workspaces: session.workspaces,
-        images: imagesMap,
-        currentWorkspaceId: firstWorkspaceId,
-        isLoading: false,
-      });
+      const { putWorkspaces } = await import('@/lib/lightbox-db');
+      await putWorkspaces(session.workspaces, session.images);
+      set((state) => ({ ...addWorkspaces(state, session), isLoading: false }));
     } catch (error) {
       set({
         error: errorMessage(error, 'Failed to load session'),
@@ -613,24 +623,17 @@ export const useLightboxStore = create<LightboxState>((set, get) => ({
       const images = payload?.images ?? [];
 
       if (persist) {
-        // Replace (not merge) the persisted working set so loading a workset
-        // fully supplants the local lightbox instead of unioning with whatever
-        // workspaces/images were already persisted (which would resurface on
-        // the next reload via initialize()).
-        const { replaceWorkingSet } = await import('@/lib/lightbox-db');
-        await replaceWorkingSet(workspaces, images);
+        const { putWorkspaces } = await import('@/lib/lightbox-db');
+        await putWorkspaces(workspaces, images);
       }
 
-      const imagesMap = new Map<string, LightboxImage>();
-      for (const image of images) imagesMap.set(image.id, image);
-
-      set({
-        workspaces,
-        images: imagesMap,
-        currentWorkspaceId: workspaces[0]?.id ?? null,
-        selectedImageIds: new Set(),
+      set((state) => ({
+        ...addWorkspaces(persist ? state : { workspaces: [], images: new Map() }, {
+          workspaces,
+          images,
+        }),
         isLoading: false,
-      });
+      }));
     } catch (error) {
       set({
         error: errorMessage(error, 'Failed to load workset'),
@@ -680,46 +683,26 @@ export const useLightboxStore = create<LightboxState>((set, get) => ({
   moveDown: (imageId) => swapZIndex(get, imageId, -1),
 
   saveHistory: () => {
-    const state = get();
-    const snapshot = {
-      workspaces: JSON.parse(JSON.stringify(state.workspaces)),
-      images: new Map(state.images),
-    };
-
-    set((state) => {
-      const newHistory = state.history.slice(0, state.historyIndex + 1);
-      newHistory.push(snapshot);
-      // Keep last 50 history entries
-      const trimmedHistory = newHistory.slice(-50);
-      return {
-        history: trimmedHistory,
-        historyIndex: trimmedHistory.length - 1,
-      };
-    });
+    // Keep the last 50 steps.
+    set((state) => ({ past: [...state.past, state.images].slice(-50), future: [] }));
   },
 
   undo: () => {
-    const state = get();
-    if (state.historyIndex >= 0 && state.history[state.historyIndex]) {
-      const prevState = state.history[state.historyIndex];
-      set({
-        workspaces: prevState.workspaces,
-        images: prevState.images,
-        historyIndex: state.historyIndex - 1,
-      });
-    }
+    const { images, past, future } = get();
+    const previous = past.at(-1);
+    if (!previous) return;
+    // Adding an image is no step of its own, so what was added since stays.
+    const restored = new Map([...images, ...previous]);
+    set({ images: restored, past: past.slice(0, -1), future: [...future, images] });
+    void persistStep(images, restored);
   },
 
   redo: () => {
-    const state = get();
-    if (state.historyIndex < state.history.length - 1) {
-      const nextState = state.history[state.historyIndex + 1];
-      set({
-        workspaces: nextState.workspaces,
-        images: nextState.images,
-        historyIndex: state.historyIndex + 1,
-      });
-    }
+    const { images, past, future } = get();
+    const next = future.at(-1);
+    if (!next) return;
+    set({ images: next, past: [...past, images], future: future.slice(0, -1) });
+    void persistStep(images, next);
   },
 }));
 

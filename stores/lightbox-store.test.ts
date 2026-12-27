@@ -1,16 +1,30 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { LightboxImage } from '@/lib/lightbox-db';
+vi.mock('@/lib/lightbox-db', () => ({
+  saveImage: vi.fn(async () => undefined),
+  deleteImage: vi.fn(async () => undefined),
+  putWorkspaces: vi.fn(async () => undefined),
+  getSession: vi.fn(),
+}));
+
+import {
+  deleteImage,
+  getSession,
+  putWorkspaces,
+  saveImage,
+  type LightboxImage,
+  type LightboxWorkspace,
+} from '@/lib/lightbox-db';
 import { useLightboxStore } from './lightbox-store';
 
-function image(id: string, zIndex: number): LightboxImage {
+function image(id: string, zIndex: number, workspaceId = 'ws'): LightboxImage {
   return {
     id,
     originalId: 1,
     type: 'image',
     imageUrl: `https://example.test/${id}`,
     metadata: {},
-    workspaceId: 'ws',
+    workspaceId,
     position: { x: 0, y: 0, zIndex },
     size: { width: 100, height: 100 },
     transform: {
@@ -35,14 +49,26 @@ function zOrder(): Record<string, number> {
   return out;
 }
 
+const workspace = (id: string): LightboxWorkspace => ({
+  id,
+  name: id,
+  images: [],
+  createdAt: 0,
+  updatedAt: 0,
+});
+
 beforeEach(() => {
+  vi.clearAllMocks();
   useLightboxStore.setState({
+    workspaces: [workspace('ws')],
+    currentWorkspaceId: 'ws',
     images: new Map([
       ['a', image('a', 1)],
       ['b', image('b', 5)],
       ['c', image('c', 9)],
     ]),
-    history: [],
+    past: [],
+    future: [],
     // The real updateImage also writes the row to IndexedDB, which Node has no
     // window for; the swap under test only needs the in-memory half.
     updateImage: async (imageId, updates) => {
@@ -75,5 +101,80 @@ describe('moveUp / moveDown', () => {
   it('ignores an unknown image', () => {
     useLightboxStore.getState().moveUp('nope');
     expect(zOrder()).toEqual({ a: 1, b: 5, c: 9 });
+  });
+});
+
+describe('undo / redo', () => {
+  const ids = () => [...useLightboxStore.getState().images.keys()].sort();
+  const store = () => useLightboxStore.getState();
+
+  it('redoes the last action after undoing it, and stores both', async () => {
+    store().moveUp('a');
+    store().undo();
+    expect(zOrder()).toEqual({ a: 1, b: 5, c: 9 });
+    await vi.waitFor(() => expect(saveImage).toHaveBeenCalledTimes(2));
+
+    store().redo();
+    expect(zOrder()).toEqual({ a: 5, b: 1, c: 9 });
+    await vi.waitFor(() => expect(saveImage).toHaveBeenCalledTimes(4));
+    expect(deleteImage).not.toHaveBeenCalled();
+  });
+
+  it('writes a removed image back on undo, and removes it again on redo', async () => {
+    await store().removeImage('b');
+    vi.mocked(deleteImage).mockClear();
+
+    store().undo();
+    expect(ids()).toEqual(['a', 'b', 'c']);
+    await vi.waitFor(() =>
+      expect(vi.mocked(saveImage).mock.calls.map(([saved]) => saved.id)).toEqual(['b'])
+    );
+
+    store().redo();
+    expect(ids()).toEqual(['a', 'c']);
+    await vi.waitFor(() => expect(deleteImage).toHaveBeenCalledTimes(1));
+  });
+
+  it('keeps an image that was added after the undone step', () => {
+    store().moveUp('a');
+    useLightboxStore.setState((s) => ({ images: new Map(s.images).set('d', image('d', 12)) }));
+    store().undo();
+    expect(zOrder()).toEqual({ a: 1, b: 5, c: 9, d: 12 });
+  });
+});
+
+describe('loading a session or workset', () => {
+  const loaded = { workspaces: [workspace('new')], images: [image('n', 1, 'new')] };
+  const names = () => useLightboxStore.getState().workspaces.map((w) => w.id);
+
+  it('keeps the other workspaces and opens the loaded one', async () => {
+    vi.mocked(getSession).mockResolvedValue({
+      id: 's',
+      name: 's',
+      createdAt: 0,
+      updatedAt: 0,
+      ...loaded,
+    });
+    await useLightboxStore.getState().loadSession('s');
+
+    expect(names()).toEqual(['ws', 'new']);
+    expect([...useLightboxStore.getState().images.keys()]).toEqual(['a', 'b', 'c', 'n']);
+    expect(useLightboxStore.getState().currentWorkspaceId).toBe('new');
+    expect(putWorkspaces).toHaveBeenCalledWith(loaded.workspaces, loaded.images);
+  });
+
+  it('replaces a workspace that is already open, its images included', async () => {
+    const payload = { schema_version: 2, workspaces: [workspace('ws')], images: [image('b', 1)] };
+    await useLightboxStore.getState().loadWorksetPayload(payload, { persist: true });
+
+    expect(names()).toEqual(['ws']);
+    expect(zOrder()).toEqual({ b: 1 });
+  });
+
+  it('shows only the workset, and stores nothing, on its public page', async () => {
+    await useLightboxStore.getState().loadWorksetPayload({ schema_version: 2, ...loaded });
+
+    expect(names()).toEqual(['new']);
+    expect(putWorkspaces).not.toHaveBeenCalled();
   });
 });
