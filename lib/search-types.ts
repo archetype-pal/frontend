@@ -145,7 +145,6 @@ export const SEARCH_RESULT_CONFIG = {
       { key: 'type', render: 'checkbox' },
       { key: 'repository_city', render: 'checkbox' },
       { key: 'repository_name', render: 'checkbox' },
-      { key: 'status', render: 'checkbox' },
       { key: 'language', render: 'checkbox' },
       { key: 'places', render: 'checkbox' },
       { key: 'people', render: 'checkbox' },
@@ -171,7 +170,6 @@ export const SEARCH_RESULT_CONFIG = {
       { key: 'text_date', render: 'range' },
       { key: 'text_type', render: 'checkbox' },
       { key: 'clause_type', render: 'checkbox' },
-      { key: 'status', render: 'checkbox' },
     ],
   },
   people: {
@@ -194,7 +192,6 @@ export const SEARCH_RESULT_CONFIG = {
       { key: 'text_date', render: 'range' },
       { key: 'text_type', render: 'checkbox' },
       { key: 'person_type', render: 'checkbox' },
-      { key: 'status', render: 'checkbox' },
     ],
   },
   places: {
@@ -217,7 +214,6 @@ export const SEARCH_RESULT_CONFIG = {
       { key: 'text_date', render: 'range' },
       { key: 'text_type', render: 'checkbox' },
       { key: 'place_type', render: 'checkbox' },
-      { key: 'status', render: 'checkbox' },
     ],
   },
 } as const satisfies Record<ResultType, SearchResultConfig>;
