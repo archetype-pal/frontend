@@ -78,7 +78,7 @@ export function AnnotationSettingsPanel({
       aria-modal={false}
       aria-label="Annotation settings"
       data-resizable-panel
-      className="fixed right-4 top-24 z-40 flex max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-lg border bg-background shadow-lg max-sm:top-[calc(var(--site-header-h,0px)+0.5rem)] max-sm:max-h-[calc(100dvh-var(--site-header-h,0px)-1.5rem)]! max-sm:transform-none!"
+      className="fixed right-4 top-[min(346px,calc(100dvh-236px))] z-40 flex max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-lg border bg-background shadow-lg max-sm:top-[calc(var(--site-header-h,0px)+0.5rem)] max-sm:max-h-[calc(100dvh-var(--site-header-h,0px)-1.5rem)]! max-sm:transform-none!"
       style={{
         transform,
         width: width ?? 360,

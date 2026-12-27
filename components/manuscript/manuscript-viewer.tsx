@@ -86,11 +86,11 @@ interface ManuscriptViewerProps {
   capabilities?: ViewerCapabilities;
 }
 
-/** Where a panel stands that starts 6rem down the screen, and its room there: always 220px or more. */
+/** Where a panel stands after a drag from its `top` (in its classes), and its room there. */
 function panelPlacement({ x, y }: { x: number; y: number }) {
   return {
-    transform: `translate(${x}px, min(${y}px, calc(100dvh - 7rem - 220px)))`,
-    maxHeight: `max(220px, calc(100dvh - 7rem - ${y}px))`,
+    transform: `translate(${x}px, ${y}px)`,
+    maxHeight: `max(220px, calc(100dvh - 1rem - min(346px, 100dvh - 236px) - ${y}px))`,
   };
 }
 
@@ -208,8 +208,8 @@ export default function ManuscriptViewer({
 
   // ---- Drag hooks (move) ----
   const allographDialogDrag = useDraggablePosition({ x: 40, y: 60 });
-  const filterPanelDrag = useDraggablePosition({ x: 0, y: 250 });
-  const settingsPanelDrag = useDraggablePosition({ x: 0, y: 250 });
+  const filterPanelDrag = useDraggablePosition({ x: 0, y: 0 });
+  const settingsPanelDrag = useDraggablePosition({ x: 0, y: 0 });
 
   // ---- Resize hooks (corner grip; persisted per-panel) ----
   const filterPanelResize = useResizable({
