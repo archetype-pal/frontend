@@ -86,6 +86,14 @@ interface ManuscriptViewerProps {
   capabilities?: ViewerCapabilities;
 }
 
+/** Where a panel stands after a drag from its `top` (in its classes), and its room there. */
+function panelPlacement({ x, y }: { x: number; y: number }) {
+  return {
+    transform: `translate(${x}px, ${y}px)`,
+    maxHeight: `max(220px, calc(100dvh - 1rem - min(346px, 100dvh - 236px) - ${y}px))`,
+  };
+}
+
 export default function ManuscriptViewer({
   imageId,
   mode = 'public',
@@ -199,9 +207,9 @@ export default function ManuscriptViewer({
   });
 
   // ---- Drag hooks (move) ----
-  const allographDialogDrag = useDraggablePosition({ x: 300, y: 60 });
-  const filterPanelDrag = useDraggablePosition({ x: 0, y: 250 });
-  const settingsPanelDrag = useDraggablePosition({ x: 0, y: 250 });
+  const allographDialogDrag = useDraggablePosition({ x: 40, y: 60 });
+  const filterPanelDrag = useDraggablePosition({ x: 0, y: 0 });
+  const settingsPanelDrag = useDraggablePosition({ x: 0, y: 0 });
 
   // ---- Resize hooks (corner grip; persisted per-panel) ----
   const filterPanelResize = useResizable({
@@ -956,15 +964,13 @@ export default function ManuscriptViewer({
       }
     >
       {isFullScreen ? (
-        <div className="fixed top-0 left-0 right-0 z-40 bg-card/95 backdrop-blur border-b">
-          {annotationHeader}
-        </div>
+        <div className="relative z-40 bg-card/95 backdrop-blur border-b">{annotationHeader}</div>
       ) : (
         annotationHeader
       )}
       <AnnotationFilterPanel
         isOpen={isFilterPanelOpen}
-        transform={`translate(${filterPanelDrag.pos.x}px, ${filterPanelDrag.pos.y}px)`}
+        {...panelPlacement(filterPanelDrag.pos)}
         dragHandleProps={filterPanelDrag.bindDrag}
         annotationsEnabled={annotationsEnabled}
         onToggleAnnotations={toggleAnnotations}
@@ -999,7 +1005,7 @@ export default function ManuscriptViewer({
 
       <AnnotationSettingsPanel
         isOpen={isSettingsPanelOpen}
-        transform={`translate(${settingsPanelDrag.pos.x}px, ${settingsPanelDrag.pos.y}px)`}
+        {...panelPlacement(settingsPanelDrag.pos)}
         dragHandleProps={settingsPanelDrag.bindDrag}
         viewerSettings={viewerSettings}
         showEditorSettings={canUseEditorSettings}
@@ -1020,7 +1026,7 @@ export default function ManuscriptViewer({
       <AllographGalleryDialog
         open={isAllographModalOpen}
         onOpenChange={handleAllographDialogOpenChange}
-        transform={`translate(calc(-50% + ${allographDialogDrag.pos.x}px), calc(-50% + ${allographDialogDrag.pos.y}px))`}
+        transform={`translate(${allographDialogDrag.pos.x}px, ${allographDialogDrag.pos.y}px)`}
         dragHandleProps={allographDialogDrag.bindDrag}
         activeAllographLabel={activeAllographLabel}
         activeHandLabel={activeHandLabel}
@@ -1046,7 +1052,7 @@ export default function ManuscriptViewer({
       {/* min-h-0 is load-bearing: without it this flex child's min-height:auto
           lets it grow to its content's intrinsic height (the image / the editor
           min-heights), overflowing the viewport and spilling over the footer. */}
-      <div className={cn('relative flex min-h-0 flex-1', isFullScreen && 'mt-20')}>
+      <div className="relative flex min-h-0 flex-1">
         <div
           className={cn(
             // gap-0: the text-panel splitter provides the divider between canvas

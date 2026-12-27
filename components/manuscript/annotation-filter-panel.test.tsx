@@ -11,6 +11,7 @@ it.each([
   render(
     <AnnotationFilterPanel
       isOpen
+      maxHeight="80vh"
       transform=""
       annotationsEnabled
       onToggleAnnotations={noop}

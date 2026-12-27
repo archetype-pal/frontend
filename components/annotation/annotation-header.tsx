@@ -233,7 +233,7 @@ export function AnnotationHeader({
         </div>
 
         {/* Active hand + page-level tools */}
-        <div className="flex items-center gap-x-3 gap-y-2">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
           {hands.length > 0 && (
             <div className="flex items-center gap-1.5">
               {singleHand ? (

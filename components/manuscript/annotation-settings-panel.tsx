@@ -17,6 +17,8 @@ import { useOnEscape } from '@/hooks/use-on-escape';
 interface AnnotationSettingsPanelProps {
   isOpen: boolean;
   transform: string;
+  /** The room below the panel where it stands. Phones have their own, in its classes. */
+  maxHeight: string;
   dragHandleProps?: React.HTMLAttributes<HTMLDivElement>;
   viewerSettings: AnnotationViewerSettings;
   showEditorSettings?: boolean;
@@ -50,6 +52,7 @@ const TEXT_DISPLAY_OPTIONS: Array<{ value: TextDisplayMode; label: string }> = [
 export function AnnotationSettingsPanel({
   isOpen,
   transform,
+  maxHeight,
   dragHandleProps,
   viewerSettings,
   showEditorSettings = false,
@@ -75,12 +78,12 @@ export function AnnotationSettingsPanel({
       aria-modal={false}
       aria-label="Annotation settings"
       data-resizable-panel
-      className="fixed right-4 top-24 z-40 flex max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-lg border bg-background shadow-lg"
+      className="fixed right-4 top-[min(346px,calc(100dvh-236px))] z-40 flex max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-lg border bg-background shadow-lg max-sm:top-[calc(var(--site-header-h,0px)+0.5rem)] max-sm:max-h-[calc(100dvh-var(--site-header-h,0px)-1.5rem)]! max-sm:transform-none!"
       style={{
         transform,
         width: width ?? 360,
         height,
-        maxHeight: height ? undefined : 'calc(100dvh - 7rem)',
+        maxHeight,
       }}
     >
       <PanelHeader

@@ -454,10 +454,9 @@ export default function Header({
                 <div
                   className={cn(
                     'relative w-full lg:flex-1 lg:min-w-40 lg:max-w-72 xl:max-w-80',
-                    // On the search page the page itself owns a prominent search
-                    // field, so the desktop nav search would be a confusing
-                    // second box. Keep it on mobile, where the page header has none.
-                    isOnSearchPage && 'lg:hidden'
+                    // The search page has its own search field (in the Filters sheet
+                    // on a phone), and this one would not take any typing there.
+                    isOnSearchPage && 'hidden'
                   )}
                 >
                   <KeywordSearchInput
