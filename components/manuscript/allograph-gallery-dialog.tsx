@@ -51,7 +51,7 @@ export function AllographGalleryDialog({
           transform,
           width: width ?? 520,
           height,
-          maxHeight: height ? undefined : '72vh',
+          maxHeight: height ? 'calc(100dvh - 8.5rem)' : '72vh',
         }}
         onOpenAutoFocus={(e) => e.preventDefault()}
         onPointerDownOutside={(e) => e.preventDefault()}

@@ -86,8 +86,13 @@ interface ManuscriptViewerProps {
   capabilities?: ViewerCapabilities;
 }
 
-/** The room below a panel that starts 6rem down the screen and was moved by `y`. */
-const panelMaxHeight = (y: number) => `max(220px, calc(100dvh - 7rem - ${y}px))`;
+/** Where a panel stands that starts 6rem down the screen, and its room there: always 220px or more. */
+function panelPlacement({ x, y }: { x: number; y: number }) {
+  return {
+    transform: `translate(${x}px, min(${y}px, calc(100dvh - 7rem - 220px)))`,
+    maxHeight: `max(220px, calc(100dvh - 7rem - ${y}px))`,
+  };
+}
 
 export default function ManuscriptViewer({
   imageId,
@@ -959,16 +964,13 @@ export default function ManuscriptViewer({
       }
     >
       {isFullScreen ? (
-        <div className="fixed top-0 left-0 right-0 z-40 bg-card/95 backdrop-blur border-b">
-          {annotationHeader}
-        </div>
+        <div className="relative z-40 bg-card/95 backdrop-blur border-b">{annotationHeader}</div>
       ) : (
         annotationHeader
       )}
       <AnnotationFilterPanel
         isOpen={isFilterPanelOpen}
-        transform={`translate(${filterPanelDrag.pos.x}px, ${filterPanelDrag.pos.y}px)`}
-        maxHeight={panelMaxHeight(filterPanelDrag.pos.y)}
+        {...panelPlacement(filterPanelDrag.pos)}
         dragHandleProps={filterPanelDrag.bindDrag}
         annotationsEnabled={annotationsEnabled}
         onToggleAnnotations={toggleAnnotations}
@@ -1003,8 +1005,7 @@ export default function ManuscriptViewer({
 
       <AnnotationSettingsPanel
         isOpen={isSettingsPanelOpen}
-        transform={`translate(${settingsPanelDrag.pos.x}px, ${settingsPanelDrag.pos.y}px)`}
-        maxHeight={panelMaxHeight(settingsPanelDrag.pos.y)}
+        {...panelPlacement(settingsPanelDrag.pos)}
         dragHandleProps={settingsPanelDrag.bindDrag}
         viewerSettings={viewerSettings}
         showEditorSettings={canUseEditorSettings}
@@ -1051,7 +1052,7 @@ export default function ManuscriptViewer({
       {/* min-h-0 is load-bearing: without it this flex child's min-height:auto
           lets it grow to its content's intrinsic height (the image / the editor
           min-heights), overflowing the viewport and spilling over the footer. */}
-      <div className={cn('relative flex min-h-0 flex-1', isFullScreen && 'mt-20')}>
+      <div className="relative flex min-h-0 flex-1">
         <div
           className={cn(
             // gap-0: the text-panel splitter provides the divider between canvas
