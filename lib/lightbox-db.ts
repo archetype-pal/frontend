@@ -178,11 +178,26 @@ export async function getWorkspaceImages(workspaceId: string): Promise<LightboxI
   return await getDb().images.where('workspaceId').equals(workspaceId).toArray();
 }
 
-export async function deleteImage(id: string): Promise<void> {
+/** What was drawn on or cropped from an image. */
+export interface LightboxImageWork {
+  annotations: LightboxAnnotation[];
+  regions: LightboxRegion[];
+}
+
+/** Deletes an image with its drawings and crops, and returns those so they can be put back. */
+export async function deleteImage(id: string): Promise<LightboxImageWork> {
   const database = getDb();
+  const annotations = await database.annotations.where('imageId').equals(id).toArray();
+  const regions = await database.regions.where('imageId').equals(id).toArray();
   await database.images.delete(id);
-  await database.annotations.where('imageId').equals(id).delete();
-  await database.regions.where('imageId').equals(id).delete();
+  await database.annotations.bulkDelete(annotations.map((annotation) => annotation.id));
+  await database.regions.bulkDelete(regions.map((region) => region.id));
+  return { annotations, regions };
+}
+
+export async function saveImageWork({ annotations, regions }: LightboxImageWork): Promise<void> {
+  await getDb().annotations.bulkPut(annotations);
+  await getDb().regions.bulkPut(regions);
 }
 
 export async function saveWorkspace(workspace: LightboxWorkspace): Promise<string> {
@@ -222,6 +237,16 @@ export async function putWorkspaces(
     await database.workspaces.bulkPut(workspaces);
     await database.images.bulkPut(images);
   });
+}
+
+/** Whether `putWorkspaces` would overwrite or drop an image as it is stored now. */
+export async function wouldReplaceWork(
+  workspaces: LightboxWorkspace[],
+  images: LightboxImage[]
+): Promise<boolean> {
+  const loaded = new Map(images.map((image) => [image.id, image.updatedAt]));
+  const stored = await Promise.all(workspaces.map(({ id }) => getWorkspaceImages(id)));
+  return stored.flat().some((image) => loaded.get(image.id) !== image.updatedAt);
 }
 
 export async function saveSession(session: LightboxSession): Promise<string> {

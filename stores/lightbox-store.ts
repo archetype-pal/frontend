@@ -7,7 +7,7 @@ import {
   fetchIiifImageInfo,
   coordinatesFromGeoJson,
 } from '@/utils/iiif';
-import type { LightboxImage, LightboxWorkspace } from '@/lib/lightbox-db';
+import type { LightboxImage, LightboxImageWork, LightboxWorkspace } from '@/lib/lightbox-db';
 import type { GraphListItem, ImageListItem } from '@/types/search';
 import type { CollectionItem } from '@/contexts/collection-context';
 import type { WorksetPayload } from '@/types/workset';
@@ -167,6 +167,7 @@ function swapZIndex(get: () => LightboxState, imageId: string, direction: 1 | -1
   let bestZ = direction > 0 ? Infinity : -Infinity;
   let swapId: string | null = null;
   state.images.forEach((img, id) => {
+    if (img.workspaceId !== image.workspaceId) return;
     const z = img.position.zIndex;
     const beyond = direction > 0 ? z > image.position.zIndex : z < image.position.zIndex;
     const closer = direction > 0 ? z < bestZ : z > bestZ;
@@ -199,14 +200,24 @@ function addWorkspaces(
   };
 }
 
+// The drawings and crops of images deleted since the page opened, for undo.
+const deletedWork = new Map<string, LightboxImageWork>();
+
 /** Store what undo or redo changed. */
 async function persistStep(before: LightboxImages, after: LightboxImages): Promise<void> {
   const changed = [...after.values()].filter((image) => before.get(image.id) !== image);
   const removed = [...before.keys()].filter((id) => !after.has(id));
   // A slider's write that is still waiting would put the undone value back.
   [...changed.map((image) => image.id), ...removed].forEach((id) => pendingPersist.delete(id));
-  const { saveImage, deleteImage } = await import('@/lib/lightbox-db');
-  await Promise.all([...changed.map(saveImage), ...removed.map(deleteImage)]);
+  const { saveImage, deleteImage, saveImageWork } = await import('@/lib/lightbox-db');
+  await Promise.all([
+    ...changed.map(async (image) => {
+      const work = before.has(image.id) ? undefined : deletedWork.get(image.id);
+      if (work) await saveImageWork(work);
+      await saveImage(image);
+    }),
+    ...removed.map(async (id) => deletedWork.set(id, await deleteImage(id))),
+  ]);
 }
 
 export const useLightboxStore = create<LightboxState>((set, get) => ({
@@ -478,7 +489,7 @@ export const useLightboxStore = create<LightboxState>((set, get) => ({
     get().saveHistory();
 
     const { deleteImage } = await import('@/lib/lightbox-db');
-    await deleteImage(imageId);
+    deletedWork.set(imageId, await deleteImage(imageId));
 
     set((state) => {
       const images = new Map(state.images);

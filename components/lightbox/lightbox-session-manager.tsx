@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Cloud, FolderOpen, Globe, Link2, Lock, Save, Trash2, X } from 'lucide-react';
 import { useLightboxStore, useWorkspaceImages } from '@/stores/lightbox-store';
-import { saveSession, getAllSessions, deleteSession } from '@/lib/lightbox-db';
+import { saveSession, getAllSessions, deleteSession, wouldReplaceWork } from '@/lib/lightbox-db';
 import type { LightboxSession } from '@/lib/lightbox-db';
 import { useAuth } from '@/contexts/auth-context';
 import { env } from '@/lib/env';
@@ -114,8 +114,11 @@ export function LightboxSessionManager({ onClose, onLoad }: LightboxSessionManag
     }
   };
 
-  const handleLoad = async (sessionId: string) => {
+  const handleLoad = async ({ id: sessionId, workspaces, images }: LightboxSession) => {
     try {
+      if ((await wouldReplaceWork(workspaces, images)) && !confirm(t('session.replaceConfirm'))) {
+        return;
+      }
       const { loadSession } = useLightboxStore.getState();
       await loadSession(sessionId);
       if (onLoad) {
@@ -171,6 +174,10 @@ export function LightboxSessionManager({ onClose, onLoad }: LightboxSessionManag
       const detail = await getMyWorkset(publicId);
       if (!detail) {
         toast.error(t('session.toastWorksetNotFound'));
+        return;
+      }
+      const { workspaces, images } = detail.payload;
+      if ((await wouldReplaceWork(workspaces, images)) && !confirm(t('session.replaceConfirm'))) {
         return;
       }
       // Owner is loading to keep editing → persist into Dexie.
@@ -279,7 +286,7 @@ export function LightboxSessionManager({ onClose, onLoad }: LightboxSessionManag
                       </div>
                     </div>
                     <div className="flex items-center gap-2">
-                      <Button variant="ghost" size="sm" onClick={() => handleLoad(session.id)}>
+                      <Button variant="ghost" size="sm" onClick={() => handleLoad(session)}>
                         <FolderOpen className="h-4 w-4" />
                       </Button>
                       <Button variant="ghost" size="sm" onClick={() => handleDelete(session.id)}>

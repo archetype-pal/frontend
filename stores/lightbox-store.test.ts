@@ -2,7 +2,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/lib/lightbox-db', () => ({
   saveImage: vi.fn(async () => undefined),
-  deleteImage: vi.fn(async () => undefined),
+  deleteImage: vi.fn(async (id: string) => ({ annotations: [{ id: `on-${id}` }], regions: [] })),
+  saveImageWork: vi.fn(async () => undefined),
   putWorkspaces: vi.fn(async () => undefined),
   getSession: vi.fn(),
 }));
@@ -12,6 +13,7 @@ import {
   getSession,
   putWorkspaces,
   saveImage,
+  saveImageWork,
   type LightboxImage,
   type LightboxWorkspace,
 } from '@/lib/lightbox-db';
@@ -98,6 +100,14 @@ describe('moveUp / moveDown', () => {
     expect(zOrder()).toEqual({ a: 1, b: 5, c: 9 });
   });
 
+  it('passes over the images of other workspaces', () => {
+    useLightboxStore.setState((s) => ({
+      images: new Map(s.images).set('x', image('x', 3, 'other')),
+    }));
+    useLightboxStore.getState().moveUp('a');
+    expect(zOrder()).toEqual({ a: 5, b: 1, c: 9, x: 3 });
+  });
+
   it('ignores an unknown image', () => {
     useLightboxStore.getState().moveUp('nope');
     expect(zOrder()).toEqual({ a: 1, b: 5, c: 9 });
@@ -120,7 +130,7 @@ describe('undo / redo', () => {
     expect(deleteImage).not.toHaveBeenCalled();
   });
 
-  it('writes a removed image back on undo, and removes it again on redo', async () => {
+  it('writes a removed image and its drawings back on undo, and removes it again on redo', async () => {
     await store().removeImage('b');
     vi.mocked(deleteImage).mockClear();
 
@@ -129,6 +139,8 @@ describe('undo / redo', () => {
     await vi.waitFor(() =>
       expect(vi.mocked(saveImage).mock.calls.map(([saved]) => saved.id)).toEqual(['b'])
     );
+
+    expect(saveImageWork).toHaveBeenCalledWith({ annotations: [{ id: 'on-b' }], regions: [] });
 
     store().redo();
     expect(ids()).toEqual(['a', 'c']);

@@ -1060,6 +1060,7 @@
       "toastSessionSaved": "Session enregistrée avec succès",
       "toastSessionSaveFailed": "Échec de l'enregistrement de la session",
       "toastSessionLoadFailed": "Échec du chargement de la session",
+      "replaceConfirm": "Cet espace de travail est déjà dans votre Visionneuse et a changé depuis. Le remplacer par la version enregistrée ?",
       "toastSessionDeleteConfirm": "Êtes-vous sûr de vouloir supprimer cette session ?",
       "toastSessionDeleteFailed": "Échec de la suppression de la session",
       "toastWorksetSaved": "Ensemble enregistré dans votre compte",

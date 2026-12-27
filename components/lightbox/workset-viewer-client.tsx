@@ -40,6 +40,11 @@ export function WorksetViewerClient({ workset }: { workset: WorksetDetail }) {
   }, [workset.payload]);
 
   const openEditable = async () => {
+    const { workspaces, images } = workset.payload;
+    const { wouldReplaceWork } = await import('@/lib/lightbox-db');
+    if ((await wouldReplaceWork(workspaces, images)) && !confirm(t('session.replaceConfirm'))) {
+      return;
+    }
     await useLightboxStore.getState().loadWorksetPayload(workset.payload, { persist: true });
     // Pass the target workspace so /lightbox lands on it: the page runs
     // initialize() on mount, which would otherwise reset currentWorkspaceId to
