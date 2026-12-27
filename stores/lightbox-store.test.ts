@@ -19,6 +19,8 @@ import {
 } from '@/lib/lightbox-db';
 import { useLightboxStore } from './lightbox-store';
 
+const { updateImage } = useLightboxStore.getState();
+
 function image(id: string, zIndex: number, workspaceId = 'ws'): LightboxImage {
   return {
     id,
@@ -196,5 +198,9 @@ describe('loading a session or workset', () => {
 
     expect(names()).toEqual(['new']);
     expect(putWorkspaces).not.toHaveBeenCalled();
+
+    await updateImage('n', { position: { x: 9, y: 9, zIndex: 1 } });
+    expect(useLightboxStore.getState().images.get('n')?.position.x).toBe(9);
+    expect(saveImage).not.toHaveBeenCalled();
   });
 });

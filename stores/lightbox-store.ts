@@ -21,6 +21,8 @@ export interface LightboxState {
   currentWorkspaceId: string | null;
   workspaces: LightboxWorkspace[];
   images: Map<string, LightboxImage>;
+  /** A shared workset on its public page: what is moved there is not stored. */
+  isPreview: boolean;
 
   // UI state
   isLoading: boolean;
@@ -224,6 +226,7 @@ export const useLightboxStore = create<LightboxState>((set, get) => ({
   currentWorkspaceId: null,
   workspaces: [],
   images: new Map(),
+  isPreview: false,
   isLoading: false,
   error: null,
   selectedImageIds: new Set(),
@@ -243,6 +246,7 @@ export const useLightboxStore = create<LightboxState>((set, get) => ({
         currentWorkspaceId: workspaces.length > 0 ? workspaces[0].id : null,
         past: [],
         future: [],
+        isPreview: false,
         isLoading: false,
       });
     } catch (error) {
@@ -530,6 +534,7 @@ export const useLightboxStore = create<LightboxState>((set, get) => ({
       images.set(imageId, updated);
       return { images };
     });
+    if (state.isPreview) return;
 
     const { saveImage } = await import('@/lib/lightbox-db');
     await saveImage(updated);
@@ -620,7 +625,7 @@ export const useLightboxStore = create<LightboxState>((set, get) => ({
 
       const { putWorkspaces } = await import('@/lib/lightbox-db');
       await putWorkspaces(session.workspaces, session.images);
-      set((state) => ({ ...addWorkspaces(state, session), isLoading: false }));
+      set((state) => ({ ...addWorkspaces(state, session), isPreview: false, isLoading: false }));
     } catch (error) {
       set({
         error: errorMessage(error, 'Failed to load session'),
@@ -646,6 +651,7 @@ export const useLightboxStore = create<LightboxState>((set, get) => ({
           workspaces,
           images,
         }),
+        isPreview: !persist,
         isLoading: false,
       }));
     } catch (error) {
