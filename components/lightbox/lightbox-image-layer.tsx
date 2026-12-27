@@ -7,7 +7,7 @@ import { AlertTriangle, RotateCw } from 'lucide-react';
 import type { LightboxImage } from '@/lib/lightbox-db';
 import { useLightboxStore } from '@/stores/lightbox-store';
 import { cn } from '@/lib/utils';
-import { LightboxImageResize } from './lightbox-image-resize';
+import { appliedZoom, LightboxImageResize } from './lightbox-image-resize';
 
 interface LightboxImageLayerProps {
   images: LightboxImage[];
@@ -240,8 +240,8 @@ export function LightboxImageLayer({ images }: LightboxImageLayerProps) {
     const image = imagesRef.current.find((img) => img.id === imageId);
     if (!image) return;
 
-    // The pointer and the rects are in screen pixels; positions are inside the zoomed canvas.
-    const { zoom } = useLightboxStore.getState();
+    // The pointer and the rects are in screen pixels; positions are inside the zoomed layer.
+    const zoom = appliedZoom(containerRef.current);
     const pos = clampPosition(
       (clientX - containerRect.left - offset.x) / zoom,
       (clientY - containerRect.top - offset.y) / zoom,

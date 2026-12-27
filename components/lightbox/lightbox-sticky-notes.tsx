@@ -4,9 +4,9 @@ import { newId } from '@/lib/id';
 import * as React from 'react';
 import { X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useLightboxStore } from '@/stores/lightbox-store';
 import type { LightboxStickyNote } from '@/lib/lightbox-db';
 import { saveStickyNote, getWorkspaceStickyNotes, deleteStickyNote } from '@/lib/lightbox-db';
+import { appliedZoom } from './lightbox-image-resize';
 
 const NOTE_COLORS = [
   { bg: 'bg-yellow-100', border: 'border-yellow-300', hex: '#fef9c3' },
@@ -96,14 +96,14 @@ export function LightboxStickyNotes({ workspaceId }: LightboxStickyNotesProps) {
     const offset = { x: e.clientX - rect.left, y: e.clientY - rect.top };
     noteEl.style.cursor = 'grabbing';
 
-    const { zoom } = useLightboxStore.getState();
     let finalX = position.x;
     let finalY = position.y;
 
     const handleMouseMove = (e: MouseEvent) => {
-      const container = document.querySelector('.lightbox-container');
+      const container = document.querySelector<HTMLElement>('.lightbox-container');
       if (!container) return;
       const containerRect = container.getBoundingClientRect();
+      const zoom = appliedZoom(container);
       finalX = Math.max(0, (e.clientX - containerRect.left - offset.x) / zoom);
       finalY = Math.max(0, (e.clientY - containerRect.top - offset.y) / zoom);
       // Direct DOM mutation — no React re-render

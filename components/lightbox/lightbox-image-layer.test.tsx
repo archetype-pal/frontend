@@ -127,11 +127,13 @@ describe('LightboxImageLayer selection', () => {
     expect(isSelected()).toBe(true);
   });
 
-  it('follows the pointer when the lightbox is zoomed', async () => {
-    act(() => useLightboxStore.setState({ zoom: 2, selectedImageIds: new Set([image.id]) }));
+  it('follows the pointer at the zoom of its own layer, not of the main canvas', async () => {
+    // As in the comparison view, which has a zoom of its own.
+    act(() => useLightboxStore.setState({ zoom: 3, selectedImageIds: new Set([image.id]) }));
     const item = renderLayer();
     const container = item.parentElement!;
-    // On screen: the canvas is twice its size, and the image at (100, 100) starts at (200, 200).
+    // On screen: the layer is twice its size, and the image at (100, 100) starts at (200, 200).
+    Object.defineProperty(container, 'offsetWidth', { value: 1000 });
     container.getBoundingClientRect = () => new DOMRect(0, 0, 2000, 2000);
     item.getBoundingClientRect = () => new DOMRect(200, 200, 400, 400);
 
