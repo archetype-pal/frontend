@@ -267,6 +267,12 @@ export const useLightboxStore = create<LightboxState>((set, get) => ({
       workspaceId = await get().createWorkspace();
     }
 
+    // Counted before the awaits below: a batch loads at once and its images arrive in any
+    // order, so counting those already in would give two of them the same place.
+    const before = [...get().images.values()];
+    const existingCount = before.filter((img) => img.workspaceId === workspaceId).length;
+    const zIndex = before.length + 1 + batchOffset;
+
     const imageId = createImageId();
     const type = 'type' in item ? item.type : 'image' in item ? 'image' : 'graph';
 
@@ -343,23 +349,14 @@ export const useLightboxStore = create<LightboxState>((set, get) => ({
       }
     }
 
-    // Tiling layout: place images in a grid instead of random positions.
-    // Re-read state AFTER the awaits above (info.json fetch / URL building) so a
-    // concurrent batch via loadImages doesn't all see the same pre-await
-    // snapshot. `batchOffset` further disambiguates images added in the same
-    // batch, which haven't committed their set() yet when this math runs, so
-    // each lands in a distinct cell with a distinct z-index instead of stacking.
-    const postAwaitState = get();
-    const existingCount =
-      Array.from(postAwaitState.images.values()).filter((img) => img.workspaceId === workspaceId)
-        .length + batchOffset;
+    // Tiling layout: the cells follow on from the images that were there before the load.
     const COLS = 2;
     const GAP = 20;
-    const col = existingCount % COLS;
-    const row = Math.floor(existingCount / COLS);
+    const cell = existingCount + batchOffset;
+    const col = cell % COLS;
+    const row = Math.floor(cell / COLS);
     const posX = GAP + col * (MAX_DEFAULT_DIM + GAP);
     const posY = GAP + row * (MAX_DEFAULT_DIM + GAP);
-    const zIndex = postAwaitState.images.size + 1 + batchOffset;
     const displayItem = {
       ...(item as Record<string, unknown>),
       type,
@@ -412,7 +409,7 @@ export const useLightboxStore = create<LightboxState>((set, get) => ({
 
     // Persist to IndexedDB and update state in parallel
     const { saveImage, saveWorkspace } = await import('@/lib/lightbox-db');
-    const workspace = postAwaitState.workspaces.find((w) => w.id === workspaceId);
+    const workspace = get().workspaces.find((w) => w.id === workspaceId);
     const updatedWorkspace = workspace
       ? { ...workspace, images: [...workspace.images, imageId], updatedAt: Date.now() }
       : null;
