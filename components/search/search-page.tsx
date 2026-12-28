@@ -327,7 +327,7 @@ export function SearchPage({ resultType: initialType }: { resultType?: ResultTyp
               value={s.queryState.ordering}
               onChange={s.handleSortChange}
               resultType={s.resultType}
-              className="hidden sm:inline-flex"
+              className="hidden md:inline-flex"
             />
             <ViewSwitcher
               viewMode={s.viewMode}
@@ -337,7 +337,7 @@ export function SearchPage({ resultType: initialType }: { resultType?: ResultTyp
               showDistributionToggle={s.showDistributionToggle}
               hasTimelineData={s.hasTimelineData}
               distributionEnabled={s.distributionEnabled}
-              className="hidden sm:inline-flex"
+              className="hidden md:inline-flex"
             />
             <div className="md:hidden">
               <MobileFilterSheet
@@ -413,9 +413,14 @@ export function SearchPage({ resultType: initialType }: { resultType?: ResultTyp
                 className="shrink-0"
                 disabled={manuscriptSelection.count === 0}
                 onClick={handleCompareSelected}
+                aria-label={t('compareAction.button', { count: manuscriptSelection.count })}
               >
                 <GitCompare className="mr-1.5 h-4 w-4" />
-                {t('compareAction.button', { count: manuscriptSelection.count })}
+                {/* A phone has no room for the word beside the other buttons. */}
+                <span className="sm:hidden">{manuscriptSelection.count}</span>
+                <span className="hidden sm:inline">
+                  {t('compareAction.button', { count: manuscriptSelection.count })}
+                </span>
               </Button>
             )}
             <SearchActionsMenu
