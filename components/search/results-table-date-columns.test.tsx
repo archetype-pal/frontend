@@ -34,7 +34,7 @@ describe('ResultsTable date columns', () => {
 
     fireEvent.click(screen.getByRole('button', { name: heading }));
 
-    expect(onSort).toHaveBeenCalledWith({ sortKey: 'date_min', sortUrl: undefined });
+    expect(onSort).toHaveBeenCalledWith({ sortKey: 'date_min' });
   });
 
   it.each(SEARCH_RESULT_TYPES.filter((type) => type !== 'hands'))(
@@ -82,7 +82,7 @@ describe('ResultsTable date columns', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Hand Date' }));
 
-    expect(onSort).toHaveBeenCalledWith({ sortKey: 'hand_date_min', sortUrl: undefined });
+    expect(onSort).toHaveBeenCalledWith({ sortKey: 'hand_date_min' });
   });
 
   it("shows each graph's hand date beside the manuscript date", () => {

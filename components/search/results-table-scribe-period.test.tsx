@@ -25,7 +25,7 @@ describe('ResultsTable scribe period', () => {
 
     fireEvent.click(screen.getByRole('button'));
 
-    expect(onSort).toHaveBeenCalledWith({ sortKey: 'date_min', sortUrl: undefined });
+    expect(onSort).toHaveBeenCalledWith({ sortKey: 'date_min' });
   });
 
   it('shows a dash for a scribe with no period', () => {

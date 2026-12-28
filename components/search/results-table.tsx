@@ -50,7 +50,6 @@ type Column<T> = {
   /** When set, the display header is resolved from model labels at render time. */
   labelKey?: ModelLabelKey;
   sortKey?: string;
-  sortUrl?: string;
   formattedKey?: string;
   accessor: (item: T) => React.ReactNode;
   className?: string;
@@ -556,7 +555,7 @@ function ResultsTableComponent<K extends ResultType>({
     current: string;
     options: Array<{ name: string; text: string; url: string }>;
   };
-  onSort?: (opts: { sortKey?: string; sortUrl?: string }) => void;
+  onSort?: (opts: { sortKey?: string }) => void;
   highlightKeyword?: string;
   visibleColumns?: string[];
   isFetching?: boolean;
@@ -576,7 +575,7 @@ function ResultsTableComponent<K extends ResultType>({
   );
   const descriptor = React.useMemo(() => getDescriptor(resultType), [resultType]);
   const allCols = descriptor.columns;
-  const baseCols = React.useMemo(
+  const cols = React.useMemo(
     () =>
       visibleColumns
         ? visibleColumns
@@ -584,23 +583,6 @@ function ResultsTableComponent<K extends ResultType>({
             .filter((c): c is NonNullable<typeof c> => c != null)
         : allCols,
     [allCols, visibleColumns]
-  );
-  const cols = React.useMemo(
-    () =>
-      ordering?.options
-        ? baseCols.map((col) => {
-            if (!col.sortKey) return col;
-            // Server emits canonical attribute names (without `_exact`); columns
-            // declare their sortKey in the same `_exact` convention used for
-            // filters. Strip the suffix when looking up the ordering option.
-            const canonicalKey = col.sortKey.replace(/_exact$/, '');
-            const asc = ordering.options.find((o) => o.name === canonicalKey);
-            const desc = ordering.options.find((o) => o.name === `-${canonicalKey}`);
-            const next = ordering.current === canonicalKey ? desc || asc : asc || desc;
-            return next ? { ...col, sortUrl: next.url } : col;
-          })
-        : baseCols,
-    [baseCols, ordering]
   );
 
   const currKey = ordering?.current?.replace(/^-/, '');
@@ -825,7 +807,7 @@ function ResultsTableComponent<K extends ResultType>({
             {hasSelection && <TableHead className="w-10" />}
             {hasSubRow && <TableHead className="w-16" />}
             {cols.map((col) => {
-              const sortable = !!(col.sortKey || col.sortUrl);
+              const sortable = !!col.sortKey;
               const isSortedColumn = col.sortKey?.replace(/_exact$/, '') === currKey;
               const ariaSort: React.AriaAttributes['aria-sort'] = !sortable
                 ? undefined
@@ -853,7 +835,7 @@ function ResultsTableComponent<K extends ResultType>({
                   {sortable ? (
                     <button
                       type="button"
-                      onClick={() => onSort?.({ sortKey: col.sortKey, sortUrl: col.sortUrl })}
+                      onClick={() => onSort?.({ sortKey: col.sortKey })}
                       title="Click to sort"
                       className="inline-flex items-center space-x-1 text-left uppercase tracking-[inherit] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1"
                     >
