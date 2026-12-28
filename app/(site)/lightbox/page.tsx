@@ -167,7 +167,7 @@ function LightboxPageContent() {
       try {
         setError(null);
         setLoading(true);
-        if (!currentWorkspaceId) await createWorkspace();
+        if (!currentWorkspaceId) await createWorkspace(undefined, { store: false });
         if (cancelled) return;
 
         type ResolvedItem =

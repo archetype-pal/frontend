@@ -1,4 +1,4 @@
-import Dexie, { type Table } from 'dexie';
+import Dexie, { type Table, type Transaction } from 'dexie';
 
 export interface LightboxImage {
   id: string; // Unique ID for lightbox (not the original image ID)
@@ -145,7 +145,37 @@ class LightboxDatabase extends Dexie {
       regions: 'id, imageId, workspaceId, createdAt',
       stickyNotes: 'id, workspaceId, createdAt',
     });
+    this.version(3).upgrade(fixEarlyImages);
   }
+}
+
+/**
+ * Images stored by the first lightbox had oversized boxes, full-size URLs and positions off
+ * the screen. A new database never comes here, so what a visitor or a workset laid out stays.
+ */
+async function fixEarlyImages(tx: Transaction): Promise<void> {
+  // Until this version the same fix ran on page load, and left this mark.
+  if (Number(localStorage.getItem('lightbox-migration-version')) >= 2) return;
+  const MAX_DIM = 400;
+  const GAP = 20;
+  const COLS = 2;
+  const placed = new Map<string, number>();
+  await tx
+    .table<LightboxImage>('images')
+    .toCollection()
+    .modify((img) => {
+      const idx = placed.get(img.workspaceId) ?? 0;
+      placed.set(img.workspaceId, idx + 1);
+      img.imageUrl = img.imageUrl?.replace('/full/max/', '/full/!1200,1200/');
+      if (img.size.width > MAX_DIM * 1.5 || img.size.height > MAX_DIM * 1.5) {
+        img.size = { width: MAX_DIM, height: MAX_DIM };
+      }
+      img.position = {
+        ...img.position,
+        x: GAP + (idx % COLS) * (MAX_DIM + GAP),
+        y: GAP + Math.floor(idx / COLS) * (MAX_DIM + GAP),
+      };
+    });
 }
 
 // Lazy-initialized DB: only created in the browser to avoid SSR/Node errors

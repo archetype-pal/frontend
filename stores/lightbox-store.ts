@@ -41,7 +41,8 @@ export interface LightboxState {
   // Actions
   initialize: () => Promise<void>;
   setCurrentWorkspace: (workspaceId: string | null) => void;
-  createWorkspace: (name?: string) => Promise<string>;
+  /** `store: false` keeps it out of the browser's database until its first image is added. */
+  createWorkspace: (name?: string, options?: { store?: boolean }) => Promise<string>;
   deleteWorkspace: (workspaceId: string) => Promise<void>;
   loadImage: (
     item: CollectionItem | ImageListItem | GraphListItem,
@@ -95,62 +96,12 @@ async function initializeStore(): Promise<{
   workspaces: LightboxWorkspace[];
   images: Map<string, LightboxImage>;
 }> {
-  const { getAllWorkspaces, getWorkspaceImages, saveImage } = await import('@/lib/lightbox-db');
+  const { getAllWorkspaces, getWorkspaceImages } = await import('@/lib/lightbox-db');
   const workspaces = await getAllWorkspaces();
   const imagesMap = new Map<string, LightboxImage>();
-
-  // One-time migration: fix stale URLs, sizes, and positions from old lightbox data
-  const MIGRATION_VERSION = 2;
-  const MIGRATION_KEY = 'lightbox-migration-version';
-  const currentVersion = Number(
-    typeof localStorage !== 'undefined' ? (localStorage.getItem(MIGRATION_KEY) ?? '0') : '0'
-  );
-  const needsMigration = currentVersion < MIGRATION_VERSION;
-  const migrationWrites: Promise<unknown>[] = [];
-
   for (const workspace of workspaces) {
-    const workspaceImages = await getWorkspaceImages(workspace.id);
-
-    if (needsMigration && workspaceImages.length > 0) {
-      const MAX_DIM = 400;
-      const GAP = 20;
-      const COLS = 2;
-      workspaceImages.forEach((img, idx) => {
-        // Fix stale full/max URLs
-        if (img.imageUrl?.includes('/full/max/')) {
-          img.imageUrl = img.imageUrl.replace('/full/max/', '/full/!1200,1200/');
-        }
-        // Fix oversized containers
-        if (img.size.width > MAX_DIM * 1.5 || img.size.height > MAX_DIM * 1.5) {
-          img.size = { width: MAX_DIM, height: MAX_DIM };
-        }
-        // Re-layout all images into a 2-col grid (fits any viewport)
-        const col = idx % COLS;
-        const row = Math.floor(idx / COLS);
-        img.position = {
-          ...img.position,
-          x: GAP + col * (MAX_DIM + GAP),
-          y: GAP + row * (MAX_DIM + GAP),
-        };
-        migrationWrites.push(saveImage(img));
-      });
-    }
-
-    for (const img of workspaceImages) {
+    for (const img of await getWorkspaceImages(workspace.id)) {
       imagesMap.set(img.id, img);
-    }
-  }
-
-  // Only advance the migration version once every persisted write succeeds.
-  // If any write rejects (quota/transaction abort), leave the version untouched
-  // so the migration retries on the next load instead of silently committing a
-  // partial migration. Awaiting also stops the version bump from racing the puts.
-  if (needsMigration && typeof localStorage !== 'undefined') {
-    try {
-      await Promise.all(migrationWrites);
-      localStorage.setItem(MIGRATION_KEY, String(MIGRATION_VERSION));
-    } catch {
-      // Persistence failed — keep the old version so we retry next time.
     }
   }
 
@@ -261,7 +212,7 @@ export const useLightboxStore = create<LightboxState>((set, get) => ({
     set({ currentWorkspaceId: workspaceId, selectedImageIds: new Set() });
   },
 
-  createWorkspace: async (name) => {
+  createWorkspace: async (name, { store = true } = {}) => {
     const workspaceId = createWorkspaceId();
     const workspace: LightboxWorkspace = {
       id: workspaceId,
@@ -276,8 +227,10 @@ export const useLightboxStore = create<LightboxState>((set, get) => ({
       currentWorkspaceId: workspaceId,
     }));
 
-    const { saveWorkspace } = await import('@/lib/lightbox-db');
-    await saveWorkspace(workspace);
+    if (store) {
+      const { saveWorkspace } = await import('@/lib/lightbox-db');
+      await saveWorkspace(workspace);
+    }
 
     return workspaceId;
   },
