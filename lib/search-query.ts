@@ -192,11 +192,6 @@ function parseDateParamsFromUrl(url: string, base: string): Record<string, strin
   return readDateParams(u.searchParams);
 }
 
-export function stateFromUrl(url: string, base: string): QueryState {
-  const u = new URL(url, base);
-  return stateFromSearchParams(u.searchParams);
-}
-
 export function stateFromSearchParams(sp: SearchParamReader): QueryState {
   return {
     selected_facets: sp.getAll('selected_facets'),

@@ -62,7 +62,7 @@ describe('ResultsTable item date name', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Manuscript Date' }));
 
-    expect(onSort).toHaveBeenCalledWith({ sortKey: 'date_min', sortUrl: undefined });
+    expect(onSort).toHaveBeenCalledWith({ sortKey: 'date_min' });
   });
 
   it.each([
