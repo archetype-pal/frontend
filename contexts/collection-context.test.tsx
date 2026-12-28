@@ -145,25 +145,55 @@ describe('CollectionProvider', () => {
     await waitFor(() => expect(localStorage).toHaveLength(0));
   });
 
-  it('takes over what another tab stores, instead of overwriting it', async () => {
-    renderHarness();
-    await waitFor(() => expect(localStorage.removeItem).toHaveBeenCalled());
-
+  describe('with a second tab open', () => {
     const other = { ...editorialItem, id: 99 };
-    const state = {
-      version: COLLECTION_STORAGE_VERSION,
-      activeCollectionId: 'default',
-      collections: [{ id: 'default', name: 'Collection', items: [other] }],
-    };
-    localStorage.setItem(COLLECTION_STORAGE_KEY, JSON.stringify(state));
-    act(() => {
-      window.dispatchEvent(new StorageEvent('storage', { key: COLLECTION_STORAGE_KEY }));
+    const collection = (id: string, name: string, items: CollectionItem[] = []) => ({
+      id,
+      name,
+      items,
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Add editorial annotation' }));
 
-    await waitFor(() => expect(screen.getByTestId('count').textContent).toBe('2'));
-    const stored = JSON.parse(localStorage.getItem(COLLECTION_STORAGE_KEY)!);
-    expect(stored.collections[0].items.map((item: CollectionItem) => item.id)).toEqual([99, 42]);
+    function otherTabStores(
+      activeCollectionId: string,
+      collections: ReturnType<typeof collection>[]
+    ) {
+      localStorage.setItem(
+        COLLECTION_STORAGE_KEY,
+        JSON.stringify({ version: COLLECTION_STORAGE_VERSION, activeCollectionId, collections })
+      );
+      vi.mocked(localStorage.setItem).mockClear();
+      vi.mocked(localStorage.removeItem).mockClear();
+      act(() => {
+        window.dispatchEvent(new StorageEvent('storage', { key: COLLECTION_STORAGE_KEY }));
+      });
+    }
+
+    it('takes over what the other tab stores, without storing it again', async () => {
+      renderHarness();
+      await waitFor(() => expect(localStorage.removeItem).toHaveBeenCalled());
+
+      otherTabStores('default', [collection('default', 'Collection', [other])]);
+      expect(screen.getByTestId('count').textContent).toBe('1');
+      expect(localStorage.setItem).not.toHaveBeenCalled();
+      expect(localStorage.removeItem).not.toHaveBeenCalled();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Add editorial annotation' }));
+      await waitFor(() => expect(screen.getByTestId('count').textContent).toBe('2'));
+      const stored = JSON.parse(localStorage.getItem(COLLECTION_STORAGE_KEY)!);
+      expect(stored.collections[0].items.map((item: CollectionItem) => item.id)).toEqual([99, 42]);
+    });
+
+    it('stays on its own collection until the other tab deletes it', async () => {
+      renderHarness();
+      await waitFor(() => expect(localStorage.removeItem).toHaveBeenCalled());
+      const active = () => screen.getByTestId('active-collection').textContent;
+
+      otherTabStores('b', [collection('default', 'Collection'), collection('b', 'Research')]);
+      expect(active()).toBe('Collection');
+
+      otherTabStores('b', [collection('b', 'Research')]);
+      expect(active()).toBe('Research');
+    });
   });
 
   it('allows adding editorial annotation items', async () => {

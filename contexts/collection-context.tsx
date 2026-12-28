@@ -19,6 +19,7 @@ import {
   setActiveCollection,
   updateActiveCollectionItems,
   type CollectionItem,
+  type CollectionStorageState,
   type NamedCollection,
 } from '@/lib/collection-storage';
 
@@ -76,8 +77,10 @@ export function CollectionProvider({ children }: { children: React.ReactNode }) 
     };
   }, []);
 
+  // States taken over from another tab. Storing one again could undo what that tab stored since.
+  const receivedRef = React.useRef(new WeakSet<CollectionStorageState>());
   React.useEffect(() => {
-    if (isHydrated) {
+    if (isHydrated && !receivedRef.current.has(storageState)) {
       saveCollectionStorage(localStorage, storageState);
     }
   }, [storageState, isHydrated]);
@@ -86,9 +89,14 @@ export function CollectionProvider({ children }: { children: React.ReactNode }) 
   // or its next change would put the older copy back.
   React.useEffect(() => {
     const onStorage = (event: StorageEvent) => {
-      if (event.key === null || event.key === COLLECTION_STORAGE_KEY) {
-        setStorageState(loadCollectionStorage(localStorage));
-      }
+      if (event.key !== null && event.key !== COLLECTION_STORAGE_KEY) return;
+      const stored = loadCollectionStorage(localStorage);
+      setStorageState((prev) => {
+        // Each tab stays on its own collection, unless the other tab deleted it.
+        const next = { ...setActiveCollection(stored, prev.activeCollectionId) };
+        receivedRef.current.add(next);
+        return next;
+      });
     };
     window.addEventListener('storage', onStorage);
     return () => window.removeEventListener('storage', onStorage);
