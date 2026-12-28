@@ -35,7 +35,8 @@ const TOOLS: AgentTools = {
       description: '',
       granted: true,
       available: false,
-      unavailable_reason: 'Hand comparison needs the palaeographic encoder (W1.2/W1.3).',
+      unavailable_reason:
+        'Hand comparison (W1.3) has been tested on too few attributed charters to answer from.',
     },
     {
       name: 'fetch_witnesses',
