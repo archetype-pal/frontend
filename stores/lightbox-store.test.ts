@@ -19,6 +19,12 @@ import {
   type LightboxImage,
   type LightboxWorkspace,
 } from '@/lib/lightbox-db';
+vi.mock('@/utils/iiif', async (original) => ({
+  ...(await original<typeof import('@/utils/iiif')>()),
+  fetchIiifImageInfo: vi.fn(),
+}));
+
+import { fetchIiifImageInfo } from '@/utils/iiif';
 import { useLightboxStore } from './lightbox-store';
 
 const { updateImage } = useLightboxStore.getState();
@@ -225,4 +231,31 @@ describe('an empty workspace', () => {
 
     expect(saveWorkspace).toHaveBeenCalledWith(expect.objectContaining({ name: 'Mine' }));
   });
+});
+
+it('gives images loaded together a place each, whichever arrives first', async () => {
+  useLightboxStore.setState({ images: new Map() });
+  const arrive: Array<() => void> = [];
+  vi.mocked(fetchIiifImageInfo).mockImplementation(
+    () => new Promise((resolve) => arrive.push(() => resolve(null)))
+  );
+  const { loadImage, loadImages } = useLightboxStore.getState();
+  const item = (id: number) =>
+    ({ id, type: 'image', image_iiif: `/${id}/info.json` }) as Parameters<typeof loadImage>[0];
+
+  const loading = loadImages([item(1), item(2), item(3)]);
+  for (const next of [arrive[2]!, arrive[0]!, arrive[1]!]) {
+    next();
+    await new Promise((resolve) => setTimeout(resolve));
+  }
+  await loading;
+
+  const places = [...useLightboxStore.getState().images.values()]
+    .sort((a, b) => a.originalId - b.originalId)
+    .map(({ position: { x, y, zIndex } }) => [x, y, zIndex]);
+  expect(places).toEqual([
+    [20, 20, 1],
+    [440, 20, 2],
+    [20, 440, 3],
+  ]);
 });
