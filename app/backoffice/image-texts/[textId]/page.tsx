@@ -101,14 +101,14 @@ export default function ImageTextEditorPage({ params }: { params: Promise<{ text
   const [teiValid, setTeiValid] = useState(true);
 
   useEffect(() => {
-    if (text) {
-      setContent(text.content); // oxlint-disable-line react-hooks/set-state-in-effect
-      setStatus(text.status);
-      setType(text.type);
-      setLanguage(text.language ?? '');
-      setDirty(false);
-    }
-  }, [text]);
+    if (!text) return;
+    setStatus(text.status); // oxlint-disable-line react-hooks/set-state-in-effect
+    // A status change reads the record again; what was typed since the last save stays.
+    if (dirty) return;
+    setContent(text.content);
+    setType(text.type);
+    setLanguage(text.language ?? '');
+  }, [text, dirty]);
 
   useUnsavedGuard(dirty);
 
