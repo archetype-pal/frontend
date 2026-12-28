@@ -103,7 +103,7 @@ export function useSearchViewMode(resultType: ResultType) {
   return {
     viewMode,
     setViewMode: chooseViewMode,
-    /** Shows the view a link names, without storing it. */
+    /** Shows the view a link names; it is stored only if view choices are already saved. */
     followViewMode: setViewMode,
     filtersSidebarCollapsed,
     toggleFiltersSidebar,
