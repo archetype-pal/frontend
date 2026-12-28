@@ -77,7 +77,7 @@ export function useSearchPageState(initialType?: ResultType) {
 
   // --- Sub-hooks ---
 
-  const { viewMode, setViewMode, filtersSidebarCollapsed, toggleFiltersSidebar } =
+  const { viewMode, setViewMode, followViewMode, filtersSidebarCollapsed, toggleFiltersSidebar } =
     useSearchViewMode(resultType);
 
   const {
@@ -226,7 +226,7 @@ export function useSearchPageState(initialType?: ResultType) {
     setDraftKeyword,
     setSubmittedKeyword,
     setAdvancedSearch,
-    setViewMode,
+    setViewMode: followViewMode,
   });
 
   // --- Annotating Mode & Selection (Graphs only) ---

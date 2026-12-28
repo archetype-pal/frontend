@@ -38,7 +38,7 @@ function useSearchView({
     setDraftKeyword: noop,
     setSubmittedKeyword: noop,
     setAdvancedSearch: noop,
-    setViewMode: view.setViewMode,
+    setViewMode: view.followViewMode,
   });
   return view;
 }
@@ -131,6 +131,15 @@ describe('search view mode', () => {
     // The earlier type still opens as it was left.
     rerender({ resultType: 'manuscripts' });
     expect(result.current.viewMode).toBe('table');
+  });
+
+  it('does not store the view a link names', () => {
+    openAt('view=grid');
+
+    const { result } = renderHook(useSearchView, { initialProps: { resultType: 'images' } });
+
+    expect(result.current.viewMode).toBe('grid');
+    expect(window.localStorage).toHaveLength(0);
   });
 
   it('still restores a saved view that exists', () => {

@@ -76,14 +76,20 @@ export function useSearchViewMode(resultType: ResultType) {
     setViewMode('table');
   }
 
-  // Persist view mode preference to localStorage, from the first choice other than the table.
-  // Types seen as a table before that are remembered here and stored with it.
+  const chosenRef = React.useRef(false);
+  const chooseViewMode = React.useCallback((next: React.SetStateAction<ViewMode>) => {
+    chosenRef.current = true;
+    setViewMode(next);
+  }, []);
+
+  // Persist view mode preference to localStorage from the visitor's first choice; a link
+  // that names a view is not one. The types seen before it are stored with it.
   const seenRef = React.useRef<Record<string, ViewMode>>({});
   React.useEffect(() => {
     seenRef.current[resultType] = viewMode;
     try {
       const raw = window.localStorage.getItem(VIEW_PREFS_KEY);
-      if (!raw && viewMode === 'table') return;
+      if (!raw && !chosenRef.current) return;
       const parsed = raw ? (JSON.parse(raw) as Record<string, ViewMode>) : seenRef.current;
       window.localStorage.setItem(
         VIEW_PREFS_KEY,
@@ -96,7 +102,9 @@ export function useSearchViewMode(resultType: ResultType) {
 
   return {
     viewMode,
-    setViewMode,
+    setViewMode: chooseViewMode,
+    /** Shows the view a link names, without storing it. */
+    followViewMode: setViewMode,
     filtersSidebarCollapsed,
     toggleFiltersSidebar,
   };
