@@ -115,6 +115,24 @@ describe('search view mode', () => {
     expect(window.location.search).toContain('offset=40');
   });
 
+  it('stores nothing until the visitor leaves the table, then every type seen', () => {
+    const { result, rerender } = renderHook(useSearchView, {
+      initialProps: { resultType: 'manuscripts' as ResultType },
+    });
+    rerender({ resultType: 'images' });
+    expect(window.localStorage).toHaveLength(0);
+
+    act(() => result.current.setViewMode('grid'));
+    expect(JSON.parse(window.localStorage.getItem(VIEW_PREFS_KEY)!)).toEqual({
+      manuscripts: 'table',
+      images: 'grid',
+    });
+
+    // The earlier type still opens as it was left.
+    rerender({ resultType: 'manuscripts' });
+    expect(result.current.viewMode).toBe('table');
+  });
+
   it('still restores a saved view that exists', () => {
     window.localStorage.setItem(VIEW_PREFS_KEY, JSON.stringify({ manuscripts: 'grid' }));
 

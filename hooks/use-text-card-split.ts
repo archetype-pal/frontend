@@ -2,6 +2,8 @@
 
 import * as React from 'react';
 
+import { saveUnlessDefault } from '@/lib/browser-storage';
+
 const STORAGE_KEY = 'viewerTextCardSplit';
 const MIN = 0.2;
 const MAX = 0.8;
@@ -15,6 +17,8 @@ interface Ratios {
   column: number;
 }
 
+const DEFAULT_RATIOS: Ratios = { row: 0.5, column: 0.5 };
+
 /**
  * Ratio-based resizer for the two stacked/side-by-side text cards. The cards
  * divide the panel's main axis by `flex-grow`, so the split stays proportional
@@ -24,7 +28,7 @@ interface Ratios {
  */
 export function useTextCardSplit(orientation: 'row' | 'column') {
   const vertical = orientation === 'column'; // stacked cards → divider drags vertically
-  const [ratios, setRatios] = React.useState<Ratios>({ row: 0.5, column: 0.5 });
+  const [ratios, setRatios] = React.useState(DEFAULT_RATIOS);
   const [hydrated, setHydrated] = React.useState(false);
   const drag = React.useRef<{ start: number; base: number; size: number } | null>(null);
 
@@ -53,12 +57,7 @@ export function useTextCardSplit(orientation: 'row' | 'column') {
   }, []);
 
   React.useEffect(() => {
-    if (!hydrated || typeof window === 'undefined') return;
-    try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(ratios));
-    } catch {
-      // ignore
-    }
+    if (hydrated) saveUnlessDefault(STORAGE_KEY, ratios, DEFAULT_RATIOS);
   }, [ratios, hydrated]);
 
   const ratio = vertical ? ratios.column : ratios.row;

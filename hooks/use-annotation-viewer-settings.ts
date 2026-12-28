@@ -9,6 +9,7 @@ import type {
   ToolbarPosition,
   ViewerAnnotationMode,
 } from '@/types/annotation-viewer';
+import { saveUnlessDefault } from '@/lib/browser-storage';
 
 const STORAGE_KEY = 'annotationViewerSettings';
 
@@ -75,12 +76,7 @@ export function useAnnotationViewerSettings() {
   }, []);
 
   React.useEffect(() => {
-    if (!hydrated) return;
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(viewerSettings));
-    } catch {
-      // ignore
-    }
+    if (hydrated) saveUnlessDefault(STORAGE_KEY, viewerSettings, DEFAULT_VIEWER_SETTINGS);
   }, [viewerSettings, hydrated]);
 
   const handleToggleAllowMultipleBoxes = React.useCallback(() => {
