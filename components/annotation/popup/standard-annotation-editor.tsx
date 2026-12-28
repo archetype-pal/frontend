@@ -545,11 +545,12 @@ export function StandardAnnotationEditor({
                               {t('popup.editor.uncheckAll')}
                             </Button>
 
+                            {/* The shared Button hides the title of a disabled button from the pointer. */}
                             <Button
                               type="button"
                               variant="outline"
                               size="sm"
-                              className="h-8"
+                              className="h-8 disabled:pointer-events-auto disabled:cursor-not-allowed"
                               disabled={defaultFeatureCount === 0}
                               title={
                                 defaultFeatureCount === 0

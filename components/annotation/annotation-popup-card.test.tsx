@@ -101,6 +101,35 @@ describe('AnnotationPopupCard', () => {
     ).not.toBeNull();
   });
 
+  it('says where defaults are set, also on hover of the greyed-out button', () => {
+    renderCard({
+      popupTab: 'components',
+      allographOptions: [
+        {
+          id: 5,
+          name: 'Caroline',
+          components: [
+            {
+              component_id: 1,
+              component_name: 'Stem',
+              features: [{ id: 2, name: 'Curved', set_by_default: false }],
+            },
+          ],
+          positions: [],
+        },
+      ],
+      draftAllographId: 5,
+      draftGraphcomponentSet: [
+        { component: 1, componentName: 'Stem', features: [], featureDetails: [] },
+      ],
+    });
+
+    const button = screen.getByRole('button', { name: 'Check defaults' }) as HTMLButtonElement;
+    expect(button.disabled).toBe(true);
+    expect(button.title).toContain('set in Backoffice, under Characters');
+    expect(button.className).toContain('disabled:pointer-events-auto');
+  });
+
   it('renders standard positions in their own tab', () => {
     renderCard({ popupTab: 'positions' });
 

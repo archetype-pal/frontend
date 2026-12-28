@@ -61,7 +61,7 @@ import { getCarouselImageUrl } from '@/utils/api';
 import { mayLeavePage } from '@/hooks/backoffice/use-unsaved-guard';
 import { parseBoolean, useStoredPreference } from '@/hooks/use-stored-preference';
 
-const BANNER_VISIBLE_KEY = 'moa-header-banner-visible';
+const BANNER_VISIBLE_KEY = 'header-banner-visible';
 const parseBannerVisible = (raw: string | null) => parseBoolean(raw, true);
 
 export default function Header({
