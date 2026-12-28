@@ -35,7 +35,8 @@ const TOOLS: AgentTools = {
       description: '',
       granted: true,
       available: false,
-      unavailable_reason: 'Hand comparison needs the palaeographic encoder (W1.2/W1.3).',
+      unavailable_reason:
+        'Hand comparison (W1.3) has been tested on too few attributed charters to answer from.',
     },
     {
       name: 'fetch_witnesses',
@@ -109,7 +110,9 @@ describe('<AskArchetype>', () => {
       'Check each citation against the record before it is used',
     ]);
     expect(
-      within(cannot).getByText('This needs a palaeographic model that has not been trained yet.')
+      within(cannot).getByText(
+        'The comparison has been tested on too few charters with a known scribe to answer from it.'
+      )
     ).not.toBeNull();
     expect(within(cannot).getByText('Not enabled on this site.')).not.toBeNull();
   });

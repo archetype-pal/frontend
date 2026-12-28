@@ -3895,7 +3895,7 @@
     "reasons": {
       "fetch_witnesses": "Aucun témoin n'a encore été extrait et validé.",
       "fetch_relations": "Aucune relation n'a encore été extraite et validée.",
-      "compare_hands": "Il faut pour cela un modèle paléographique qui n'a pas encore été entraîné."
+      "compare_hands": "La comparaison a été testée sur trop peu de chartes dont le scribe est connu pour fonder une réponse."
     }
   },
   "formulary": {
