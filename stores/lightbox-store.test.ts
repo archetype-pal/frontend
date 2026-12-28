@@ -5,6 +5,7 @@ vi.mock('@/lib/lightbox-db', () => ({
   deleteImage: vi.fn(async (id: string) => ({ annotations: [{ id: `on-${id}` }], regions: [] })),
   saveImageWork: vi.fn(async () => undefined),
   putWorkspaces: vi.fn(async () => undefined),
+  saveWorkspace: vi.fn(async () => undefined),
   getSession: vi.fn(),
 }));
 
@@ -14,6 +15,7 @@ import {
   putWorkspaces,
   saveImage,
   saveImageWork,
+  saveWorkspace,
   type LightboxImage,
   type LightboxWorkspace,
 } from '@/lib/lightbox-db';
@@ -202,5 +204,25 @@ describe('loading a session or workset', () => {
     await updateImage('n', { position: { x: 9, y: 9, zIndex: 1 } });
     expect(useLightboxStore.getState().images.get('n')?.position.x).toBe(9);
     expect(saveImage).not.toHaveBeenCalled();
+  });
+});
+
+describe('an empty workspace', () => {
+  it('is stored with its first image, not before', async () => {
+    useLightboxStore.setState({ workspaces: [], currentWorkspaceId: null, images: new Map() });
+    const { createWorkspace, loadImage } = useLightboxStore.getState();
+
+    const id = await createWorkspace(undefined, { store: false });
+    expect(useLightboxStore.getState().currentWorkspaceId).toBe(id);
+    expect(saveWorkspace).not.toHaveBeenCalled();
+
+    const imageId = await loadImage({ id: 1, type: 'image' } as Parameters<typeof loadImage>[0]);
+    expect(saveWorkspace).toHaveBeenCalledWith(expect.objectContaining({ id, images: [imageId] }));
+  });
+
+  it('is stored at once when the reader asks for a new one', async () => {
+    await useLightboxStore.getState().createWorkspace('Mine');
+
+    expect(saveWorkspace).toHaveBeenCalledWith(expect.objectContaining({ name: 'Mine' }));
   });
 });

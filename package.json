@@ -86,6 +86,7 @@
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
+    "fake-indexeddb": "^6.2.9",
     "jsdom": "31.2.0",
     "oxlint": "^1.99.0",
     "postcss": "^8.5.35",
