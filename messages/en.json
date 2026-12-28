@@ -3895,7 +3895,7 @@
     "reasons": {
       "fetch_witnesses": "No witnesses have been extracted and approved yet.",
       "fetch_relations": "No relations have been extracted and approved yet.",
-      "compare_hands": "This needs a palaeographic model that has not been trained yet."
+      "compare_hands": "The comparison has been tested on too few charters with a known scribe to answer from it."
     }
   },
   "formulary": {

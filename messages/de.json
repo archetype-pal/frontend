@@ -3895,7 +3895,7 @@
     "reasons": {
       "fetch_witnesses": "Bisher wurden keine Zeugen extrahiert und bestätigt.",
       "fetch_relations": "Bisher wurden keine Beziehungen extrahiert und bestätigt.",
-      "compare_hands": "Dafür braucht es ein paläographisches Modell, das noch nicht trainiert wurde."
+      "compare_hands": "Der Vergleich wurde an zu wenigen Urkunden mit bekanntem Schreiber erprobt, um daraus eine Antwort zu geben."
     }
   },
   "formulary": {

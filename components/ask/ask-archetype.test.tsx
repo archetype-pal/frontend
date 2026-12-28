@@ -109,7 +109,9 @@ describe('<AskArchetype>', () => {
       'Check each citation against the record before it is used',
     ]);
     expect(
-      within(cannot).getByText('This needs a palaeographic model that has not been trained yet.')
+      within(cannot).getByText(
+        'The comparison has been tested on too few charters with a known scribe to answer from it.'
+      )
     ).not.toBeNull();
     expect(within(cannot).getByText('Not enabled on this site.')).not.toBeNull();
   });
