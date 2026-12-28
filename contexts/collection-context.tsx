@@ -5,6 +5,7 @@ import * as React from 'react';
 
 import {
   addCollection,
+  COLLECTION_STORAGE_KEY,
   createCollectionId,
   createDefaultCollectionStorage,
   deleteCollection,
@@ -80,6 +81,18 @@ export function CollectionProvider({ children }: { children: React.ReactNode }) 
       saveCollectionStorage(localStorage, storageState);
     }
   }, [storageState, isHydrated]);
+
+  // Every change stores all the collections, so this tab has to follow what another tab stored,
+  // or its next change would put the older copy back.
+  React.useEffect(() => {
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === null || event.key === COLLECTION_STORAGE_KEY) {
+        setStorageState(loadCollectionStorage(localStorage));
+      }
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, []);
 
   const addItem = React.useCallback((item: CollectionItem) => {
     setStorageState((prev) =>

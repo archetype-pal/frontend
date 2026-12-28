@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { CollectionProvider, useCollection, type CollectionItem } from './collection-context';
@@ -143,6 +143,27 @@ describe('CollectionProvider', () => {
 
     // Also clears the blank collection an earlier visit stored.
     await waitFor(() => expect(localStorage).toHaveLength(0));
+  });
+
+  it('takes over what another tab stores, instead of overwriting it', async () => {
+    renderHarness();
+    await waitFor(() => expect(localStorage.removeItem).toHaveBeenCalled());
+
+    const other = { ...editorialItem, id: 99 };
+    const state = {
+      version: COLLECTION_STORAGE_VERSION,
+      activeCollectionId: 'default',
+      collections: [{ id: 'default', name: 'Collection', items: [other] }],
+    };
+    localStorage.setItem(COLLECTION_STORAGE_KEY, JSON.stringify(state));
+    act(() => {
+      window.dispatchEvent(new StorageEvent('storage', { key: COLLECTION_STORAGE_KEY }));
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Add editorial annotation' }));
+
+    await waitFor(() => expect(screen.getByTestId('count').textContent).toBe('2'));
+    const stored = JSON.parse(localStorage.getItem(COLLECTION_STORAGE_KEY)!);
+    expect(stored.collections[0].items.map((item: CollectionItem) => item.id)).toEqual([99, 42]);
   });
 
   it('allows adding editorial annotation items', async () => {
