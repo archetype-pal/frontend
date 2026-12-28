@@ -130,7 +130,10 @@ export function SearchActionsMenu({
           <MoreVertical className="h-4 w-4 shrink-0" />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-56">
+      <DropdownMenuContent
+        align="end"
+        className="max-h-(--radix-dropdown-menu-content-available-height) w-56 overflow-y-auto"
+      >
         <DropdownMenuSub>
           <DropdownMenuSubTrigger>
             <Bookmark className="mr-2 h-4 w-4" />
