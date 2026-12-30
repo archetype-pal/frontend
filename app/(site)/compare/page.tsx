@@ -101,7 +101,8 @@ function useSharedCompareLink(hydrated: boolean): boolean {
         toast.warning(t('linkPartlyInvalid'));
       }
       setPending(false);
-      router.replace('/compare', { scroll: false });
+      // Unless the reader has gone elsewhere meanwhile.
+      if (window.location.pathname === '/compare') router.replace('/compare', { scroll: false });
     })();
   }, [hydrated, replaceSelection, router, t]);
 
