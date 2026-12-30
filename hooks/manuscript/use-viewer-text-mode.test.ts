@@ -1,6 +1,9 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 
+import { citationTextHref } from '@/lib/ask';
+import { charterTextHref } from '@/lib/charter-route';
+import type { AgentCitation } from '@/types/agent';
 import type { AnnotationViewerSettings } from '@/types/annotation-viewer';
 import { useViewerTextMode } from './use-viewer-text-mode';
 
@@ -35,6 +38,23 @@ describe('useViewerTextMode', () => {
 
   it('opens a backoffice link in Text mode on the text it names', () => {
     const { result } = open('/manuscripts/1/images/56#mode=text&panel=translation');
+
+    expect(result.current.effectiveViewMode).toBe('text');
+    expect(result.current.effectiveTextDisplayMode).toBe('translation');
+  });
+
+  it.each([
+    ['the formulary', charterTextHref({ item_part: 1, item_image: 56, type: 'Translation' })],
+    [
+      'Ask',
+      citationTextHref({
+        item_part_id: 1,
+        item_image_id: 56,
+        type: 'Translation',
+      } as AgentCitation),
+    ],
+  ])('opens a link from %s in Text mode on the text it names', (_page, url) => {
+    const { result } = open(url);
 
     expect(result.current.effectiveViewMode).toBe('text');
     expect(result.current.effectiveTextDisplayMode).toBe('translation');

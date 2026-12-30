@@ -223,6 +223,27 @@ describe('saveAll — early-return outcomes', () => {
 });
 
 describe('saveAll — network outcomes', () => {
+  it('saves only the records it is asked to, and keeps the rest unsaved', async () => {
+    vi.mocked(createViewerAnnotation).mockResolvedValue(makeBackendGraph(7));
+    vi.mocked(fetchAnnotationsForImage).mockResolvedValue([]);
+    const { result } = renderHook(() => useAnnotationEditorState(makeArgs()));
+    act(() => {
+      result.current.resetFrom([makeAnnotation('db:1')]);
+      result.current.markCreated(makeAnnotation('accepted', { allographId: 5, suggestionId: 77 }));
+      result.current.markCreated(makeAnnotation('other', { allographId: 5 }));
+      result.current.markDeleted('db:1');
+    });
+
+    await act(() => result.current.saveAll((r) => r.annotation._meta?.suggestionId === 77));
+
+    expect(createViewerAnnotation).toHaveBeenCalledTimes(1);
+    expect(createViewerAnnotation).toHaveBeenCalledWith(
+      expect.objectContaining({ suggestion: 77 })
+    );
+    expect(deleteViewerAnnotation).not.toHaveBeenCalled();
+    expect(Object.keys(result.current.editorRecords).sort()).toEqual(['db:1', 'other']);
+  });
+
   it('all-succeeded: returns counts + seed, replaces records from refetch', async () => {
     vi.mocked(createViewerAnnotation).mockResolvedValue({ id: 100 } as never);
     vi.mocked(fetchAnnotationsForImage).mockImplementation(async (_id, _allo, type) =>

@@ -4,6 +4,21 @@ import { parseQueryRootFromUrl } from './search-query';
 import { SEARCH_RESULT_TYPES } from './search-types';
 import { isNumericField, mergedFieldOptions } from './query-builder-fields';
 
+describe('mergedFieldOptions', () => {
+  it('lets the query builder filter texts by their approved charter roles', () => {
+    expect(mergedFieldOptions('texts')).toEqual(
+      expect.arrayContaining(['granters', 'beneficiaries', 'witnesses'])
+    );
+  });
+
+  // Only the texts index carries them; a clause or a mention document does not.
+  it('offers the roles on no other result type', () => {
+    for (const type of ['clauses', 'people', 'places', 'manuscripts'] as const) {
+      expect(mergedFieldOptions(type)).not.toContain('witnesses');
+    }
+  });
+});
+
 it.each([
   ['scribes', 'date_min'],
   ['images', 'date_max'],

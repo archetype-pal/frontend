@@ -19,19 +19,28 @@ import { sanitizeHtml } from '@/lib/sanitize-html';
 import { BackofficeLink } from '@/components/common/backoffice-link';
 import { useSiteFeatures } from '@/contexts/site-features-context';
 import { isSearchCategoryEnabled } from '@/lib/site-features';
+import type { ScribeSimilarHands } from '@/services/hand-similarity';
+import { ScribeSimilarHandsList } from './scribe-similar-hands';
 
 const TAB_VALUES = ['information', 'hands', 'idiographs'] as const;
 const TAB_VALUES_WITHOUT_IDIOGRAPHS = ['information', 'hands'] as const;
+type ScribeTab = (typeof TAB_VALUES)[number] | 'similar';
 const DEFAULT_TAB = 'information';
 
 interface ScribeViewerProps {
   scribe: ScribeDetail;
   hands: ScribeHand[];
+  similarHands?: ScribeSimilarHands | null;
 }
 
-export function ScribeViewer({ scribe, hands }: ScribeViewerProps) {
+export function ScribeViewer({ scribe, hands, similarHands }: ScribeViewerProps) {
+  const hasSimilarHands = Boolean(similarHands?.results.length);
+  const tabs: readonly ScribeTab[] = scribe.idiographs?.length
+    ? TAB_VALUES
+    : TAB_VALUES_WITHOUT_IDIOGRAPHS;
   const { activeTab, handleTabChange } = useTabNavigation(
-    scribe.idiographs?.length ? TAB_VALUES : TAB_VALUES_WITHOUT_IDIOGRAPHS,
+    // The similar-hands tab exists only for a scribe with matches (AI programme W1.3).
+    hasSimilarHands ? [...tabs, 'similar' as const] : tabs,
     DEFAULT_TAB
   );
   const t = useTranslations('scribe');
@@ -83,6 +92,7 @@ export function ScribeViewer({ scribe, hands }: ScribeViewerProps) {
               {t('tabs.idiographs')} ({idiographs.length})
             </TabsTrigger>
           )}
+          {hasSimilarHands && <TabsTrigger value="similar">{t('tabs.similar')}</TabsTrigger>}
         </TabsList>
 
         {/* Information Tab */}
@@ -228,6 +238,12 @@ export function ScribeViewer({ scribe, hands }: ScribeViewerProps) {
             </div>
           </div>
         </TabsContent>
+
+        {similarHands && hasSimilarHands && (
+          <TabsContent value="similar">
+            <ScribeSimilarHandsList similar={similarHands} />
+          </TabsContent>
+        )}
       </Tabs>
     </main>
   );

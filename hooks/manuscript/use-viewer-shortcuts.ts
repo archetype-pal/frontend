@@ -32,6 +32,8 @@ interface UseViewerShortcutsArgs {
   isPublicDemoMode: boolean;
   unsavedChanges: number;
   handleConfirmDraftAnnotation: (popupId: string) => Promise<void>;
+  /** What the popup's own OK does, when that is allowed. */
+  confirmPopup: (popupId: string) => void;
   handleCreateAnnotation: (kind?: AnnotationCreationKind) => void;
   handleDefaultZoom: () => void;
   handleDeleteTool: () => void;
@@ -64,6 +66,7 @@ export function useViewerShortcuts({
   isPublicDemoMode,
   unsavedChanges,
   handleConfirmDraftAnnotation,
+  confirmPopup,
   handleCreateAnnotation,
   handleDefaultZoom,
   handleDeleteTool,
@@ -137,7 +140,7 @@ export function useViewerShortcuts({
     event.preventDefault();
     // Or Annotorious would also select the shape that has the focus.
     event.stopPropagation();
-    void handleConfirmDraftAnnotation(popup.id);
+    confirmPopup(popup.id);
   };
   const confirmRef = React.useRef(confirmNewBox);
   React.useEffect(() => {
@@ -248,6 +251,7 @@ export function useViewerShortcuts({
   return {
     isShortcutsOpen,
     setIsShortcutsOpen,
+    handleSavePopupAnnotation,
     handleSaveWithPopups,
     canSave: canSaveNow || popupsToSave.length > 0,
   };

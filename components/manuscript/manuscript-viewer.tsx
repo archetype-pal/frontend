@@ -17,6 +17,7 @@ import { AnnotationHeader } from '@/components/annotation/annotation-header';
 import { AnnotationPopupLayer } from '@/components/annotation/annotation-popup-layer';
 import { ViewerTextPanel } from './viewer-text-panel';
 import { ImageToolsControl } from './image-tools-control';
+import { FindOnPageControl } from './find-on-page-control';
 import { ViewerErrorState, ViewerLoadingState } from './viewer-status-screen';
 import { ViewerToolbar } from './viewer-toolbar';
 import { ViewerShortcutsHelp } from './viewer-shortcuts-help';
@@ -35,6 +36,7 @@ import type {
   ViewerMode,
   AnnotationCreationKind,
 } from '@/types/annotation-viewer';
+import type { PopupRecord as VisiblePopup } from '@/types/annotation-viewer';
 
 import { browserSafeIiifUrl, isDbId } from '@/lib/annotation-popup-utils';
 
@@ -44,6 +46,12 @@ import {
 } from '@/lib/manuscript-viewer-popup-utils';
 
 import { dbIdFromA9s } from '@/lib/anno-mapping';
+import {
+  isSuggestionEdited,
+  lacksSuggestedLetter,
+  useShapeAssist,
+} from '@/hooks/manuscript/use-shape-assist';
+import type { PopupAssist } from '@/components/annotation/popup/types';
 import { useViewerAnnotationLoader } from '@/hooks/manuscript/use-viewer-annotation-loader';
 import { useImageAllographs } from '@/hooks/manuscript/use-image-allographs';
 import { formatAllographLabel } from '@/lib/allograph-labels';
@@ -104,7 +112,7 @@ export default function ManuscriptViewer({
     [capabilities]
   );
 
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, user } = useAuth();
   const tManuscript = useTranslations('manuscript');
 
   const isPublicDemoMode = mode === 'public';
@@ -786,10 +794,21 @@ export default function ManuscriptViewer({
     [getStandardSaveValidationError]
   );
 
+  // Set by accepting a model's suggestion: that decision saves that annotation, and no
+  // other unsaved work with it.
+  const acceptedSuggestionRef = React.useRef<number | null>(null);
   const [isSaving, setIsSaving] = React.useState(false);
   const handleSave = React.useCallback(async (): Promise<void> => {
+    const accepted = acceptedSuggestionRef.current;
+    acceptedSuggestionRef.current = null;
+    const only =
+      accepted === null
+        ? undefined
+        : (record: (typeof editorRecords)[string]) =>
+            record.annotation._meta?.suggestionId === accepted;
     const incomplete = Object.values(editorRecords).some(
       (r) =>
+        (!only || only(r)) &&
         (r.dirtyState === 'created' || r.dirtyState === 'updated') &&
         reportMissingDetails(r.annotation)
     );
@@ -799,7 +818,7 @@ export default function ManuscriptViewer({
     // would create the new boxes twice. So the image waits.
     setIsSaving(true);
     try {
-      const save = editorState.saveAll();
+      const save = editorState.saveAll(only);
       lastSaveRef.current = save;
       const outcome = await save;
       const { notice, committed } = describeSaveOutcome(outcome);
@@ -869,32 +888,117 @@ export default function ManuscriptViewer({
     }
   }, [activePopupRecord, allographNameById, canViewEditorialControls, handlePopupTabChange]);
 
-  const { isShortcutsOpen, setIsShortcutsOpen, handleSaveWithPopups, canSave } = useViewerShortcuts(
-    {
-      viewerApiRef,
-      activePopupRecord,
-      openPopups,
-      annotationFromPopup,
-      keepPopupValues,
-      reportMissingDetails,
-      getPopupById,
-      canCreateEditorialAnnotations,
-      canDeleteAnnotations,
-      canPersistAnyAnnotations,
-      isPublicDemoMode,
-      unsavedChanges,
-      handleConfirmDraftAnnotation,
-      handleCreateAnnotation,
-      handleDefaultZoom,
-      handleDeleteTool,
-      handleModifyTool,
-      handleMoveTool,
-      handleSave,
-      handleToggleFullScreen,
-      handleToggleMoveDrawTool,
-      isSaving,
-    }
+  // Set below: the popup's OK also accepts a suggestion, which needs what this hook returns.
+  const confirmPopupRef = React.useRef<(popupId: string) => void>(() => undefined);
+  const {
+    isShortcutsOpen,
+    setIsShortcutsOpen,
+    handleSavePopupAnnotation,
+    handleSaveWithPopups,
+    canSave,
+  } = useViewerShortcuts({
+    viewerApiRef,
+    activePopupRecord,
+    openPopups,
+    annotationFromPopup,
+    keepPopupValues,
+    reportMissingDetails,
+    getPopupById,
+    canCreateEditorialAnnotations,
+    canDeleteAnnotations,
+    canPersistAnyAnnotations,
+    isPublicDemoMode,
+    unsavedChanges,
+    handleConfirmDraftAnnotation,
+    confirmPopup: (popupId) => confirmPopupRef.current(popupId),
+    handleCreateAnnotation,
+    handleDefaultZoom,
+    handleDeleteTool,
+    handleModifyTool,
+    handleMoveTool,
+    handleSave,
+    handleToggleFullScreen,
+    handleToggleMoveDrawTool,
+    isSaving,
+  });
+
+  const shapeAssist = useShapeAssist({
+    canAsk: canPersistPublicAnnotations && !isPublicDemoMode,
+    imageId,
+    imageHeight,
+    allographNameById,
+    positionNameById,
+    getPopupById,
+    updatePopupById,
+  });
+  const { closeSuggestion } = shapeAssist;
+
+  const handleCancelOrRejectDraft = React.useCallback(
+    (popupId: string) => {
+      closeSuggestion(getPopupById(popupId));
+      handleCancelDraftAnnotation(popupId);
+    },
+    [closeSuggestion, getPopupById, handleCancelDraftAnnotation]
   );
+
+  // Accepting a suggestion is a decision about the record, so it saves there and
+  // then; an ordinary draft stays local until the toolbar's Save.
+  const handleConfirmOrAcceptDraft = React.useCallback(
+    (popupId: string) => {
+      const accepted = getPopupById(popupId);
+      if (!accepted?.suggestion) return handleConfirmDraftAnnotation(popupId);
+      // Before anything closes: a reopened popup would no longer know the suggestion.
+      if (reportMissingDetails(annotationFromPopup(accepted))) return;
+      acceptedSuggestionRef.current = accepted.suggestion.id;
+      // Saving closes every popup; what the others hold stays, unsaved.
+      for (const popup of openPopups) {
+        if (popup.id === popupId) continue;
+        if (!isDbId(popup.annotation.id) || hasPopupAnnotationChanges(popup))
+          keepPopupValues(popup);
+      }
+      return handleSavePopupAnnotation(popupId);
+    },
+    [
+      annotationFromPopup,
+      getPopupById,
+      handleConfirmDraftAnnotation,
+      handleSavePopupAnnotation,
+      keepPopupValues,
+      openPopups,
+      reportMissingDetails,
+    ]
+  );
+  React.useEffect(() => {
+    confirmPopupRef.current = (popupId) => {
+      const popup = getPopupById(popupId);
+      if (!popup || shapeAssist.isAsking(popupId)) return;
+      if (lacksSuggestedLetter(popup.suggestion ?? null, popup.draftAllographId)) return;
+      void handleConfirmOrAcceptDraft(popupId);
+    };
+  });
+
+  // Closing a popup drops what is in its fields, so a suggestion is turned down with it.
+  const handleClosePopup = React.useCallback(
+    (popupId: string) => {
+      const popup = getPopupById(popupId);
+      closeSuggestion(popup);
+      closeDraftPopup(popupId);
+    },
+    [closeDraftPopup, closeSuggestion, getPopupById]
+  );
+
+  const assistFor = (popupRecord: VisiblePopup): PopupAssist | undefined => {
+    if (!shapeAssist.enabled) return undefined;
+    const saved = isDbId(popupRecord.annotation.id);
+    return {
+      graphId: saved ? dbIdFromA9s(popupRecord.annotation) : null,
+      suggestion: popupRecord.suggestion ?? null,
+      edited: isSuggestionEdited(popupRecord),
+      asking: shapeAssist.isAsking(popupRecord.id),
+      error: shapeAssist.errorFor(popupRecord.id),
+      onAsk: () => void shapeAssist.ask(popupRecord.id),
+    };
+  };
 
   // ---- Early returns ----
   if (loading) {
@@ -931,6 +1035,9 @@ export default function ManuscriptViewer({
       isSettingsActive={canUseSettings ? isSettingsPanelOpen : false}
       showSettingsButton={canUseSettings}
       imageToolsControl={imageToolsControl}
+      findOnPageControl={
+        user?.capabilities?.manage ? <FindOnPageControl imageId={imageId} /> : undefined
+      }
       isPageInCollection={isPageInCollection}
       onTogglePageCollection={pageCollectionItem ? handleTogglePageCollection : undefined}
       annotationCollectionCount={pageAnnotationCollectionItems.length}
@@ -1169,10 +1276,11 @@ export default function ManuscriptViewer({
               onCopyShareUrl={(id) => void handleCopyShareUrl(id)}
               onHideShareUrl={handleHideShareUrl}
               onShareSelectedAnnotation={handleShareSelectedAnnotation}
-              onCloseSelectedAnnotation={closeDraftPopup}
+              onCloseSelectedAnnotation={handleClosePopup}
               onToggleAnnotationCollection={handleToggleAnnotationCollection}
-              onCancelDraftAnnotation={handleCancelDraftAnnotation}
-              onConfirmDraftAnnotation={handleConfirmDraftAnnotation}
+              onCancelDraftAnnotation={handleCancelOrRejectDraft}
+              onConfirmDraftAnnotation={handleConfirmOrAcceptDraft}
+              assistFor={assistFor}
             />
           </div>
 

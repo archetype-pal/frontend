@@ -123,7 +123,10 @@
         "repository_name",
         "language",
         "places",
-        "people"
+        "people",
+        "granters",
+        "beneficiaries",
+        "witnesses"
       ]
     },
     "clauses": {
