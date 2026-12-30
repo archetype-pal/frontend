@@ -1,4 +1,4 @@
-import { render, waitFor } from '@testing-library/react';
+import { act, render, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { MiradorViewer, readWindowViews } from './mirador-viewer';
@@ -133,28 +133,32 @@ describe('MiradorViewer viewport restore', () => {
     mocks.unmount.mockReset();
   });
 
-  it('sends the saved viewport back once, after Mirador reports its own fit', async () => {
-    const saved = { x: 100, y: 200, zoom: 0.5 };
-    const store = fakeStore({ windows: { w1: { manifestId: A } }, viewers: { w1: saved } });
+  it('puts back the zoom first and the position once the zoom has arrived', async () => {
+    const saved = { x: 1500, y: 1100, zoom: 0.001 };
+    const windows = { w1: { manifestId: A } };
+    const store = fakeStore({ windows, viewers: { w1: saved } });
+    // As Mirador's reducer does: what is sent becomes the state before the window moves.
+    store.dispatch.mockImplementation(({ payload }: { payload: object }) =>
+      store.set({ windows, viewers: { w1: { ...payload } } })
+    );
+    const reports = (viewer: object) =>
+      act(async () => store.set({ windows, viewers: { w1: viewer } }));
+    const sent = () => store.dispatch.mock.calls.map(([action]) => action.payload);
     mocks.viewer.mockImplementation(() => ({ store, unmount: mocks.unmount }));
     render(
       <MiradorViewer manifestUrls={[A]} getInitialViews={() => ({ [A]: { viewport: saved } })} />
     );
-    await waitFor(() => expect(mocks.viewer).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(mocks.viewer).toHaveBeenCalled());
 
-    // Still the saved viewport: nothing to do.
-    store.set({ windows: { w1: { manifestId: A } }, viewers: { w1: saved } });
-    // OpenSeadragon fitted the image and Mirador recorded that.
-    store.set({ windows: { w1: { manifestId: A } }, viewers: { w1: { x: 1, y: 2, zoom: 0.1 } } });
-    // A later user zoom must not be overridden.
-    store.set({ windows: { w1: { manifestId: A } }, viewers: { w1: { x: 3, y: 4, zoom: 0.9 } } });
-    await waitFor(() => expect(store.dispatch).toHaveBeenCalledTimes(1));
+    await reports({ x: 1600, y: 1200, zoom: 0.0002 });
+    expect(sent()).toEqual([{ x: 1600, y: 1200, zoom: 0.001 }]);
 
-    expect(store.dispatch).toHaveBeenCalledWith({
-      type: 'mirador/UPDATE_VIEWPORT',
-      windowId: 'w1',
-      payload: saved,
-    });
+    await reports({ x: 1600, y: 1200, zoom: 0.001 });
+    expect(sent().slice(1)).toEqual([saved]);
+
+    // From here on the reader's own moves stand.
+    await reports({ x: 1700, y: 1000, zoom: 0.003 });
+    expect(store.dispatch).toHaveBeenCalledTimes(2);
   });
 });
 

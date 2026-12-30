@@ -43,6 +43,8 @@ const RESTORE_TIMEOUT_MS = 15_000;
 
 type Viewport = NonNullable<CompareWindowView['viewport']>;
 
+const sameZoom = (zoom: number, saved: number) => Math.abs(zoom - saved) <= saved * 1e-3;
+
 function sameViewport(
   viewer: { x?: number; y?: number; zoom?: number },
   viewport: Viewport
@@ -50,7 +52,7 @@ function sameViewport(
   return (
     Math.round(viewer.x ?? NaN) === Math.round(viewport.x) &&
     Math.round(viewer.y ?? NaN) === Math.round(viewport.y) &&
-    Math.abs((viewer.zoom ?? 0) - viewport.zoom) <= viewport.zoom * 1e-3
+    sameZoom(viewer.zoom ?? 0, viewport.zoom)
   );
 }
 
@@ -58,27 +60,40 @@ function sameViewport(
  * Puts saved viewports back once Mirador has fitted each image. Mirador copies
  * `initialViewerConfig` into its state when the window is added, but
  * OpenSeadragon then fits the image to the window when it opens and reports
- * that as the window's viewport, so the saved one is lost. The first time a
- * window reports a viewport other than the saved one, send the saved one back.
+ * that as the window's viewport, so the saved one is lost.
+ *
+ * It goes back in two steps, the zoom and then the position. Sent together,
+ * Mirador animates a pan to the position and a zoom around that same point,
+ * and the two add up: the window lands further out each time it is reopened.
  */
 function restoreViewportsAfterFit(store: MiradorStore, viewports: Map<string, Viewport>) {
   if (viewports.size === 0) return () => {};
   const pending = new Map(viewports);
+  // What was last written for a window, to tell it from what the window itself reports.
+  const written = new Map<string, unknown>();
+  let writing = false;
   const giveUp = setTimeout(() => pending.clear(), RESTORE_TIMEOUT_MS);
   const unsubscribe = store.subscribe(() => {
-    if (pending.size === 0) return;
+    if (writing || pending.size === 0) return;
     const state = store.getState();
     for (const [manifestUrl, viewport] of pending) {
       const windowId = Object.entries(state.windows ?? {}).find(
         ([, window]) => window.manifestId === manifestUrl
       )?.[0];
       const viewer = windowId ? state.viewers?.[windowId] : undefined;
-      if (!windowId || viewer?.zoom == null || sameViewport(viewer, viewport)) continue;
-      pending.delete(manifestUrl);
+      if (!windowId || viewer?.zoom == null || viewer === written.get(manifestUrl)) continue;
+      if (sameViewport(viewer, viewport)) continue;
+      const zoomed = sameZoom(viewer.zoom, viewport.zoom);
+      if (zoomed) pending.delete(manifestUrl);
+      const payload = zoomed ? { ...viewport } : { x: viewer.x, y: viewer.y, zoom: viewport.zoom };
+      written.set(manifestUrl, viewer);
       // Not from inside the listener: let Mirador finish the dispatch in flight.
-      queueMicrotask(() =>
-        store.dispatch({ type: 'mirador/UPDATE_VIEWPORT', windowId, payload: { ...viewport } })
-      );
+      queueMicrotask(() => {
+        writing = true;
+        store.dispatch({ type: 'mirador/UPDATE_VIEWPORT', windowId, payload });
+        writing = false;
+        written.set(manifestUrl, store.getState().viewers?.[windowId]);
+      });
     }
   });
   return () => {
