@@ -61,7 +61,7 @@ describe('ResultsTable manuscripts locus column', () => {
     const header = screen.getByRole('columnheader', { name: /Locus/ });
     fireEvent.click(within(header).getByRole('button'));
 
-    expect(onSort).toHaveBeenCalledWith({ sortKey: 'locus_exact', sortUrl: '?ordering=locus' });
+    expect(onSort).toHaveBeenCalledWith({ sortKey: 'locus_exact' });
   });
 
   it('renders a dash when the part has no locus', () => {

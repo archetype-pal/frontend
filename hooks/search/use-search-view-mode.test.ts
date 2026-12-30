@@ -38,7 +38,7 @@ function useSearchView({
     setDraftKeyword: noop,
     setSubmittedKeyword: noop,
     setAdvancedSearch: noop,
-    setViewMode: view.setViewMode,
+    setViewMode: view.followViewMode,
   });
   return view;
 }
@@ -113,6 +113,33 @@ describe('search view mode', () => {
     act(() => rerender({ resultType: 'texts', query: { ...QUERY, offset: 40 } }));
 
     expect(window.location.search).toContain('offset=40');
+  });
+
+  it('stores nothing until the visitor leaves the table, then every type seen', () => {
+    const { result, rerender } = renderHook(useSearchView, {
+      initialProps: { resultType: 'manuscripts' as ResultType },
+    });
+    rerender({ resultType: 'images' });
+    expect(window.localStorage).toHaveLength(0);
+
+    act(() => result.current.setViewMode('grid'));
+    expect(JSON.parse(window.localStorage.getItem(VIEW_PREFS_KEY)!)).toEqual({
+      manuscripts: 'table',
+      images: 'grid',
+    });
+
+    // The earlier type still opens as it was left.
+    rerender({ resultType: 'manuscripts' });
+    expect(result.current.viewMode).toBe('table');
+  });
+
+  it('does not store the view a link names', () => {
+    openAt('view=grid');
+
+    const { result } = renderHook(useSearchView, { initialProps: { resultType: 'images' } });
+
+    expect(result.current.viewMode).toBe('grid');
+    expect(window.localStorage).toHaveLength(0);
   });
 
   it('still restores a saved view that exists', () => {

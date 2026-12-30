@@ -11,7 +11,6 @@ import { TextStatusBadge } from '@/components/text/text-status-badge';
 import { showActionNotification } from '@/components/ui/action-toast';
 import { Button } from '@/components/ui/button';
 import { useTextCardSplit } from '@/hooks/use-text-card-split';
-import { API_BASE_URL } from '@/lib/api-fetch';
 import { cn } from '@/lib/utils';
 import { updateImageText, type ImageTextDetail } from '@/services/image-texts';
 import { ViewerLinkBar, type ActiveRegion } from './viewer-link-bar';
@@ -86,6 +85,9 @@ interface ViewerTextPanelProps {
   ) => void;
   onClose: () => void;
   canEdit?: boolean;
+  /** Unsaved text by text id. The parent holds it, so it survives this panel. */
+  drafts: Record<number, string>;
+  onDraftsChange: React.Dispatch<React.SetStateAction<Record<number, string>>>;
   /** Called after a successful in-panel save so the viewer can reload texts. */
   onTextSaved?: () => void;
   /**
@@ -332,8 +334,10 @@ function TextEditorCard({
               <ExternalLink className="h-4 w-4" />
             </Link>
           ) : null}
+          {/* Through the proxy, so staff get unpublished texts too. No trailing slash: see `proxyFetch`. */}
           <a
-            href={`${API_BASE_URL}/api/v1/manuscripts/image-texts/${text.id}/tei/`}
+            href={`/api/proxy/api/v1/manuscripts/image-texts/${text.id}/tei`}
+            download
             className="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
             title={t('text.downloadTei', { type: text.type })}
             aria-label={t('text.downloadTei', { type: text.type })}
@@ -417,6 +421,8 @@ export function ViewerTextPanel({
   onLinkExistingRegion,
   onClose,
   canEdit = false,
+  drafts,
+  onDraftsChange,
   onTextSaved,
   layout = 'column',
 }: ViewerTextPanelProps) {
@@ -459,21 +465,21 @@ export function ViewerTextPanel({
     setHighlightQuery(new URLSearchParams(window.location.search).get('q') ?? '');
   }, [shownKey]);
 
-  // Per-text edit drafts live here (not in each card) so an unsaved draft
-  // survives a display-mode switch that unmounts a card. A text with no entry
-  // falls back to its saved content; a successful save clears the entry.
-  const [drafts, setDrafts] = React.useState<Record<number, string>>({});
-  const setDraftFor = React.useCallback((id: number, next: string) => {
-    setDrafts((prev) => ({ ...prev, [id]: next }));
-  }, []);
-  const clearDraftFor = React.useCallback((id: number) => {
-    setDrafts((prev) => {
-      if (!(id in prev)) return prev;
-      const next = { ...prev };
-      delete next[id];
-      return next;
-    });
-  }, []);
+  // A text with no entry shows its saved content; a successful save clears the entry.
+  const setDraftFor = React.useCallback(
+    (id: number, next: string) => onDraftsChange((prev) => ({ ...prev, [id]: next })),
+    [onDraftsChange]
+  );
+  const clearDraftFor = React.useCallback(
+    (id: number) =>
+      onDraftsChange((prev) => {
+        if (!(id in prev)) return prev;
+        const next = { ...prev };
+        delete next[id];
+        return next;
+      }),
+    [onDraftsChange]
+  );
 
   // Adjustable split between the two cards (side-by-side in the bottom dock,
   // stacked in side docks). ratio = the first card's share of the main axis.

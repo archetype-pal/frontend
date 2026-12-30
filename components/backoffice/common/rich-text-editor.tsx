@@ -32,6 +32,7 @@ import { Separator } from '@/components/ui/separator';
 import { Input } from '@/components/ui/input';
 import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover';
 import { DeleteDropsMarks } from '@/lib/tiptap-delete-drops-marks';
+import { SmallCaps, Subscript, Superscript } from '@/lib/tiptap-inline-marks';
 import { cn } from '@/lib/utils';
 
 interface RichTextEditorProps {
@@ -66,6 +67,9 @@ export function RichTextEditor({
         openOnClick: false,
       }),
       DeleteDropsMarks,
+      Superscript,
+      Subscript,
+      SmallCaps,
       Image,
       Placeholder.configure({ placeholder: resolvedPlaceholder }),
     ],

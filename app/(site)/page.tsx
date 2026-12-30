@@ -3,7 +3,7 @@ import ArticleList from '@/components/content/article-list';
 import { getPublications } from '@/utils/api';
 import { readSiteFeatures } from '@/lib/site-features-server';
 import { readModelLabels } from '@/lib/model-labels-server';
-import { resolveModelLabel, safeLinkHref, type ModelLabelLocale } from '@/lib/model-labels';
+import { getModelLabel, safeLinkHref, type ModelLabelLocale } from '@/lib/model-labels';
 import Link from 'next/link';
 import { getLocale, getTranslations } from 'next-intl/server';
 
@@ -22,8 +22,11 @@ export default async function Home() {
     getLocale(),
   ]);
   const getLabel = (key: 'homeQuote' | 'homeQuoteLinkLabel' | 'homeContextUrl') =>
-    resolveModelLabel(modelLabels.labels[key], locale as ModelLabelLocale);
+    getModelLabel(modelLabels.labels, key, locale as ModelLabelLocale);
+  const quote = getLabel('homeQuote');
+  const quoteLinkLabel = getLabel('homeQuoteLinkLabel');
   const contextHref = safeLinkHref(getLabel('homeContextUrl'));
+  const showQuoteLink = contextHref && quoteLinkLabel;
   const showNews = siteFeatures.sections.news !== false;
   const showFeatureArticles = siteFeatures.sections.featureArticles !== false;
 
@@ -40,33 +43,37 @@ export default async function Home() {
       <IntroSection />
 
       {/* ── About teaser ─────────────────────────────────────────────── */}
-      <section className="py-20 md:py-28">
-        <div className="container mx-auto px-6 md:px-8">
-          <div className="max-w-3xl mx-auto text-center">
-            <p className="text-xs uppercase tracking-[0.3em] text-muted-foreground mb-6">
-              {t('aboutEyebrow')}
-            </p>
-            <blockquote
-              className="text-2xl md:text-3xl lg:text-4xl leading-snug tracking-tight text-foreground font-light"
-              style={{ fontFamily: 'var(--font-display)' }}
-            >
-              {getLabel('homeQuote')}
-            </blockquote>
-            {contextHref && (
-              <div className="mt-8 flex items-center justify-center gap-4">
-                <span className="block w-12 h-px bg-border" />
-                <Link
-                  href={contextHref}
-                  className="text-sm font-medium text-primary hover:text-primary/80 transition-colors"
+      {(quote || showQuoteLink) && (
+        <section className="py-20 md:py-28">
+          <div className="container mx-auto px-6 md:px-8">
+            <div className="max-w-3xl mx-auto text-center">
+              <p className="text-xs uppercase tracking-[0.3em] text-muted-foreground mb-6">
+                {t('aboutEyebrow')}
+              </p>
+              {quote && (
+                <blockquote
+                  className="text-2xl md:text-3xl lg:text-4xl leading-snug tracking-tight text-foreground font-light"
+                  style={{ fontFamily: 'var(--font-display)' }}
                 >
-                  {getLabel('homeQuoteLinkLabel')}
-                </Link>
-                <span className="block w-12 h-px bg-border" />
-              </div>
-            )}
+                  {quote}
+                </blockquote>
+              )}
+              {showQuoteLink && (
+                <div className="mt-8 flex items-center justify-center gap-4">
+                  <span className="block w-12 h-px bg-border" />
+                  <Link
+                    href={contextHref}
+                    className="text-sm font-medium text-primary hover:text-primary/80 transition-colors"
+                  >
+                    {quoteLinkLabel}
+                  </Link>
+                  <span className="block w-12 h-px bg-border" />
+                </div>
+              )}
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       {/* ── News & articles ──────────────────────────────────────────── */}
       {hasArticles && (

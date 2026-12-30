@@ -13,6 +13,8 @@ export interface HandDetail {
   scribe: number | null;
   item_part: number | null;
   date: string | null;
+  probable_dates?: string[];
+  dating_notes?: string;
   place: string | null;
   descriptions: HandDescriptionPublic[];
   display_order?: number;

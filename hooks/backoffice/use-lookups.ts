@@ -4,12 +4,14 @@ import { backofficeKeys } from '@/lib/backoffice/query-keys';
 import {
   getDates,
   getFormats,
+  getHistoricalItemTypes,
   getRepositories,
   getSources,
 } from '@/services/backoffice/manuscripts';
 import { getScripts } from '@/services/backoffice/scribes';
 import {
   getCharacters,
+  getCharacterTypes,
   getComponents,
   getFeatures,
   getPositions,
@@ -26,9 +28,12 @@ function useLookup<T>(queryKey: QueryKey, queryFn: () => Promise<T>) {
 export const useRepositories = () => useLookup(backofficeKeys.repositories.all(), getRepositories);
 export const useDates = () => useLookup(backofficeKeys.dates.all(), getDates);
 export const useFormats = () => useLookup(backofficeKeys.formats.all(), getFormats);
+export const useItemTypes = () => useLookup(backofficeKeys.itemTypes.all(), getHistoricalItemTypes);
 export const useSources = () => useLookup(backofficeKeys.sources.all(), getSources);
 export const useScripts = () => useLookup(backofficeKeys.scripts.all(), getScripts);
 export const useCharacters = () => useLookup(backofficeKeys.characters.all(), getCharacters);
+export const useCharacterTypes = () =>
+  useLookup(backofficeKeys.characterTypes.all(), getCharacterTypes);
 export const useComponents = () => useLookup(backofficeKeys.components.all(), getComponents);
 export const useFeatures = () => useLookup(backofficeKeys.features.all(), getFeatures);
 export const usePositions = () => useLookup(backofficeKeys.positions.all(), getPositions);

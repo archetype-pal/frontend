@@ -18,13 +18,8 @@ import { cn } from '@/lib/utils';
 import { ComponentManager } from './component-manager';
 import { FeatureManager } from './feature-manager';
 import { PositionManager } from './position-manager';
-import {
-  CHARACTER_TYPES,
-  type CharacterListItem,
-  type Component,
-  type Feature,
-  type Position,
-} from '@/types/backoffice';
+import { useCharacterTypes } from '@/hooks/backoffice/use-lookups';
+import type { CharacterListItem, Component, Feature, Position } from '@/types/backoffice';
 
 interface SymbolTreeSidebarProps {
   characters: CharacterListItem[];
@@ -54,6 +49,7 @@ export function SymbolTreeSidebar({
   onTabChange,
 }: SymbolTreeSidebarProps) {
   const t = useTranslations('backoffice');
+  const { data: characterTypes } = useCharacterTypes();
   const [internalTab, setInternalTab] = useState('characters');
   const tab = controlledTab ?? internalTab;
   const setTab = onTabChange ?? setInternalTab;
@@ -187,9 +183,9 @@ export function SymbolTreeSidebar({
               <SelectContent>
                 <SelectItem value="__all">{t('symbols.allTypesOption')}</SelectItem>
                 <SelectItem value="__untyped">{t('symbols.untypedOption')}</SelectItem>
-                {CHARACTER_TYPES.map((t) => (
-                  <SelectItem key={t} value={t}>
-                    {t}
+                {characterTypes?.map((charType) => (
+                  <SelectItem key={charType.value} value={charType.value}>
+                    {charType.label}
                   </SelectItem>
                 ))}
               </SelectContent>

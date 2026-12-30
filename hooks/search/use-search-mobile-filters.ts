@@ -15,8 +15,9 @@ export function useSearchMobileFilters(opts: {
   draftKeyword: string;
   resultType: ResultType;
   baseFacetURL: string;
+  itemDateName?: string;
 }) {
-  const { queryState, draftKeyword, resultType, baseFacetURL } = opts;
+  const { queryState, draftKeyword, resultType, baseFacetURL, itemDateName } = opts;
 
   const [mobileQueryDraft, setMobileQueryDraft] = React.useState<QueryState>(queryState);
   const [mobileKeywordDraft, setMobileKeywordDraft] = React.useState(draftKeyword);
@@ -43,6 +44,7 @@ export function useSearchMobileFilters(opts: {
       selectedFacets: mobileQueryDraft.selected_facets,
       searchType: resultType,
       extraParams: mobileQueryDraft.extraParams,
+      itemDateName,
     });
   }, [
     mobileKeywordDraft,
@@ -50,6 +52,7 @@ export function useSearchMobileFilters(opts: {
     mobileQueryDraft.selected_facets,
     mobileQueryDraft.extraParams,
     resultType,
+    itemDateName,
   ]);
 
   const handleMobileFacetClick = React.useCallback(

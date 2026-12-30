@@ -26,6 +26,9 @@ export default function RepositoriesPage() {
           place: payload.place as number | null,
           url: null,
           type: null,
+          attribution: String(payload.attribution ?? ''),
+          rights_statement: String(payload.rights_statement ?? ''),
+          rights_notes: String(payload.rights_notes ?? ''),
         })
       }
       updateFn={(id, payload) => updateRepository(id, payload as Partial<Repository>)}
@@ -62,6 +65,24 @@ export default function RepositoriesPage() {
               onChange={(placeId) => onChange(placeId === null ? '' : String(placeId))}
             />
           ),
+        },
+        {
+          key: 'attribution',
+          label: t('repositories.fieldAttribution'),
+          placeholder: t('repositories.fieldAttributionPlaceholder'),
+          required: false,
+        },
+        {
+          key: 'rights_statement',
+          label: t('repositories.fieldRightsStatement'),
+          placeholder: t('repositories.fieldRightsStatementPlaceholder'),
+          required: false,
+        },
+        {
+          key: 'rights_notes',
+          label: t('repositories.fieldRightsNotes'),
+          placeholder: t('repositories.fieldRightsNotesPlaceholder'),
+          required: false,
         },
       ]}
       deleteDescription={t('repositories.deleteDescription')}

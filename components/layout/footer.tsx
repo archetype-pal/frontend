@@ -25,6 +25,27 @@ function GithubIcon({ className }: { className?: string }) {
   );
 }
 
+/** Footer copy with `[text](url)` links. A link whose URL isn't safe keeps only its text. */
+function LinkedText({ text }: { text: string }) {
+  // The capture groups make `split` yield: plain, text, url, plain, text, url, ..., plain.
+  // A URL may hold balanced parentheses, as Wikipedia's do.
+  const parts = text.split(/\[([^[\]]+)\]\(((?:[^\s()]|\([^\s()]*\))+)\)/);
+  return parts.map((part, index) => {
+    if (index % 3 === 2) return null;
+    const href = index % 3 === 1 ? safeLinkHref(parts[index + 1]) : null;
+    if (!href) return part;
+    return (
+      <Link
+        key={index}
+        href={href}
+        className="underline underline-offset-2 hover:text-white transition-colors"
+      >
+        {part}
+      </Link>
+    );
+  });
+}
+
 export default async function Footer() {
   const [t, rawLocale, modelLabels, pages, menuHeadings, siteFeatures, partners] =
     await Promise.all([
@@ -62,8 +83,13 @@ export default async function Footer() {
             <h2 className="font-serif text-lg font-semibold tracking-tight">
               {getLabel('siteTitle')}
             </h2>
-            <p className="text-sm text-primary-foreground/85">{getLabel('footerLine1')}</p>
-            <p className="text-sm text-primary-foreground/85">{getLabel('footerLine2')}</p>
+            {[getLabel('footerLine1'), getLabel('footerLine2')]
+              .filter(Boolean)
+              .map((line, index) => (
+                <p key={index} className="text-sm text-primary-foreground/85">
+                  <LinkedText text={line} />
+                </p>
+              ))}
           </div>
 
           {/* Links column */}
@@ -92,51 +118,59 @@ export default async function Footer() {
           </div>
 
           {/* Partners column */}
-          <div className="space-y-3">
-            <h2 className="font-serif text-lg font-semibold tracking-tight">{t('partners')}</h2>
-            <TooltipProvider delayDuration={150}>
-              <div className="flex flex-wrap gap-4">
-                {partners.map((partner) => {
-                  const logoCard = (
-                    <div className="bg-white/90 rounded-md p-3 flex items-center justify-center w-48 h-24">
-                      {/* oxlint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={getCarouselImageUrl(partner.logo)}
-                        alt={partner.name}
-                        width={168}
-                        height={72}
-                        loading="lazy"
-                        className="max-w-full max-h-full w-auto h-auto object-contain"
-                      />
-                    </div>
-                  );
-                  const trigger = partner.url ? (
-                    <Link href={partner.url} target="_blank" rel="noopener noreferrer">
-                      {logoCard}
-                    </Link>
-                  ) : (
-                    <div>{logoCard}</div>
-                  );
-                  return (
-                    <Tooltip key={partner.id}>
-                      <TooltipTrigger asChild>{trigger}</TooltipTrigger>
-                      <TooltipContent className="bg-white text-primary">
-                        {partner.name}
-                      </TooltipContent>
-                    </Tooltip>
-                  );
-                })}
-              </div>
-            </TooltipProvider>
-          </div>
+          {partners.length > 0 && (
+            <div className="space-y-3">
+              <h2 className="font-serif text-lg font-semibold tracking-tight">{t('partners')}</h2>
+              <TooltipProvider delayDuration={150}>
+                <div className="flex flex-wrap gap-4">
+                  {partners.map((partner) => {
+                    const logoCard = (
+                      <div className="bg-white/90 rounded-md p-3 flex items-center justify-center w-48 h-24">
+                        {/* oxlint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={getCarouselImageUrl(partner.logo)}
+                          alt={partner.name}
+                          width={168}
+                          height={72}
+                          loading="lazy"
+                          className="max-w-full max-h-full w-auto h-auto object-contain"
+                        />
+                      </div>
+                    );
+                    const trigger = partner.url ? (
+                      <Link href={partner.url} target="_blank" rel="noopener noreferrer">
+                        {logoCard}
+                      </Link>
+                    ) : (
+                      <div>{logoCard}</div>
+                    );
+                    return (
+                      <Tooltip key={partner.id}>
+                        <TooltipTrigger asChild>{trigger}</TooltipTrigger>
+                        <TooltipContent className="bg-white text-primary">
+                          {partner.name}
+                        </TooltipContent>
+                      </Tooltip>
+                    );
+                  })}
+                </div>
+              </TooltipProvider>
+            </div>
+          )}
         </div>
 
         {/* Bottom bar */}
         <div className="border-t border-primary-foreground/20 pt-6 flex flex-col md:flex-row items-center justify-between gap-4">
           <p className="text-xs text-primary-foreground/85 text-center md:text-left max-w-2xl">
-            {getLabel('footerBottomLine')}
+            <LinkedText text={getLabel('footerBottomLine')} />
           </p>
           <div className="flex items-center gap-3">
+            <Link
+              href="https://archetype-pal.ink"
+              className="text-xs whitespace-nowrap text-primary-foreground/85 hover:text-white transition-colors"
+            >
+              {t('poweredBy')}
+            </Link>
             <Link
               href="https://github.com/archetype-pal"
               className="text-primary-foreground/85 hover:text-white transition-colors"

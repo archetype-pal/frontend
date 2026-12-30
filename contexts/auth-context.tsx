@@ -2,7 +2,13 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { getUserProfile, loginUser, logoutUser } from '@/utils/api';
+import {
+  getUserProfile,
+  loginUser,
+  logoutUser,
+  updateUserProfile,
+  type UserProfileChanges,
+} from '@/utils/api';
 import { clearAuthSessionId } from '@/lib/auth-session';
 import type { UserProfile } from '@/types';
 
@@ -12,6 +18,7 @@ interface AuthContextType {
   isReady: boolean;
   login: (username: string, password: string) => Promise<UserProfile>;
   logout: () => void;
+  updateProfile: (changes: UserProfileChanges) => Promise<UserProfile>;
 }
 
 const AuthContext = createContext<AuthContextType | null>(null);
@@ -47,6 +54,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return profile;
   }, []);
 
+  const updateProfile = useCallback(async (changes: UserProfileChanges) => {
+    const profile = await updateUserProfile(changes);
+    setUser(profile);
+    return profile;
+  }, []);
+
   const logout = useCallback(() => {
     // The upload runner checks the session id synchronously, so it must be gone
     // before the revoke round trip, not after.
@@ -60,8 +73,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [router]);
 
   const value = useMemo<AuthContextType>(
-    () => ({ user, isAuthenticated: user !== null, isReady, login, logout }),
-    [user, isReady, login, logout]
+    () => ({ user, isAuthenticated: user !== null, isReady, login, logout, updateProfile }),
+    [user, isReady, login, logout, updateProfile]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

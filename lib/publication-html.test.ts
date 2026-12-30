@@ -40,7 +40,7 @@ describe('publication HTML rendering', () => {
     const rendered = renderPublicationHtml(html);
 
     expect(rendered).toContain('<iframe');
-    expect(rendered).toContain('src="https://www.youtube.com/embed/zRxcyaOfuBY"');
+    expect(rendered).toContain('src="https://www.youtube-nocookie.com/embed/zRxcyaOfuBY"');
   });
 
   it('sanitizes legacy publication HTML before adding generated note links', () => {

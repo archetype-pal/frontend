@@ -48,9 +48,10 @@ const { addItem, apiFetch, downloadCsv, nav, thumbSize, GRAPHS, ALLOGRAPHS } = v
   };
 });
 
+const push = vi.hoisted(() => vi.fn());
 vi.mock('next/navigation', () => ({
   usePathname: () => '/hands/5',
-  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
+  useRouter: () => ({ push, replace: vi.fn() }),
   useSearchParams: () => new URLSearchParams(nav.search),
 }));
 
@@ -279,6 +280,9 @@ describe('HandViewer Graphs tab', () => {
 
     const bar = screen.getByRole('region', { name: 'Selection' });
     expect(within(bar).getByText('1 selected')).toBeTruthy();
+
+    fireEvent.click(within(bar).getByRole('button', { name: /lightbox/i }));
+    expect(push).toHaveBeenCalledWith(expect.stringMatching(/^\/lightbox\?graphs=\d+$/));
   });
 
   it('adds only the selected graphs to the collection, as the image Annotations tab does', async () => {
@@ -507,5 +511,51 @@ describe('HandViewer Information tab', () => {
 
     expect(screen.getByText('Manuscript')).toBeDefined();
     expect(screen.queryByText('Script')).toBeNull();
+  });
+
+  describe('dating', () => {
+    const DATED = {
+      ...HAND,
+      probable_dates: ['s. xii med.', 's. xii ex.'],
+      dating_notes: 'Witness list.\nSeal.',
+    } as HandDetail;
+    const renderDating = (hand: HandDetail, shown: boolean) => {
+      const config = getDefaultConfig();
+      config.features.handScribeDating = shown;
+      return render(
+        <SiteFeaturesProvider initialConfig={config}>
+          <HandViewer hand={hand} images={IMAGES} scribe={null} manuscript={MANUSCRIPT} />
+        </SiteFeaturesProvider>
+      );
+    };
+
+    it('shows the probable dates and dating notes while the switch is on', () => {
+      renderDating(DATED, true);
+
+      expect(screen.getByText('Probable dates').nextElementSibling?.textContent).toBe(
+        's. xii med.; s. xii ex.'
+      );
+      expect(screen.getByText('Dating notes').nextElementSibling?.textContent).toBe(
+        'Witness list.\nSeal.'
+      );
+    });
+
+    it('hides them while the switch is off, even when the hand has them', () => {
+      renderDating(DATED, false);
+
+      expect(screen.queryByText('Probable dates')).toBeNull();
+      expect(screen.queryByText('Dating notes')).toBeNull();
+    });
+
+    it.each([
+      ['empty', { probable_dates: [], dating_notes: '  ' }],
+      ['left out', {}],
+    ])('hides rows that are %s while the switch is on', (_, dating) => {
+      renderDating({ ...HAND, ...dating } as HandDetail, true);
+
+      expect(screen.getByText('Manuscript')).toBeDefined();
+      expect(screen.queryByText('Probable dates')).toBeNull();
+      expect(screen.queryByText('Dating notes')).toBeNull();
+    });
   });
 });

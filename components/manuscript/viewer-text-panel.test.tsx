@@ -33,6 +33,8 @@ const baseProps = {
   onClose: vi.fn(),
   // reader (view) mode so the panel renders ImageTextViewer, not the TEI editor.
   canEdit: false,
+  drafts: {},
+  onDraftsChange: vi.fn(),
 };
 
 // The hover highlight is a runtime <style> keyed on the hovered graph id (a
@@ -181,5 +183,23 @@ describe('ViewerTextPanel — text status', () => {
     );
 
     expect(queryByText(status)).toBeNull();
+  });
+});
+
+describe('ViewerTextPanel — TEI download', () => {
+  // A link straight to Django carries no token, so a draft would 404 for staff.
+  it('goes through the same-origin proxy', () => {
+    const { getByRole } = render(
+      <ViewerTextPanel
+        texts={[makeText({ id: 7, status: 'Draft' })]}
+        hoveredGraphId={null}
+        {...baseProps}
+      />
+    );
+
+    const link = getByRole('link', { name: /TEI/ });
+    expect(link.getAttribute('href')).toBe('/api/proxy/api/v1/manuscripts/image-texts/7/tei');
+    // Tells the unsaved-changes guard that the link does not leave the page.
+    expect(link.hasAttribute('download')).toBe(true);
   });
 });

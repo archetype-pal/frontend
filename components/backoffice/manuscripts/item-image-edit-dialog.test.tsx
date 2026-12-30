@@ -30,15 +30,17 @@ const IMAGE: ItemPartImage = {
   image_path: 'uploads/f1r.jp2',
   locus: 'f.1r',
   tags: [],
+  rights_statement: '',
+  attribution: '© The Photographer',
   text_count: 0,
 };
 
-function renderDialog() {
+function renderDialog(image: Partial<ItemPartImage> = {}) {
   const { client } = renderWithQueryClient(
     <ItemImageEditDialog
       open
       onOpenChange={() => {}}
-      image={IMAGE}
+      image={{ ...IMAGE, ...image }}
       historicalItemId={3}
       itemPartId={5}
       itemPartLabel="Current part"
@@ -69,7 +71,7 @@ describe('ItemImageEditDialog item part', () => {
   });
 
   it('moves the image to the part picked from the search', async () => {
-    const { invalidateSpy } = renderDialog();
+    const { invalidateSpy } = renderDialog({ sequence: 2 });
 
     fireEvent.click(screen.getByText('Current part').closest('button')!);
     fireEvent.change(screen.getByPlaceholderText('Search manuscripts…'), {
@@ -84,7 +86,11 @@ describe('ItemImageEditDialog item part', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
     await waitFor(() =>
-      expect(updateItemImageMock).toHaveBeenCalledWith(1, expect.objectContaining({ item_part: 9 }))
+      expect(updateItemImageMock).toHaveBeenCalledWith(
+        1,
+        // Its old position says nothing about the new part.
+        expect.objectContaining({ item_part: 9, sequence: null })
+      )
     );
     await waitFor(() =>
       expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: backofficeKeys.manuscripts.all() })
@@ -105,5 +111,51 @@ describe('ItemImageEditDialog item part', () => {
 
     expect(await screen.findByText('#1 · 1 image')).toBeTruthy();
     expect(screen.getByText('#26 · 0 images · 1080s')).toBeTruthy();
+  });
+});
+
+describe('ItemImageEditDialog copyright notice', () => {
+  it('sends the override, and an emptied one so the image inherits again', async () => {
+    renderDialog();
+
+    const notice = screen.getByLabelText('Copyright notice') as HTMLInputElement;
+    expect(notice.value).toBe('© The Photographer');
+    fireEvent.change(notice, { target: { value: '' } });
+    fireEvent.change(screen.getByLabelText('Rights statement URL'), {
+      target: { value: 'https://creativecommons.org/publicdomain/mark/1.0/' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() =>
+      expect(updateItemImageMock).toHaveBeenCalledWith(
+        1,
+        expect.objectContaining({
+          attribution: '',
+          rights_statement: 'https://creativecommons.org/publicdomain/mark/1.0/',
+        })
+      )
+    );
+  });
+});
+
+describe('ItemImageEditDialog position', () => {
+  it.each([
+    [undefined, '', '3', 3],
+    [3, '3', '', null],
+    [3, '3', '-4x', 4],
+  ])('from %o, shown as %o, typing %o sends %o', async (saved, shown, typed, sent) => {
+    renderDialog({ sequence: saved });
+    const position = screen.getByLabelText('Position') as HTMLInputElement;
+    expect(position.value).toBe(shown);
+
+    fireEvent.change(position, { target: { value: typed } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() =>
+      expect(updateItemImageMock).toHaveBeenCalledWith(
+        1,
+        expect.objectContaining({ sequence: sent })
+      )
+    );
   });
 });

@@ -62,7 +62,10 @@ export function ItemImageEditDialog({
   const queryClient = useQueryClient();
 
   const [locus, setLocus] = useState(image.locus);
+  const [sequence, setSequence] = useState(String(image.sequence ?? ''));
   const [tags, setTags] = useState((image.tags ?? []).join(', '));
+  const [attribution, setAttribution] = useState(image.attribution ?? '');
+  const [rightsStatement, setRightsStatement] = useState(image.rights_statement ?? '');
   const [targetPart, setTargetPart] = useState<PartChoice | null>(null);
   const [deleteOpen, setDeleteOpen] = useState(false);
 
@@ -71,13 +74,24 @@ export function ItemImageEditDialog({
   useEffect(() => {
     if (open) {
       setLocus(image.locus); // oxlint-disable-line react-hooks/set-state-in-effect
+      setSequence(String(image.sequence ?? ''));
       setTags(tagsKey);
+      setAttribution(image.attribution ?? '');
+      setRightsStatement(image.rights_statement ?? '');
       setTargetPart(null);
     }
     // `tagsKey` (not `image.tags`) so an equal-content refetch — which
     // returns a new array reference — doesn't re-trigger this and wipe an
     // in-progress edit; strings compare by value like `image.locus` already does.
-  }, [open, image.id, image.locus, tagsKey]);
+  }, [
+    open,
+    image.id,
+    image.locus,
+    image.sequence,
+    tagsKey,
+    image.attribution,
+    image.rights_statement,
+  ]);
 
   const invalidate = () =>
     queryClient.invalidateQueries({
@@ -88,10 +102,13 @@ export function ItemImageEditDialog({
     mutationFn: () =>
       updateItemImage(image.id, {
         locus,
+        sequence: sequence === '' ? null : Number(sequence),
         tags: tags
           .split(',')
           .map((tag) => tag.trim())
           .filter(Boolean),
+        attribution: attribution.trim(),
+        rights_statement: rightsStatement.trim(),
         ...(targetPart ? { item_part: targetPart.id } : {}),
       }),
     onSuccess: () => {
@@ -165,7 +182,11 @@ export function ItemImageEditDialog({
                 id={`part-${image.id}`}
                 currentPartId={itemPartId}
                 label={targetPart?.label ?? itemPartLabel}
-                onPick={setTargetPart}
+                onPick={(part) => {
+                  setTargetPart(part);
+                  // Its place was among the old part's images.
+                  setSequence('');
+                }}
               />
               {targetPart && (
                 <p className="text-xs text-muted-foreground">
@@ -188,6 +209,23 @@ export function ItemImageEditDialog({
             </div>
 
             <div className="space-y-1.5">
+              <Label htmlFor={`sequence-${image.id}`} className="text-xs">
+                {t('manuscriptsDetail.sequence')}
+              </Label>
+              <Input
+                id={`sequence-${image.id}`}
+                inputMode="numeric"
+                value={sequence}
+                onChange={(e) => setSequence(e.target.value.replace(/\D/g, ''))}
+                aria-describedby={`sequence-hint-${image.id}`}
+                className="h-9"
+              />
+              <p id={`sequence-hint-${image.id}`} className="text-xs text-muted-foreground">
+                {t('manuscriptsDetail.sequenceHint')}
+              </p>
+            </div>
+
+            <div className="space-y-1.5">
               <Label htmlFor={`tags-${image.id}`} className="text-xs">
                 {t('manuscriptsDetail.tags')}
               </Label>
@@ -196,6 +234,33 @@ export function ItemImageEditDialog({
                 value={tags}
                 onChange={(e) => setTags(e.target.value)}
                 placeholder={t('manuscriptsDetail.tagsPlaceholder')}
+                className="h-9"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor={`attribution-${image.id}`} className="text-xs">
+                {t('manuscriptsDetail.attribution')}
+              </Label>
+              <Input
+                id={`attribution-${image.id}`}
+                value={attribution}
+                onChange={(e) => setAttribution(e.target.value)}
+                placeholder={t('manuscriptsDetail.rightsInherited')}
+                className="h-9"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor={`rights-statement-${image.id}`} className="text-xs">
+                {t('manuscriptsDetail.rightsStatement')}
+              </Label>
+              <Input
+                id={`rights-statement-${image.id}`}
+                type="url"
+                value={rightsStatement}
+                onChange={(e) => setRightsStatement(e.target.value)}
+                placeholder={t('manuscriptsDetail.rightsInherited')}
                 className="h-9"
               />
             </div>

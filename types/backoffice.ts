@@ -25,15 +25,6 @@ export interface BackofficePlace {
 
 // ── Symbols ─────────────────────────────────────────────────────────────
 
-export const CHARACTER_TYPES = [
-  'Majuscule Letter',
-  'Minuscule Letter',
-  'Numeral',
-  'Punctuation',
-  'Symbol',
-  'Accent',
-] as const;
-
 export interface Feature {
   id: number;
   name: string;
@@ -111,6 +102,10 @@ export interface Repository {
   place_display: string | null;
   url: string | null;
   type: string | null;
+  rights_statement: string;
+  attribution: string;
+  /** Staff-only. */
+  rights_notes: string;
   current_item_count?: number;
 }
 
@@ -165,7 +160,12 @@ export interface ItemPartImage {
   image: string | null;
   image_path: string | null;
   locus: string;
+  /** Its place among the part's images; those without one follow, by locus. */
+  sequence?: number | null;
   tags: string[];
+  /** The image's own copyright notice; empty inherits the repository's. */
+  rights_statement: string;
+  attribution: string;
   text_count: number;
 }
 
@@ -182,6 +182,31 @@ export interface ItemPartNested {
   images: ItemPartImage[];
   /** TEI msDesc areas (0–4 rows; unpublished included — management payload). */
   msdesc_areas: MsDescArea[];
+  texts?: TextItemPart[];
+}
+
+export interface BackofficeText {
+  id: number;
+  name: string;
+  date: number | null;
+  date_display: string | null;
+  probable_dates?: number[];
+  dating_notes?: string;
+  item_part_count: number;
+}
+
+export interface TextItemPart {
+  id: number;
+  item_part: number;
+  text: number;
+  text_name: string;
+  text_date: number | null;
+  text_date_display: string | null;
+  text_probable_dates?: number[];
+  text_dating_notes?: string;
+  copy_date: number | null;
+  copy_date_display: string | null;
+  locus: string;
 }
 
 export interface CurrentItemOption {
@@ -196,6 +221,8 @@ export interface CurrentItemOption {
 export interface HistoricalItemListItem {
   id: number;
   type: string;
+  /** The type as shown ("Papal letter"); absent before backend#334. */
+  type_display?: string;
   format: number | null;
   format_display: string | null;
   language: string | null;
@@ -219,6 +246,7 @@ export interface HistoricalItemDetail {
   hair_type: string | null;
   date: number | null;
   date_display: string | null;
+  probable_dates: number[];
   probable_text_date: string;
   dating_notes: string;
   catalogue_numbers: CatalogueNumber[];
@@ -234,6 +262,8 @@ export interface AdminScribeListItem {
   name: string;
   period: number | null;
   period_display: string | null;
+  probable_dates: number[];
+  dating_notes: string;
   scriptorium: number | null;
   scriptorium_display: string | null;
   hand_count: number;
@@ -251,6 +281,9 @@ export interface AdminHandListItem {
   display_order: number;
   date: number | null;
   date_display: string | null;
+  probable_dates: number[];
+  dating_notes: string;
+  internal_note: string;
   place: number | null;
   place_display: string | null;
   descriptions: HandDescription[];

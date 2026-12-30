@@ -3,44 +3,19 @@
 import Link from 'next/link';
 import { User, Calendar, Newspaper, MessageSquare, ArrowRight, Tag } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { Badge } from '@/components/ui/badge';
+import { badgeVariants } from '@/components/ui/badge';
 import ShareButtons from './share-buttons';
 import { renderPublicationHtml } from '@/lib/publication-html';
 import { scrollBehavior } from '@/lib/scroll-utils';
 import {
   PUBLICATION_KINDS,
   PUBLICATION_KIND_CONFIG,
+  formatPublicationDate,
+  publicationTagHref,
   type PublicationKind,
 } from '@/lib/publications';
-import { formatPublicationDate } from '@/lib/publications';
-
-// The API sends Tagulous' render_tags output: tags joined with ", ", any tag
-// containing a comma or a space wrapped in quotes, inner quotes doubled ("").
-// Splitting on commas first would cut a quoted tag in half.
-const parseKeywords = (value?: string | null): string[] => {
-  if (!value) return [];
-  const tags: string[] = [];
-  let tag = '';
-  let inQuote = false;
-  for (let i = 0; i < value.length; i++) {
-    const char = value[i];
-    if (char === '"') {
-      if (value[i + 1] === '"') {
-        tag += '"';
-        i++;
-      } else {
-        inQuote = !inQuote;
-      }
-    } else if (char === ',' && !inQuote) {
-      tags.push(tag);
-      tag = '';
-    } else {
-      tag += char;
-    }
-  }
-  tags.push(tag);
-  return tags.map((t) => t.trim()).filter(Boolean);
-};
+import { cn } from '@/lib/utils';
+import type { PublicationTag } from '@/utils/api';
 
 // The migrated corpus stores the publication's own category as a keyword on most
 // publications. It is already shown as the type label in the meta row, so drop it
@@ -53,7 +28,7 @@ interface BlogPostPreviewProps {
   date: string;
   excerpt: string;
   slug: string;
-  keywords?: string | null;
+  tags?: PublicationTag[];
   commentsCount?: number;
   showShareBtns: boolean;
   showReadMoreBtn: boolean;
@@ -66,14 +41,14 @@ export default function BlogPostPreview({
   date,
   excerpt,
   slug,
-  keywords,
+  tags = [],
   commentsCount = 0,
   showShareBtns = true,
   showReadMoreBtn = true,
   linkComments = false,
 }: BlogPostPreviewProps) {
   const t = useTranslations('content');
-  const tags = parseKeywords(keywords).filter((tag) => !CATEGORY_KEYWORDS.has(tag.toLowerCase()));
+  const shownTags = tags.filter((tag) => !CATEGORY_KEYWORDS.has(tag.name.toLowerCase()));
   // Both callers pass `${routeBase}/${slug}`, so the config that builds the
   // type link's href also tells us which listing this post is viewed under.
   const kind: PublicationKind =
@@ -136,17 +111,21 @@ export default function BlogPostPreview({
         )}
       </div>
 
-      {tags.length > 0 && (
+      {shownTags.length > 0 && (
         <div
           className="flex flex-wrap items-center gap-1.5 mb-4"
           aria-label={t('blog.keywordsLabel')}
           data-testid="publication-keywords"
         >
-          {tags.map((tag) => (
-            <Badge key={tag} variant="secondary" className="text-xs font-normal gap-1">
+          {shownTags.map((tag) => (
+            <Link
+              key={tag.slug}
+              href={publicationTagHref(tag.slug)}
+              className={cn(badgeVariants({ variant: 'secondary' }), 'font-normal gap-1')}
+            >
               <Tag className="h-3 w-3 text-muted-foreground" />
-              {tag}
-            </Badge>
+              {tag.name}
+            </Link>
           ))}
         </div>
       )}

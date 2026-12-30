@@ -114,7 +114,12 @@ export default async function RootLayout({
   };
 
   return (
-    <html lang={locale} suppressHydrationWarning style={siteThemeVars as React.CSSProperties}>
+    <html
+      lang={locale}
+      data-api-url={env.apiUrl}
+      suppressHydrationWarning
+      style={siteThemeVars as React.CSSProperties}
+    >
       <body
         data-csp-nonce={nonce}
         className={`${geistSans.variable} ${geistMono.variable} ${lora.variable} ${cormorant.variable} ${junicode.variable} antialiased`}

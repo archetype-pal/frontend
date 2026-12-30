@@ -9,13 +9,18 @@ import { getPublications, type Publication, type PublicationParams } from '@/uti
 import { Skeleton } from '@/components/ui/skeleton';
 import { PageBanner } from '@/components/layout/page-banner';
 import { DataPagination } from '@/components/ui/data-pagination';
+import { useSiteFeatures } from '@/contexts/site-features-context';
+import { publicationHref } from '@/lib/publications';
 import { cn } from '@/lib/utils';
 
-interface PaginatedPublicationsProps {
+type PaginatedPublicationsProps = {
   title: string;
-  categoryFlag: 'is_blog_post' | 'is_news' | 'is_featured';
   basePath: string;
-}
+} & (
+  | { categoryFlag: 'is_blog_post' | 'is_news' | 'is_featured'; tagSlug?: undefined }
+  // A tag lists publications of every kind, so each post links to its own kind's page.
+  | { tagSlug: string; categoryFlag?: undefined }
+);
 
 const DEFAULT_POSTS_PER_PAGE = 20;
 const RECENT_POST_COUNT = 5;
@@ -23,9 +28,11 @@ const RECENT_POST_COUNT = 5;
 export default function PaginatedPublications({
   title,
   categoryFlag,
+  tagSlug,
   basePath,
 }: PaginatedPublicationsProps) {
   const t = useTranslations('content.publicationsList');
+  const { isSectionEnabled } = useSiteFeatures();
   const router = useRouter();
   const searchParams = useSearchParams();
 
@@ -48,7 +55,7 @@ export default function PaginatedPublications({
   const [recentPosts, setRecentPosts] = useState<Publication[] | null>(null);
   const [total, setTotal] = useState(0);
   const listRef = useRef<HTMLElement>(null);
-  const requestKey = `${categoryFlag}:${limit}:${offset}`;
+  const requestKey = `${categoryFlag ?? tagSlug}:${limit}:${offset}`;
   const [loadedKey, setLoadedKey] = useState<string | null>(null);
   // Pending from the click until the new URL lands, so the list dims at once.
   const [isNavigating, startNavigation] = useTransition();
@@ -56,13 +63,13 @@ export default function PaginatedPublications({
 
   // Fetch paginated articles
   useEffect(() => {
-    const key = `${categoryFlag}:${limit}:${offset}`;
+    const key = `${categoryFlag ?? tagSlug}:${limit}:${offset}`;
     const fetchPaginated = async () => {
       try {
         const params: PublicationParams = {
           limit,
           offset,
-          [categoryFlag]: true,
+          ...(categoryFlag ? { [categoryFlag]: true } : { keyword: tagSlug }),
         };
 
         const data = await getPublications(params);
@@ -76,10 +83,11 @@ export default function PaginatedPublications({
     };
 
     fetchPaginated();
-  }, [offset, limit, categoryFlag]);
+  }, [offset, limit, categoryFlag, tagSlug]);
 
   // Fetch fixed list of recent posts only once
   useEffect(() => {
+    if (!categoryFlag) return;
     const fetchRecent = async () => {
       try {
         const params: PublicationParams = {
@@ -98,6 +106,14 @@ export default function PaginatedPublications({
 
     fetchRecent();
   }, [categoryFlag]);
+
+  // A post with no public page (no kind, or only kinds that are switched off) is not listed.
+  const listed = articles?.flatMap((article) => {
+    const href = categoryFlag
+      ? `${basePath}/${article.slug}`
+      : publicationHref(article, isSectionEnabled);
+    return href ? [{ article, href }] : [];
+  });
 
   const handlePageChange = (newPage: number, options?: { clamped: boolean }) => {
     const newParams = new URLSearchParams(searchParams.toString());
@@ -120,7 +136,7 @@ export default function PaginatedPublications({
         <div className="flex flex-col md:flex-row gap-16">
           {/* Main Content */}
           <main ref={listRef} className="flex-1 scroll-mt-[var(--site-header-h,0px)]">
-            {articles === null ? (
+            {!listed ? (
               <div className="space-y-6">
                 {[...Array(4)].map((_, i) => (
                   <div
@@ -138,7 +154,7 @@ export default function PaginatedPublications({
                   </div>
                 ))}
               </div>
-            ) : articles.length === 0 ? (
+            ) : listed.length === 0 ? (
               <p className="text-muted-foreground">{t('noPostsFound')}</p>
             ) : (
               <div
@@ -148,7 +164,7 @@ export default function PaginatedPublications({
                   isStale && 'opacity-60'
                 )}
               >
-                {articles.map((article) => (
+                {listed.map(({ article, href }) => (
                   <div
                     key={article.id}
                     className="rounded-lg border border-border border-l-4 border-l-accent bg-card p-5 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-200"
@@ -158,8 +174,8 @@ export default function PaginatedPublications({
                       author={`${article.author.first_name} ${article.author.last_name}`}
                       date={article.published_at ?? ''}
                       excerpt={article.preview}
-                      slug={`${basePath}/${article.slug}`}
-                      keywords={article.keywords}
+                      slug={href}
+                      tags={article.tags}
                       commentsCount={article.number_of_comments}
                       showShareBtns={false}
                       showReadMoreBtn={true}
@@ -184,33 +200,35 @@ export default function PaginatedPublications({
           </main>
 
           {/* Sidebar */}
-          <aside className="w-full md:w-80">
-            {/* Recent Posts */}
-            <section className="mb-10">
-              <h2 className="text-lg font-serif font-semibold text-foreground mb-4">
-                {t('recentPosts')}
-                <span className="block mt-1 w-8 h-0.5 bg-accent rounded-full" />
-              </h2>
-              <ul className="space-y-2.5">
-                {recentPosts === null
-                  ? [...Array(RECENT_POST_COUNT)].map((_, i) => (
-                      <li key={i}>
-                        <Skeleton className="h-5 w-full" />
-                      </li>
-                    ))
-                  : recentPosts.map((article) => (
-                      <li key={article.id}>
-                        <Link
-                          href={`${basePath}/${article.slug}`}
-                          className="text-sm text-primary hover:text-primary/80 transition-colors"
-                        >
-                          {article.title}
-                        </Link>
-                      </li>
-                    ))}
-              </ul>
-            </section>
-          </aside>
+          {categoryFlag && (
+            <aside className="w-full md:w-80">
+              {/* Recent Posts */}
+              <section className="mb-10">
+                <h2 className="text-lg font-serif font-semibold text-foreground mb-4">
+                  {t('recentPosts')}
+                  <span className="block mt-1 w-8 h-0.5 bg-accent rounded-full" />
+                </h2>
+                <ul className="space-y-2.5">
+                  {recentPosts === null
+                    ? [...Array(RECENT_POST_COUNT)].map((_, i) => (
+                        <li key={i}>
+                          <Skeleton className="h-5 w-full" />
+                        </li>
+                      ))
+                    : recentPosts.map((article) => (
+                        <li key={article.id}>
+                          <Link
+                            href={`${basePath}/${article.slug}`}
+                            className="text-sm text-primary hover:text-primary/80 transition-colors"
+                          >
+                            {article.title}
+                          </Link>
+                        </li>
+                      ))}
+                </ul>
+              </section>
+            </aside>
+          )}
         </div>
       </div>
     </div>

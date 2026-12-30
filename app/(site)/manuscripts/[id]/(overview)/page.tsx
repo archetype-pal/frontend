@@ -21,7 +21,7 @@ async function getManuscript(id: string): Promise<Manuscript | null> {
 
 async function getManuscriptImages(id: string): Promise<ManuscriptImage[]> {
   try {
-    const res = await apiFetch(`/api/v1/manuscripts/item-images/?item_part=${id}`);
+    const res = await apiFetch(`/api/v1/manuscripts/item-images/?item_part=${id}&limit=100`);
 
     if (!res.ok) {
       return [];

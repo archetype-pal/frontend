@@ -41,7 +41,8 @@ export function describeCreateError(
 ): string {
   if (err instanceof BackofficeApiError) {
     if (err.body.item_image) return t('imageTexts.errorImageNotFound', { id: itemImage });
-    if (String(err.body.non_field_errors ?? '').includes('unique')) {
+    const nonField = err.body.non_field_errors;
+    if (Array.isArray(nonField) ? nonField.length > 0 : Boolean(nonField)) {
       return t('imageTexts.errorAlreadyExists', { id: itemImage, type });
     }
   }

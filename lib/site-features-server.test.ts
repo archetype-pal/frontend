@@ -37,10 +37,10 @@ describe('readSiteFeatures', () => {
     expect(apiFetch).toHaveBeenCalledWith('/api/v1/app-settings/', { cache: 'no-store' });
   });
 
-  it('defaults every flag to enabled when the backend response has no `features` key', async () => {
+  it('gives each flag its own default when the backend response has no `features` key', async () => {
     apiFetch.mockResolvedValueOnce(jsonResponse(legacyResponseBody()));
     const config = await readSiteFeatures();
-    expect(config.features.manuscriptDescriptions).toBe(true);
+    expect(config.features).toEqual({ manuscriptDescriptions: true, handScribeDating: false });
   });
 
   it('merges a partial searchCategories override over the defaults', async () => {
@@ -105,7 +105,7 @@ describe('readSiteFeatures', () => {
       })
     );
     const config = await readSiteFeatures();
-    expect(config.features).toEqual({ manuscriptDescriptions: true });
+    expect(config.features).toEqual({ manuscriptDescriptions: true, handScribeDating: false });
   });
 
   it('defaults every colour when the backend response has no `theme` key', async () => {

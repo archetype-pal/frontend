@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 
-import { fetchHands } from '@/services/manuscripts';
+import { fetchAllographs, fetchHands } from '@/services/manuscripts';
 import { fetchManuscriptViewerBaseData } from '@/lib/manuscript-viewer-data';
 import type { ManuscriptImage as ManuscriptImageType } from '@/types/manuscript-image';
 import type { Manuscript } from '@/types/manuscript';
@@ -13,7 +13,8 @@ import { errorMessage } from '@/lib/error-message';
 /**
  * Loads the viewer's base data for an image: the image + manuscript +
  * allographs + IIIF height, and the hands list. Exposes setHands/setHandsLoaded
- * because the imageId-change reset still clears them.
+ * because the imageId-change reset still clears them. Allographs are fetched
+ * again when the window regains focus, to pick up backoffice edits.
  */
 export function useViewerBaseData(imageId: string) {
   const [manuscriptImage, setManuscriptImage] = React.useState<ManuscriptImageType | null>(null);
@@ -80,6 +81,36 @@ export function useViewerBaseData(imageId: string) {
       isMounted = false;
     };
   }, [imageId]);
+
+  const baseDataLoaded = !loading && !error;
+  React.useEffect(() => {
+    if (!baseDataLoaded) return;
+
+    let isMounted = true;
+    let isRefreshing = false; // returning to the tab fires both events
+
+    const refreshAllographs = async () => {
+      if (isRefreshing || document.visibilityState === 'hidden') return;
+      isRefreshing = true;
+      try {
+        const latest = await fetchAllographs();
+        if (isMounted) setAllographs(latest);
+      } catch {
+        // Keep the list we have; the next focus tries again.
+      } finally {
+        isRefreshing = false;
+      }
+    };
+
+    window.addEventListener('focus', refreshAllographs);
+    document.addEventListener('visibilitychange', refreshAllographs);
+
+    return () => {
+      isMounted = false;
+      window.removeEventListener('focus', refreshAllographs);
+      document.removeEventListener('visibilitychange', refreshAllographs);
+    };
+  }, [baseDataLoaded]);
 
   // load hands for the current image
   React.useEffect(() => {

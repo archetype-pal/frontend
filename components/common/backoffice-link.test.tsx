@@ -59,6 +59,14 @@ describe('BackofficeLink', () => {
     expect(html).toContain('Edit in Backoffice');
   });
 
+  it('opens the workspace on the item part when its historical item is known', () => {
+    signInWith({ manage: true });
+    const html = renderToStaticMarkup(
+      <BackofficeLink kind="item-part" id={706} historicalItemId={3} />
+    );
+    expect(html).toContain('href="/backoffice/manuscripts/3?tab=parts&amp;part=706"');
+  });
+
   it('maps each kind to its backoffice route', () => {
     signInWith({ manage: true });
     const hrefOf = (kind: 'scribe' | 'hand' | 'publication', id: string | number) =>

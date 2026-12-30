@@ -102,4 +102,38 @@ describe('AuthProvider', () => {
     finishLogout();
     await waitFor(() => expect(refresh).toHaveBeenCalledTimes(1));
   });
+
+  it('shows the saved profile once a profile update resolves', async () => {
+    const saved = { ...PROFILE, first_name: 'Edith' };
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        async (_url: string, init?: RequestInit) =>
+          new Response(JSON.stringify({ user: init?.method === 'PATCH' ? saved : PROFILE }))
+      )
+    );
+    function Editor() {
+      const { user, updateProfile } = useAuth();
+      return (
+        <>
+          <p>{user ? `name:${user.first_name ?? '-'}` : 'loading'}</p>
+          <button
+            onClick={() => void updateProfile({ first_name: 'Edith', last_name: '', email: '' })}
+          >
+            save
+          </button>
+        </>
+      );
+    }
+    render(
+      <AuthProvider>
+        <Editor />
+      </AuthProvider>
+    );
+    await screen.findByText('name:-');
+
+    fireEvent.click(screen.getByText('save'));
+
+    expect(await screen.findByText('name:Edith')).toBeTruthy();
+  });
 });

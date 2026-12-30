@@ -23,8 +23,6 @@ import {
   PanelTopClose,
   PanelTopOpen,
   LogIn,
-  Shield,
-  LogOut,
 } from 'lucide-react';
 import { useCollection } from '@/contexts/collection-context';
 import { useCompareStore, useCompareStoreHydrated } from '@/stores/compare-store';
@@ -55,13 +53,15 @@ import {
 import { resolveResultTypeLabel } from '@/lib/search-label-helpers';
 import { useModelLabels } from '@/contexts/model-labels-context';
 import { LanguageSwitcher } from '@/components/layout/language-switcher';
+import { UserMenu } from '@/components/layout/user-menu';
 import { useLocale, useTranslations } from 'next-intl';
 import { coerceLocale } from '@/lib/locale';
 import { searchHref, searchHrefForKeyword } from '@/lib/search-routing';
 import { getCarouselImageUrl } from '@/utils/api';
+import { mayLeavePage } from '@/hooks/backoffice/use-unsaved-guard';
 import { parseBoolean, useStoredPreference } from '@/hooks/use-stored-preference';
 
-const BANNER_VISIBLE_KEY = 'moa-header-banner-visible';
+const BANNER_VISIBLE_KEY = 'header-banner-visible';
 const parseBannerVisible = (raw: string | null) => parseBoolean(raw, true);
 
 export default function Header({
@@ -101,7 +101,7 @@ export default function Header({
   const compareItems = useCompareStore((state) => state.items);
   const compareHydrated = useCompareStoreHydrated();
   const { getLabel } = useModelLabels();
-  const { isAuthenticated, user, logout } = useAuth();
+  const { isAuthenticated } = useAuth();
   const { config, isSectionEnabled, enabledCategories } = useSiteFeatures();
   const pathname = usePathname();
   const defaultSearchType = enabledCategories[0] ?? null;
@@ -147,7 +147,7 @@ export default function Header({
       addSearchHistory(normalized, defaultSearchType);
       setHistoryItems(getSearchHistory());
     }
-    if (!isOnSearchPage) {
+    if (!isOnSearchPage && mayLeavePage()) {
       router.push(searchHrefForKeyword(defaultSearchType, normalized));
     }
   };
@@ -159,7 +159,7 @@ export default function Header({
     const target = resolveSuggestionTarget(item);
     if (target.kind === 'search') return false;
     if (target.kind === 'entity') {
-      router.push(target.href);
+      if (mayLeavePage()) router.push(target.href);
       return true;
     }
     // Scoped: keep the user's typed query (not the suggestion's label) so the
@@ -169,7 +169,7 @@ export default function Header({
     const keyword = (headerSearchValue || item.value).trim();
     addSearchHistory(keyword, target.resultType);
     setHistoryItems(getSearchHistory());
-    router.push(searchHrefForKeyword(target.resultType, keyword));
+    if (mayLeavePage()) router.push(searchHrefForKeyword(target.resultType, keyword));
     return true;
   };
 
@@ -283,7 +283,7 @@ export default function Header({
             >
               <Link href={defaultSearchHref}>
                 <Compass className="h-4 w-4 mr-1 group-hover:scale-110 transition-transform" />
-                Explore
+                {t('explore')}
               </Link>
             </Button>
           </li>
@@ -379,8 +379,6 @@ export default function Header({
             </Button>
           </li>
         );
-      case 'events':
-        return null;
       case 'about':
         return renderPageMenu('about', t('about'), pageLinksByHeading.get(null) ?? []);
       default:
@@ -406,9 +404,11 @@ export default function Header({
               <h1 className="text-3xl md:text-4xl font-serif font-bold tracking-tight text-title-bar-foreground leading-tight">
                 {getLabel('siteTitle')}
               </h1>
-              <p className="hidden md:block text-sm text-title-bar-foreground/85 max-w-xs pb-0.5">
-                {getLabel('siteTagline')}
-              </p>
+              {getLabel('siteTagline') && (
+                <p className="hidden md:block text-sm text-title-bar-foreground/85 max-w-xs pb-0.5">
+                  {getLabel('siteTagline')}
+                </p>
+              )}
             </div>
           </div>
         </div>
@@ -432,7 +432,7 @@ export default function Header({
               isMenuOpen ? 'flex' : 'hidden lg:flex'
             }`}
           >
-            <ul className="flex flex-col lg:flex-row lg:items-center gap-2 lg:gap-1 mr-0 lg:mr-2">
+            <ul className="flex flex-col lg:flex-row lg:flex-wrap lg:items-center gap-2 lg:gap-1 mr-0 lg:mr-2">
               <li>
                 <Button
                   asChild
@@ -448,15 +448,15 @@ export default function Header({
               </li>
               {orderedSections.map((navKey) => renderNavEntry(navKey))}
             </ul>
-            <div className="flex flex-col lg:flex-row items-center gap-3 w-full lg:w-auto">
+            {/* The search box gives way first; the menu wraps only once the box is at its smallest. */}
+            <div className="flex flex-col lg:flex-row lg:flex-1 lg:justify-end items-center gap-3 w-full">
               {isSectionEnabled('search') && defaultSearchType && (
                 <div
                   className={cn(
-                    'relative w-full lg:w-72 xl:w-80',
-                    // On the search page the page itself owns a prominent search
-                    // field, so the desktop nav search would be a confusing
-                    // second box. Keep it on mobile, where the page header has none.
-                    isOnSearchPage && 'lg:hidden'
+                    'relative w-full lg:flex-1 lg:min-w-40 lg:max-w-72 xl:max-w-80',
+                    // The search page has its own search field (in the Filters sheet
+                    // on a phone), and this one would not take any typing there.
+                    isOnSearchPage && 'hidden'
                   )}
                 >
                   <KeywordSearchInput
@@ -489,30 +489,7 @@ export default function Header({
               <div className="flex items-center gap-1 shrink-0">
                 <LanguageSwitcher />
                 {isAuthenticated ? (
-                  <>
-                    {user?.capabilities?.manage && (
-                      <Button
-                        asChild
-                        variant="ghost"
-                        size="sm"
-                        className="text-nav-bar-foreground/80 hover:text-nav-bar-foreground hover:bg-nav-bar-foreground/10"
-                      >
-                        <Link href="/backoffice">
-                          <Shield className="h-4 w-4 mr-1" />
-                          {t('backoffice')}
-                        </Link>
-                      </Button>
-                    )}
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="h-8 w-8 text-nav-bar-foreground/80 hover:text-nav-bar-foreground hover:bg-nav-bar-foreground/10"
-                      onClick={logout}
-                      title={tCommon('signOut')}
-                    >
-                      <LogOut className="h-4 w-4" />
-                    </Button>
-                  </>
+                  <UserMenu />
                 ) : (
                   <Button
                     asChild

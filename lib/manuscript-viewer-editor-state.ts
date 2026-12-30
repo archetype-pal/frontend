@@ -8,6 +8,7 @@ import type {
 
 import { isDbId } from '@/lib/annotation-popup-utils';
 import { errorMessage } from '@/lib/error-message';
+import { isTextRegionAnnotation } from '@/lib/manuscript-viewer-annotation-types';
 
 function toA9sWithMeta(annotation: A9sAnnotation): A9sWithMeta {
   return annotation as A9sWithMeta;
@@ -170,17 +171,54 @@ export function partitionSaveResults(
   return partition;
 }
 
-// After a partial save, overlay failed records on top of the server
-// refresh so they stay locally dirty and visible for retry. Server state
-// for successful records is authoritative; failed records keep their
-// pre-save annotation (the user's in-flight edits).
-export function mergeFailedRecordsIntoRefresh(
-  refreshedMap: AnnotationEditorRecordMap,
-  failedRecords: AnnotationEditorRecord[]
+/** The records after a save, from the save's own answers: a new box gets the id it was stored under. */
+export function recordSavedAnnotations(
+  records: AnnotationEditorRecordMap,
+  upsertRecords: AnnotationEditorRecord[],
+  upsertResults: PromiseSettledResult<{ id: number }>[],
+  { succeededUpsertRecordIds, succeededDeleteRecordIds }: SaveResultPartition
 ): AnnotationEditorRecordMap {
-  if (failedRecords.length === 0) return refreshedMap;
+  const next = { ...records };
+  succeededDeleteRecordIds.forEach((id) => delete next[id]);
+  upsertRecords.forEach((record, index) => {
+    const result = upsertResults[index];
+    if (!succeededUpsertRecordIds.has(record.id) || result?.status !== 'fulfilled') return;
+    delete next[record.id];
+    const id = `db:${result.value.id}`;
+    const { _meta } = record.annotation;
+    // The kind the server gives a saved glyph; 'public' is a draft's.
+    const annotationType = _meta?.annotationType === 'public' ? 'image' : _meta?.annotationType;
+    next[id] = createEditorRecord(
+      { ...record.annotation, id, _meta: { ..._meta, annotationType } },
+      'clean'
+    );
+  });
+  return next;
+}
+
+/** Work the server does not have yet. Text regions save themselves, so they are never part of it. */
+export function unsavedEditorRecords(records: AnnotationEditorRecordMap): AnnotationEditorRecord[] {
+  return Object.values(records).filter(
+    (record) => record.dirtyState !== 'clean' && !isTextRegionAnnotation(record.annotation)
+  );
+}
+
+export function liveAnnotations(records: AnnotationEditorRecordMap): A9sAnnotation[] {
+  return Object.values(records)
+    .filter((record) => !record.isDeleted)
+    .map((record) => record.annotation);
+}
+
+// Overlay unsaved records on top of a server refresh (after a partial save, a
+// load, or a link to a phrase), so they stay dirty and visible. Server state is
+// authoritative for the rest; these keep the user's in-flight edits.
+export function mergeUnsavedRecordsIntoRefresh(
+  refreshedMap: AnnotationEditorRecordMap,
+  unsavedRecords: AnnotationEditorRecord[]
+): AnnotationEditorRecordMap {
+  if (unsavedRecords.length === 0) return refreshedMap;
   const next = { ...refreshedMap };
-  for (const record of failedRecords) {
+  for (const record of unsavedRecords) {
     next[record.id] = record;
   }
   return next;

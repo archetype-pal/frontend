@@ -9,15 +9,19 @@ import {
   getPublicationItem,
   PublicationNotFoundError,
   type Publication,
+  type PublicationTag,
   getPublications,
 } from '@/utils/api';
 import {
   PUBLICATION_KIND_CONFIG,
+  publicationHref,
   publicationMatchesKind,
+  publicationTagHref,
   type PublicationKind,
 } from '@/lib/publications';
 import { PageLoadingState } from '@/components/page/page-loading-state';
 import { BackofficeLink } from '@/components/common/backoffice-link';
+import { readSiteFeatures } from '@/lib/site-features-server';
 import { readModelLabels } from '@/lib/model-labels-server';
 import { resolveModelLabel, type ModelLabelLocale } from '@/lib/model-labels';
 
@@ -31,6 +35,16 @@ export const fetchPublicationBySlug = cache(async (slug: string): Promise<Public
   }
 });
 
+/** The tag with this slug, or null when no publication the tag page can list carries it. */
+export const fetchPublicationTag = cache(async (slug: string): Promise<PublicationTag | null> => {
+  const [{ results }, { sections }] = await Promise.all([
+    getPublications({ keyword: slug, limit: 100 }),
+    readSiteFeatures(),
+  ]);
+  const listed = results.find((item) => publicationHref(item, (key) => sections[key] !== false));
+  return listed?.tags?.find((tag) => tag.slug === slug) ?? null;
+});
+
 export async function PublicationListPage({ kind }: { kind: PublicationKind }) {
   const config = PUBLICATION_KIND_CONFIG[kind];
   const t = await getTranslations('content');
@@ -41,6 +55,19 @@ export async function PublicationListPage({ kind }: { kind: PublicationKind }) {
         title={title}
         categoryFlag={config.queryFlag}
         basePath={config.routeBase}
+      />
+    </Suspense>
+  );
+}
+
+export async function PublicationTagPage({ tag }: { tag: PublicationTag }) {
+  const t = await getTranslations('content');
+  return (
+    <Suspense fallback={<PageLoadingState label={t('blog.loadingPublications')} />}>
+      <PaginatedPublications
+        title={t('publicationsList.taggedTitle', { tag: tag.name })}
+        tagSlug={tag.slug}
+        basePath={publicationTagHref(tag.slug)}
       />
     </Suspense>
   );
@@ -113,7 +140,7 @@ export async function PublicationDetailPage({
             date={item.published_at ?? ''}
             excerpt={item.content}
             slug={`${config.routeBase}/${item.slug}`}
-            keywords={item.keywords}
+            tags={item.tags}
             commentsCount={item.number_of_comments}
             showShareBtns
             showReadMoreBtn={false}

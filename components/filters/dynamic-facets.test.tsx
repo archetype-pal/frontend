@@ -4,9 +4,11 @@ import { vi } from 'vitest';
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { createRoot } from 'react-dom/client';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { act } from 'react';
 import { DynamicFacets } from './dynamic-facets';
 import { ModelLabelsProvider } from '@/contexts/model-labels-context';
+import { parseModelLabels, type ModelLabelsConfig } from '@/lib/model-labels';
 import type { FacetData } from '@/types/facets';
 import type { ActiveFacetTag } from '@/lib/search-query';
 
@@ -27,10 +29,10 @@ function createTestQueryClient() {
   });
 }
 
-function withProviders(ui: React.ReactElement) {
+function withProviders(ui: React.ReactElement, labels?: ModelLabelsConfig) {
   return (
     <QueryClientProvider client={createTestQueryClient()}>
-      <ModelLabelsProvider>{ui}</ModelLabelsProvider>
+      <ModelLabelsProvider initialConfig={labels}>{ui}</ModelLabelsProvider>
     </QueryClientProvider>
   );
 }
@@ -382,5 +384,299 @@ describe('DynamicFacets', () => {
       root.unmount();
     });
     container.remove();
+  });
+
+  describe('date range facet', () => {
+    const BASE_URL = 'http://localhost:8000/api/v1/search/item-parts/facets';
+    const facets: FacetData = {
+      text_date: { kind: 'range', range: [1093, 1309], defaultValue: [1093, 1309] },
+    };
+
+    function renderDateFacet(
+      dateParams: Record<string, string>,
+      onFacetClick: (arg: string) => void = () => {},
+      dateFacets: FacetData = facets
+    ) {
+      render(
+        withProviders(
+          <DynamicFacets
+            facets={dateFacets}
+            searchType="manuscripts"
+            keyword=""
+            activeTags={[]}
+            onKeywordChange={() => {}}
+            onKeywordSubmit={() => {}}
+            selectedFacets={[]}
+            dateParams={dateParams}
+            onFacetClick={onFacetClick}
+            onClearAllFilters={() => {}}
+            baseFacetURL={BASE_URL}
+          />
+        )
+      );
+      fireEvent.click(screen.getByRole('button', { name: 'Text Date' }));
+    }
+
+    it('puts the thumbs on the window in the query', () => {
+      renderDateFacet({ min_date: '1150', max_date: '1200' });
+
+      expect(
+        screen.getAllByRole('slider').map((thumb) => thumb.getAttribute('aria-valuenow'))
+      ).toEqual(['1150', '1200']);
+    });
+
+    it('puts the precision and year difference in the query on the panel', () => {
+      renderDateFacet({
+        min_date: '1150',
+        max_date: '1200',
+        at_most_or_least: 'at most',
+        date_diff: '20',
+      });
+
+      expect((screen.getByRole('spinbutton') as HTMLInputElement).value).toBe('20');
+    });
+
+    it('filters by a window narrower than the range', () => {
+      const onFacetClick = vi.fn();
+      renderDateFacet({}, onFacetClick);
+
+      fireEvent.change(screen.getByLabelText('Text Date range (min x max)'), {
+        target: { value: '1150x1200' },
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
+
+      expect(onFacetClick).toHaveBeenCalledWith(`${BASE_URL}?min_date=1150&max_date=1200`, {
+        type: 'mergeDateParams',
+        field: 'date',
+      });
+    });
+
+    it('drops the date filter when the window is back on the whole range', () => {
+      const onFacetClick = vi.fn();
+      renderDateFacet({ min_date: '1150', max_date: '1200' }, onFacetClick);
+
+      fireEvent.click(screen.getByRole('button', { name: 'Reset' }));
+
+      expect(onFacetClick).toHaveBeenCalledWith(BASE_URL, {
+        type: 'mergeDateParams',
+        field: 'date',
+      });
+    });
+
+    describe("named by the site's item date label", () => {
+      const siteLabels = parseModelLabels({
+        labels: {
+          fieldItemDate: {
+            en: 'Manuscript Date',
+            fr: 'Date du manuscrit',
+            de: 'Datum der Handschrift',
+          },
+        },
+      }) as ModelLabelsConfig;
+
+      function renderNamed(searchType: 'manuscripts' | 'hands') {
+        render(
+          withProviders(
+            <DynamicFacets
+              facets={facets}
+              searchType={searchType}
+              keyword=""
+              activeTags={[]}
+              onKeywordChange={() => {}}
+              onKeywordSubmit={() => {}}
+              selectedFacets={[]}
+              dateParams={{}}
+              onFacetClick={() => {}}
+              onClearAllFilters={() => {}}
+              baseFacetURL={BASE_URL}
+            />,
+            siteLabels
+          )
+        );
+      }
+
+      it("titles the filter and its controls with the site's name", () => {
+        renderNamed('manuscripts');
+
+        fireEvent.click(screen.getByRole('button', { name: 'Manuscript Date' }));
+
+        expect(screen.getByLabelText('Manuscript Date range (min x max)')).toBeTruthy();
+        expect(screen.queryByRole('button', { name: 'Text Date' })).toBeNull();
+      });
+
+      it("keeps Hand Date on Hands, whose filter is the hand's own date", () => {
+        renderNamed('hands');
+
+        expect(screen.getByRole('button', { name: 'Hand Date' })).toBeTruthy();
+        expect(screen.queryByRole('button', { name: 'Manuscript Date' })).toBeNull();
+      });
+    });
+
+    describe('on Graphs', () => {
+      const GRAPHS_URL = 'http://localhost:8000/api/v1/search/graphs/facets';
+
+      function renderHandDate(
+        dateParams: Record<string, string>,
+        onFacetClick: (arg: string) => void = () => {},
+        handDate: FacetData['hand_date'] = {
+          kind: 'range',
+          range: [780, 1200],
+          defaultValue: [780, 1200],
+        }
+      ) {
+        render(
+          withProviders(
+            <DynamicFacets
+              facets={{ hand_date: handDate }}
+              searchType="graphs"
+              keyword=""
+              activeTags={[]}
+              onKeywordChange={() => {}}
+              onKeywordSubmit={() => {}}
+              selectedFacets={[]}
+              dateParams={dateParams}
+              onFacetClick={onFacetClick}
+              onClearAllFilters={() => {}}
+              baseFacetURL={GRAPHS_URL}
+            />
+          )
+        );
+        fireEvent.click(screen.getByRole('button', { name: 'Hand Date' }));
+      }
+
+      it('puts the thumbs on the hand date window, not the plain one', () => {
+        renderHandDate({
+          min_date: '1100',
+          max_date: '1150',
+          hand_date__min_date: '900',
+          hand_date__max_date: '1000',
+        });
+
+        expect(
+          screen.getAllByRole('slider').map((thumb) => thumb.getAttribute('aria-valuenow'))
+        ).toEqual(['900', '1000']);
+      });
+
+      it('puts the hand date precision on the panel, not the plain one', () => {
+        renderHandDate({
+          at_most_or_least: 'at least',
+          date_diff: '5',
+          hand_date__at_most_or_least: 'at most',
+          hand_date__date_diff: '20',
+        });
+
+        expect((screen.getByRole('spinbutton') as HTMLInputElement).value).toBe('20');
+      });
+
+      it('filters the hand date under its own parameters', () => {
+        const onFacetClick = vi.fn();
+        renderHandDate({}, onFacetClick);
+
+        fireEvent.change(screen.getByLabelText('Hand Date range (min x max)'), {
+          target: { value: '950x1000' },
+        });
+        fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
+
+        expect(onFacetClick).toHaveBeenCalledWith(
+          `${GRAPHS_URL}?hand_date__min_date=950&hand_date__max_date=1000`,
+          { type: 'mergeDateParams', field: 'hand_date' }
+        );
+      });
+
+      it('drops the hand date filter on Reset', () => {
+        const onFacetClick = vi.fn();
+        renderHandDate({ hand_date__min_date: '900', hand_date__max_date: '1000' }, onFacetClick);
+
+        fireEvent.click(screen.getByRole('button', { name: 'Reset' }));
+
+        expect(onFacetClick).toHaveBeenCalledWith(GRAPHS_URL, {
+          type: 'mergeDateParams',
+          field: 'hand_date',
+        });
+      });
+
+      it('keeps the hand date filter on Apply while its full range is not known', () => {
+        const onFacetClick = vi.fn();
+        renderHandDate({ hand_date__min_date: '900', hand_date__max_date: '1000' }, onFacetClick, {
+          kind: 'range',
+          range: [900, 1000],
+          defaultValue: [900, 1000],
+        });
+
+        fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
+
+        expect(onFacetClick).toHaveBeenCalledWith(
+          `${GRAPHS_URL}?hand_date__min_date=900&hand_date__max_date=1000`,
+          { type: 'mergeDateParams', field: 'hand_date' }
+        );
+      });
+
+      it('drops the hand date filter on Apply with its full range', () => {
+        const onFacetClick = vi.fn();
+        renderHandDate({ hand_date__min_date: '900', hand_date__max_date: '1000' }, onFacetClick, {
+          kind: 'range',
+          range: [780, 1200],
+          defaultValue: [780, 1200],
+          full: true,
+        });
+
+        fireEvent.change(screen.getByLabelText('Hand Date range (min x max)'), {
+          target: { value: '780x1200' },
+        });
+        fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
+
+        expect(onFacetClick).toHaveBeenCalledWith(GRAPHS_URL, {
+          type: 'mergeDateParams',
+          field: 'hand_date',
+        });
+      });
+    });
+
+    describe('while the full range of the tab is not known', () => {
+      const resultsRange: FacetData = {
+        text_date: { kind: 'range', range: [1150, 1200], defaultValue: [1150, 1200] },
+      };
+
+      it('keeps the date filter on Apply with the handles untouched', () => {
+        const onFacetClick = vi.fn();
+        renderDateFacet({ min_date: '1150', max_date: '1200' }, onFacetClick, resultsRange);
+
+        fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
+
+        expect(onFacetClick).toHaveBeenCalledWith(`${BASE_URL}?min_date=1150&max_date=1200`, {
+          type: 'mergeDateParams',
+          field: 'date',
+        });
+      });
+
+      it('still drops the date filter on Reset', () => {
+        const onFacetClick = vi.fn();
+        renderDateFacet({ min_date: '1150', max_date: '1200' }, onFacetClick, resultsRange);
+
+        fireEvent.click(screen.getByRole('button', { name: 'Reset' }));
+
+        expect(onFacetClick).toHaveBeenCalledWith(BASE_URL, {
+          type: 'mergeDateParams',
+          field: 'date',
+        });
+      });
+    });
+
+    it('drops the date filter on Apply with the full range of the tab', () => {
+      const onFacetClick = vi.fn();
+      renderDateFacet({ min_date: '1150', max_date: '1200' }, onFacetClick, {
+        text_date: { kind: 'range', range: [1093, 1309], defaultValue: [1093, 1309], full: true },
+      });
+
+      fireEvent.change(screen.getByLabelText('Text Date range (min x max)'), {
+        target: { value: '1093x1309' },
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
+
+      expect(onFacetClick).toHaveBeenCalledWith(BASE_URL, {
+        type: 'mergeDateParams',
+        field: 'date',
+      });
+    });
   });
 });

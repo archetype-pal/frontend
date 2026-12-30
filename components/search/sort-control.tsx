@@ -10,13 +10,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { useSearchFieldLabel } from '@/hooks/search/use-search-field-label';
 import { cn } from '@/lib/utils';
-import {
-  buildSortFields,
-  humanizeSortField,
-  parseOrdering,
-  type SearchOrdering,
-} from '@/lib/search-sort';
+import { buildSortFields, parseOrdering, type SearchOrdering } from '@/lib/search-sort';
 
 /** Sentinel for the "no explicit sort" option — Radix Select forbids an empty value. */
 const DEFAULT_VALUE = '__default__';
@@ -27,6 +23,7 @@ type SortControlProps = {
   /** The user's explicit choice (`queryState.ordering`), null when unset. */
   value: string | null;
   onChange: (next: { attribute: string | null; descending: boolean }) => void;
+  resultType?: string;
   className?: string;
 };
 
@@ -39,20 +36,15 @@ type SortControlProps = {
  * from the response, never a hardcoded per-type list, so the terms stay
  * customisable per site via the backend registry.
  */
-export function SortControl({ ordering, value, onChange, className }: SortControlProps) {
+export function SortControl({
+  ordering,
+  value,
+  onChange,
+  resultType,
+  className,
+}: SortControlProps) {
   const t = useTranslations('search');
-
-  const labelFor = React.useCallback(
-    (attribute: string) => {
-      // A site can add a sortable attribute without shipping a translation for
-      // it; fall back to a humanized name rather than rendering a raw key.
-      const key = `sortFields.${attribute}`;
-      const translated = t.has(key) ? t(key) : '';
-      return translated || humanizeSortField(attribute);
-    },
-    [t]
-  );
-
+  const labelFor = useSearchFieldLabel(resultType);
   const fields = React.useMemo(() => buildSortFields(ordering, labelFor), [ordering, labelFor]);
   const { attribute, descending } = parseOrdering(value);
 
@@ -85,7 +77,7 @@ export function SortControl({ ordering, value, onChange, className }: SortContro
         }
       >
         <SelectTrigger
-          className="h-8 w-[150px] border-border/80 bg-background text-xs"
+          className="h-8 w-auto max-w-[156px] gap-1.5 border-border/80 bg-background text-xs lg:max-w-64"
           aria-label={t('sortByLabel')}
           title={t('sortByLabel')}
         >

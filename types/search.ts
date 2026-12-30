@@ -51,6 +51,7 @@ export interface GraphListItem {
   character?: string;
   character_type?: string;
   hand_name?: string;
+  hand_date?: string;
   locus?: string;
   type?: string;
   scribe?: string;
@@ -62,7 +63,9 @@ export interface GraphListItem {
 export interface ScribeListItem {
   id: number;
   name: string;
-  period: string;
+  period?: string;
+  date_min?: number;
+  date_max?: number;
   scriptorium: string;
 }
 
@@ -82,7 +85,8 @@ interface AnnotatedSearchItem {
   id: string | number;
   item_image: number | null;
   item_part: number | null;
-  text_type: string;
+  /** A clause lists every text it is in. */
+  text_type: string | string[];
   repository_city: string;
   repository_name: string;
   shelfmark: string;
@@ -107,7 +111,10 @@ export interface TextListItem extends AnnotatedSearchItem {
 export interface ClauseListItem extends AnnotatedSearchItem {
   id: string;
   clause_type: string;
+  /** The transcription; the translation when the clause has no transcription. */
   content: string;
+  /** The translation, beside a transcription. */
+  translation?: string;
 }
 
 export interface PersonListItem extends AnnotatedSearchItem {

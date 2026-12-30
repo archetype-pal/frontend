@@ -24,10 +24,12 @@ export interface Description {
 }
 
 export interface HistoricalItem {
+  id: number;
   type: string;
   format: string;
   date: number | null;
   date_display: string | null;
+  probable_dates?: string[];
   probable_text_date?: string | null;
   dating_notes?: string | null;
   catalogue_numbers: CatalogueNumber[];
@@ -62,12 +64,26 @@ export interface PublicMsDescArea {
   is_published?: boolean;
 }
 
+export interface ManuscriptContentsEntry {
+  id: number;
+  locus: string;
+  copy_date: string | null;
+  text: {
+    id: number;
+    name: string;
+    date: string | null;
+    probable_dates?: string[];
+    dating_notes?: string;
+  };
+}
+
 export interface Manuscript {
   id: number;
   display_label: string;
   historical_item: HistoricalItem;
   current_item: CurrentItem;
   msdesc_areas?: PublicMsDescArea[];
+  texts?: ManuscriptContentsEntry[];
 }
 
 export interface ManuscriptImage {

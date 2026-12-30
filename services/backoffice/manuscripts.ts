@@ -1,4 +1,4 @@
-import { backofficeGet } from './api-client';
+import { backofficeGet, getTypeChoices } from './api-client';
 import { createCrudService } from './crud-factory';
 import { walkPaginated } from '@/lib/backoffice/walk-paginated';
 import type {
@@ -16,6 +16,8 @@ import type {
   BackofficePlace,
   CurrentItemOption,
   ItemPartNested,
+  BackofficeText,
+  TextItemPart,
 } from '@/types/backoffice';
 
 // ── Historical Items ────────────────────────────────────────────────────
@@ -34,6 +36,9 @@ export function getHistoricalItems(params?: {
 }) {
   return historicalItemsCrud.list(params);
 }
+
+export const getHistoricalItemTypes = () =>
+  getTypeChoices('/api/v1/manuscripts/management/historical-items/');
 
 export const getHistoricalItem = historicalItemsCrud.get;
 export const createHistoricalItem = historicalItemsCrud.create;
@@ -135,6 +140,26 @@ const originsCrud = createCrudService<HistoricalItemOrigin>(
 export const createOrigin = originsCrud.create;
 export const updateOrigin = originsCrud.update;
 export const deleteOrigin = originsCrud.remove;
+
+const textsCrud = createCrudService<PaginatedResponse<BackofficeText>, BackofficeText>(
+  '/api/v1/manuscripts/management/texts/'
+);
+
+export function getTexts(params?: { search?: string; limit?: number; offset?: number }) {
+  return textsCrud.list(params);
+}
+
+export const getText = textsCrud.get;
+export const createText = textsCrud.create;
+export const updateText = textsCrud.update;
+
+const textItemPartsCrud = createCrudService<TextItemPart>(
+  '/api/v1/manuscripts/management/text-item-parts/'
+);
+
+export const createTextItemPart = textItemPartsCrud.create;
+export const updateTextItemPart = textItemPartsCrud.update;
+export const deleteTextItemPart = textItemPartsCrud.remove;
 
 // ── Descriptions ────────────────────────────────────────────────────────
 

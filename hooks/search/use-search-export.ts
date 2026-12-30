@@ -9,13 +9,13 @@ import { buildQueryString, type QueryState } from '@/lib/search-query';
 import { API_BASE_URL } from '@/lib/api-fetch';
 import { buildFormattedCsv, buildFormattedJson } from '@/lib/search-export';
 import { downloadBlob } from '@/lib/download';
-import type { ModelLabelKey } from '@/lib/model-labels';
+import type { ModelLabelKey, ModelLabelLocale } from '@/lib/model-labels';
 
 export function useSearchExport(opts: {
   queryState: QueryState;
   resultType: ResultType;
   submittedKeyword: string;
-  getLabel: (key: ModelLabelKey) => string;
+  getLabel: (key: ModelLabelKey, locale?: ModelLabelLocale) => string;
   visibleColumns?: string[];
 }) {
   const { queryState, resultType, submittedKeyword, getLabel, visibleColumns } = opts;
@@ -75,10 +75,11 @@ export function useSearchExport(opts: {
         const res = await fetch(endpoint, { cache: 'no-store' });
         if (!res.ok) throw new Error(`Export failed: ${res.status}`);
         const rows = (await res.json()) as Record<string, unknown>[];
+        const itemDateName = getLabel('fieldItemDate', 'en');
         const content =
           format === 'csv'
-            ? buildFormattedCsv(resultType, rows, visibleColumns)
-            : buildFormattedJson(resultType, rows, visibleColumns);
+            ? buildFormattedCsv(resultType, rows, visibleColumns, itemDateName)
+            : buildFormattedJson(resultType, rows, visibleColumns, itemDateName);
         const blob = new Blob([content], {
           type: format === 'json' ? 'application/json' : 'text/csv;charset=utf-8',
         });

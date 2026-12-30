@@ -11,13 +11,15 @@ import type {
   ManuscriptListItem,
 } from '@/types/search';
 import type { ResultType } from '@/lib/search-types';
+import type { TextDisplayMode } from '@/types/annotation-viewer';
 import { getIiifImageUrl } from '@/utils/iiif';
 import { useIiifThumbnailUrl } from '@/hooks/use-iiif-thumbnail';
 import { Highlight } from './highlight';
 import { CollectionStar } from '@/components/collection/collection-star';
 import { Checkbox } from '@/components/ui/checkbox';
 import { OpenLightboxButton } from '@/components/lightbox/open-lightbox-button';
-import { getAnnotatedHitDetailUrl, getImageDetailUrl } from '@/lib/media-url';
+import { clauseTexts } from '@/lib/clause-texts';
+import { getClauseDetailUrl, getImageDetailUrl } from '@/lib/media-url';
 import { GraphDetailLink } from '@/components/search/graph-detail-link';
 import { clauseToGraphCollectionItem } from '@/lib/collection-item';
 import { cn } from '@/lib/utils';
@@ -43,6 +45,8 @@ export interface SearchGridProps {
   /** Only meaningful (and only passed) when `resultType === 'manuscripts'`. */
   manuscriptSelection?: ManuscriptCompareSelection;
   showThumbnails?: boolean;
+  /** Which of a clause's texts its card shows; both by default. */
+  textDisplay?: TextDisplayMode;
 }
 
 // Column counts per thumbnail size. 'medium' preserves the historical grid;
@@ -94,8 +98,7 @@ type GridCard =
       detailUrl: string | null;
       displayText: string;
       formattedDisplayText?: string;
-      content?: string;
-      formattedContent?: string;
+      texts: CardLabel[];
     };
 
 type MediaGridCardProps = {
@@ -120,10 +123,12 @@ const GRID_CARD_ACTION_CLASS =
 
 type CardLabelPart = { plain?: string | null; formatted?: string };
 
+type CardLabel = { text: string; formattedText?: string };
+
 // Joins label segments, mirroring the join on the Meilisearch `_formatted`
 // variants so keyword <mark>s survive; when no segment has a formatted
 // variant, Highlight falls back to client-side keyword matching instead.
-function composeCardLabel(parts: CardLabelPart[]): { text: string; formattedText?: string } {
+function composeCardLabel(parts: CardLabelPart[]): CardLabel {
   const present = parts.filter((part) => part.plain);
   const hasFormatted = present.some((part) => part.formatted !== undefined);
   return {
@@ -137,7 +142,8 @@ function composeCardLabel(parts: CardLabelPart[]): { text: string; formattedText
 export function toGridCard(
   resultType: ResultType,
   item: GridItem,
-  graphOverrides?: Record<number, BackendGraph>
+  graphOverrides?: Record<number, BackendGraph>,
+  textDisplay?: TextDisplayMode
 ): GridCard | null {
   const formatted = (item as { _formatted?: Record<string, string | undefined> })._formatted ?? {};
   if (resultType === 'manuscripts') {
@@ -204,11 +210,13 @@ export function toGridCard(
     return {
       kind: 'clause',
       item: clause,
-      detailUrl: getAnnotatedHitDetailUrl(clause),
+      detailUrl: getClauseDetailUrl(clause),
       displayText: label.text || 'Untitled',
       formattedDisplayText: label.formattedText,
-      content: clause.content,
-      formattedContent: formatted.content,
+      texts: clauseTexts(clause, textDisplay).map(({ field, text }) => ({
+        text,
+        formattedText: formatted[field],
+      })),
     };
   }
   return null;
@@ -649,8 +657,7 @@ const ClauseGridCard = React.memo(function ClauseGridCard({
   detailUrl,
   displayText,
   formattedDisplayText,
-  content,
-  formattedContent,
+  texts,
   highlightKeyword,
   showThumbnail = true,
   eager = false,
@@ -660,8 +667,7 @@ const ClauseGridCard = React.memo(function ClauseGridCard({
   detailUrl: string | null;
   displayText: string;
   formattedDisplayText?: string;
-  content?: string;
-  formattedContent?: string;
+  texts: CardLabel[];
   highlightKeyword: string;
   showThumbnail?: boolean;
   eager?: boolean;
@@ -746,11 +752,14 @@ const ClauseGridCard = React.memo(function ClauseGridCard({
             <div className="flex shrink-0 items-center gap-1">{actions}</div>
           )}
         </div>
-        {content && (
-          <p className="mt-1 line-clamp-3 font-serif text-xs italic leading-relaxed text-muted-foreground">
-            <Highlight text={content} keyword={highlightKeyword} formattedText={formattedContent} />
+        {texts.map(({ text, formattedText }, index) => (
+          <p
+            key={index}
+            className="mt-1 line-clamp-3 font-serif text-xs italic leading-relaxed text-muted-foreground"
+          >
+            <Highlight text={text} keyword={highlightKeyword} formattedText={formattedText} />
           </p>
-        )}
+        ))}
         {meta && (
           <div className="mt-auto pt-2 text-[11px] text-muted-foreground/80">
             <span className="truncate">{meta}</span>
@@ -776,10 +785,12 @@ function SearchGridComponent({
   graphOverrides,
   manuscriptSelection,
   showThumbnails = true,
+  textDisplay,
 }: SearchGridProps) {
   const cards = React.useMemo(
-    () => results.map((item) => ({ card: toGridCard(resultType, item, graphOverrides) })),
-    [results, resultType, graphOverrides]
+    () =>
+      results.map((item) => ({ card: toGridCard(resultType, item, graphOverrides, textDisplay) })),
+    [results, resultType, graphOverrides, textDisplay]
   );
 
   const flatCards = React.useMemo(
@@ -830,8 +841,7 @@ function SearchGridComponent({
             detailUrl={card.detailUrl}
             displayText={card.displayText}
             formattedDisplayText={card.formattedDisplayText}
-            content={card.content}
-            formattedContent={card.formattedContent}
+            texts={card.texts}
             highlightKeyword={highlightKeyword}
             showThumbnail={showThumbnails}
             eager={eager}

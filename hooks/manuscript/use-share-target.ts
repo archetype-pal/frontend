@@ -8,6 +8,7 @@ import {
   isDbId,
 } from '@/lib/annotation-popup-utils';
 import { buildStandardAnnotationBody } from '@/lib/annotation-notes';
+import { isTextRegionAnnotation } from '@/lib/manuscript-viewer-annotation-types';
 import type {
   Annotation as A9sAnnotation,
   ViewerApi,
@@ -33,6 +34,8 @@ interface UseShareTargetArgs {
   getPopupById: (popupId: string) => PopupRecord | null;
   updatePopupById: (popupId: string, patch: Partial<PopupRecord>) => void;
   getAnnotationKind: (annotation: A9sAnnotation) => AnnotationCreationKind;
+  /** Selects + centres a text region and marks its phrase; it has no popup. */
+  activateTextRegion: (graphId: number) => void;
 }
 
 /**
@@ -50,6 +53,7 @@ export function useShareTarget({
   getPopupById,
   updatePopupById,
   getAnnotationKind,
+  activateTextRegion,
 }: UseShareTargetArgs) {
   const initialGraphHandledRef = React.useRef(false);
 
@@ -162,6 +166,11 @@ export function useShareTarget({
     initialGraphHandledRef.current = true;
     if (!found) return;
 
+    if (isTextRegionAnnotation(found)) {
+      activateTextRegion(Number(graphParam));
+      return;
+    }
+
     openSinglePopupFromAnnotation(found);
 
     viewerApiRef.current?.selectAnnotationById?.(targetId);
@@ -173,6 +182,7 @@ export function useShareTarget({
     manuscriptImage,
     imageId,
     viewerApiRef,
+    activateTextRegion,
   ]);
 
   return { handleHideShareUrl, handleShareSelectedAnnotation, handleCopyShareUrl };

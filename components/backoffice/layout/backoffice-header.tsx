@@ -3,10 +3,19 @@
 import React from 'react';
 import { usePathname } from 'next/navigation';
 import Link from 'next/link';
-import { PanelLeftClose, PanelLeft, LogOut, User, Keyboard, ExternalLink } from 'lucide-react';
+import {
+  PanelLeftClose,
+  PanelLeft,
+  LogOut,
+  User,
+  UserCog,
+  Keyboard,
+  ExternalLink,
+} from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useAuth } from '@/contexts/auth-context';
 import { useUploadManager } from '@/contexts/upload-manager-context';
+import { AccountDialog } from '@/components/auth/account-dialog';
 import { ConfirmDialog } from '@/components/backoffice/common/confirm-dialog';
 import { Button } from '@/components/ui/button';
 import {
@@ -21,11 +30,13 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { useRecentEntities } from '@/hooks/backoffice/use-recent-entities';
+import { mayLeavePage } from '@/hooks/backoffice/use-unsaved-guard';
 import { useModelLabels } from '@/contexts/model-labels-context';
 import { ApiVersion } from './api-version';
 
@@ -87,6 +98,7 @@ export function BackofficeHeader({
   onOpenKeyboardShortcuts,
 }: BackofficeHeaderProps) {
   const t = useTranslations('backoffice');
+  const tAccount = useTranslations('account');
   const { user, logout } = useAuth();
   // Signing out kills the token, and the server-side session of anything still
   // transferring is left to stale-cleanup. Warn rather than lose work silently.
@@ -95,7 +107,12 @@ export function BackofficeHeader({
   const { activeCount, cancelAll } = useUploadManager();
   const [confirmSignOut, setConfirmSignOut] = React.useState(false);
   const [signingOut, setSigningOut] = React.useState(false);
+  const [accountOpen, setAccountOpen] = React.useState(false);
+  const accountTriggerRef = React.useRef<HTMLButtonElement>(null);
+  const fullName = [user?.first_name, user?.last_name].filter(Boolean).join(' ');
+  const displayName = fullName || user?.username || t('header.userFallback');
   const requestSignOut = React.useCallback(() => {
+    if (!mayLeavePage()) return;
     if (activeCount > 0) setConfirmSignOut(true);
     else logout();
   }, [activeCount, logout]);
@@ -221,16 +238,31 @@ export function BackofficeHeader({
 
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="sm" className="gap-2 text-xs">
+          <Button
+            ref={accountTriggerRef}
+            variant="ghost"
+            size="sm"
+            className="gap-2 text-xs"
+            aria-label={tAccount('menuLabel', { name: displayName })}
+          >
             <User className="h-4 w-4" />
             <span className="hidden sm:inline">
               {user?.first_name || user?.username || t('header.userFallback')}
             </span>
           </Button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-48">
-          <DropdownMenuItem disabled className="text-xs text-muted-foreground">
-            {user?.email}
+        <DropdownMenuContent align="end" className="w-56">
+          <DropdownMenuLabel className="font-normal">
+            <p className="truncate text-sm font-semibold">{fullName || `@${user?.username}`}</p>
+            {fullName && user?.username && (
+              <p className="truncate text-xs text-muted-foreground">@{user.username}</p>
+            )}
+            {user?.email && <p className="truncate text-xs text-muted-foreground">{user.email}</p>}
+          </DropdownMenuLabel>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem onClick={() => setAccountOpen(true)}>
+            <UserCog className="mr-2 h-4 w-4" />
+            {tAccount('settings')}
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem onClick={requestSignOut} className="text-destructive">
@@ -239,6 +271,13 @@ export function BackofficeHeader({
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
+
+      <AccountDialog
+        open={accountOpen}
+        onOpenChange={setAccountOpen}
+        returnFocusRef={accountTriggerRef}
+        uploadsInFlight={activeCount > 0}
+      />
 
       <ConfirmDialog
         open={confirmSignOut}

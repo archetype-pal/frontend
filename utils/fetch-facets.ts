@@ -1,6 +1,7 @@
 import { API_BASE_URL } from '@/lib/api-fetch';
+import { splitYearZero } from '@/lib/date-distribution';
 import { env } from '@/lib/env';
-import { SEARCH_RESULT_CONFIG, type ResultType } from '@/lib/search-types';
+import { SEARCH_RESULT_CONFIG, getDateFacet, type ResultType } from '@/lib/search-types';
 import {
   buildApiUrl,
   normalizeKeyword,
@@ -103,6 +104,8 @@ export const searchKeys = {
   resultType: (resultType: ResultType) => [...searchKeys.all, resultType] as const,
   facets: (resultType: ResultType, url: string) =>
     [...searchKeys.resultType(resultType), 'facets', url] as const,
+  dateBounds: (resultType: ResultType) =>
+    [...searchKeys.resultType(resultType), 'date-bounds'] as const,
   globalSuggestions: (resultType: ResultType) =>
     [...searchKeys.all, 'global-suggestions', resultType] as const,
   suggestions: (path: string) => [...searchKeys.all, 'suggestions', path] as const,
@@ -152,12 +155,17 @@ export function getSearchResultsQueryOptions(
   return {
     apiUrl,
     queryKey: searchKeys.facets(resultType, keyUrl),
-    queryFn: async ({ signal }: { signal?: AbortSignal }) => {
-      const response = await fetchFacetsAndResults(resultType, apiUrl, signal);
-      return response ?? EMPTY_SEARCH_RESULT;
-    },
+    queryFn: ({ signal }: { signal?: AbortSignal }) =>
+      fetchFacetsAndResults(resultType, apiUrl, signal),
     staleTime: SEARCH_RESULTS_STALE_TIME_MS,
   };
+}
+
+/** The earliest real year: records without one are indexed as year 0. */
+function firstYear(min: number, distribution: Record<string, number> = {}): number {
+  if (min !== 0) return min;
+  const years = Object.keys(splitYearZero(distribution).years).map(Number);
+  return years.length > 0 ? Math.min(...years) : min;
 }
 
 /** Convert Meilisearch facetDistribution + facetStats into "fields" shape for normalizeFacets. */
@@ -171,7 +179,7 @@ function meilisearchFacetsToFields(
   }
   if (facetStats.date_min && typeof facetStats.date_min.min === 'number') {
     fields.date_min = [
-      { text: facetStats.date_min.min },
+      { text: firstYear(facetStats.date_min.min, facetDistribution.date_min) },
       { text: facetStats.date_min.max ?? facetStats.date_min.min },
     ];
   }
@@ -194,37 +202,65 @@ export async function fetchCount(
   signal?: AbortSignal
 ): Promise<number> {
   const endpoint = url || getSearchBaseListUrl(resultType);
-  try {
-    const res = await fetch(endpoint, { cache: 'no-store', signal });
-    if (!res.ok) return 0;
-    const data = (await res.json()) as { total?: number; results?: unknown[] };
-    return data.total ?? (Array.isArray(data.results) ? data.results.length : 0);
-  } catch {
-    return 0;
-  }
+  const res = await fetch(endpoint, { cache: 'no-store', signal });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const data = (await res.json()) as { total?: number; results?: unknown[] };
+  return data.total ?? (Array.isArray(data.results) ? data.results.length : 0);
 }
 
+export type DateBounds = [number, number];
+
+export async function fetchDateBounds(
+  resultType: ResultType,
+  signal?: AbortSignal
+): Promise<DateBounds | null> {
+  const field = getDateFacet(resultType)?.field ?? 'date';
+  const params = new URLSearchParams({
+    limit: '1',
+    facets: `${field}_min,${field}_max`,
+    attributes_to_retrieve: 'id',
+  });
+  const res = await fetch(`${getSearchBaseFacetUrl(resultType)}?${params.toString()}`, {
+    cache: 'no-store',
+    signal,
+  });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const data = (await res.json()) as Pick<SearchResult, 'facetStats' | 'facetDistribution'>;
+  const min = data.facetStats?.[`${field}_min`]?.min;
+  const max = data.facetStats?.[`${field}_max`]?.max;
+  return typeof min === 'number' && typeof max === 'number'
+    ? [firstYear(min, data.facetDistribution?.[`${field}_min`]), max]
+    : null;
+}
+
+export function withFixedDateBounds(
+  facets: FacetData,
+  bounds: DateBounds | null,
+  visibleFacets: readonly string[],
+  facetKey = 'text_date'
+): FacetData {
+  if (!bounds || !visibleFacets.includes(facetKey)) return facets;
+  return {
+    ...facets,
+    [facetKey]: { kind: 'range', range: bounds, defaultValue: bounds, full: true },
+  };
+}
+
+/** Throws when the search cannot be done, so an outage is never shown as "no results". */
 export async function fetchFacetsAndResults(
   resultType: ResultType,
   url?: string,
   signal?: AbortSignal
-): Promise<SearchResult | null> {
+): Promise<SearchResult> {
   const endpoint = url || getSearchBaseFacetUrl(resultType);
 
   const parsed = new URL(endpoint);
   const limit = parseInt(parsed.searchParams.get('limit') || '20', 10) || 20;
   const offset = parseInt(parsed.searchParams.get('offset') || '0', 10) || 0;
 
-  let raw: unknown;
-  try {
-    const res = await fetch(endpoint, { cache: 'no-store', signal });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    raw = await res.json();
-  } catch (e) {
-    if ((e as DOMException)?.name === 'AbortError') return null;
-    console.error('Fetch or JSON error:', e);
-    return null;
-  }
+  const res = await fetch(endpoint, { cache: 'no-store', signal });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const raw: unknown = await res.json();
 
   type ApiResponse = {
     facetDistribution?: Record<string, Record<string, number>>;

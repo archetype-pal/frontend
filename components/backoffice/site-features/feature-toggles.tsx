@@ -1,16 +1,17 @@
 'use client';
 
-import { ScrollText } from 'lucide-react';
+import { CalendarClock, ScrollText } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Switch } from '@/components/ui/switch';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
-import { ALL_FEATURE_KEYS, type FeatureKey } from '@/lib/site-features';
+import { ALL_FEATURE_KEYS, getDefaultFeatures, type FeatureKey } from '@/lib/site-features';
 import type { LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 const FEATURE_ICONS: Record<FeatureKey, LucideIcon> = {
   manuscriptDescriptions: ScrollText,
+  handScribeDating: CalendarClock,
 };
 
 type Props = {
@@ -27,6 +28,7 @@ type Props = {
  */
 export function FeatureToggles({ features, onChange }: Props) {
   const t = useTranslations('backoffice');
+  const defaults = getDefaultFeatures();
 
   return (
     <Card>
@@ -38,9 +40,7 @@ export function FeatureToggles({ features, onChange }: Props) {
         <div className="space-y-2">
           {ALL_FEATURE_KEYS.map((key) => {
             const Icon = FEATURE_ICONS[key];
-            // Only an explicit `false` disables — same convention as the
-            // section toggles and the runtime predicates.
-            const enabled = features?.[key] !== false;
+            const enabled = features?.[key] ?? defaults[key];
 
             return (
               <label

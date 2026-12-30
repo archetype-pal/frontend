@@ -1,6 +1,6 @@
 'use client';
 
-import { use, useEffect, useState } from 'react';
+import { use, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
@@ -49,6 +49,7 @@ import {
   type StatusTransitionRow,
 } from '@/services/backoffice/image-text-history';
 import { backofficeKeys } from '@/lib/backoffice/query-keys';
+import { backofficeUrlFor } from '@/lib/backoffice-urls';
 
 const TYPES = ['Transcription', 'Translation'];
 
@@ -100,28 +101,44 @@ export default function ImageTextEditorPage({ params }: { params: Promise<{ text
   const [teiValid, setTeiValid] = useState(true);
 
   useEffect(() => {
-    if (text) {
-      setContent(text.content); // oxlint-disable-line react-hooks/set-state-in-effect
-      setStatus(text.status);
-      setType(text.type);
-      setLanguage(text.language ?? '');
-      setDirty(false);
-    }
+    if (text) setStatus(text.status); // oxlint-disable-line react-hooks/set-state-in-effect
   }, [text]);
 
+  useEffect(() => {
+    // A status change reads the record again; what was typed since the last save stays.
+    if (!text || dirty) return;
+    setContent(text.content); // oxlint-disable-line react-hooks/set-state-in-effect
+    setType(text.type);
+    setLanguage(text.language ?? '');
+  }, [text, dirty]);
+
   useUnsavedGuard(dirty);
+
+  const form = { content, type, language };
+  const formRef = useRef(form);
+  useEffect(() => {
+    formRef.current = form;
+  });
 
   const saveMut = useMutation({
     // Direct PATCH skips the audit log on purpose: it's for non-workflow
     // edits (content, language, type). Status changes go through
     // `transitionMut` below so every Draft → Review → Live step lands in
     // `StatusTransition`.
-    mutationFn: () => updateImageText(textId, { content, type, language }),
-    onSuccess: (saved) => {
+    mutationFn: (sent: typeof form) => updateImageText(textId, sent),
+    onSuccess: (saved, sent) => {
       toast.success(t('imageTexts.toastSaved'));
       queryClient.setQueryData(backofficeKeys.imageTexts.detail(textId), saved);
       queryClient.invalidateQueries({ queryKey: backofficeKeys.imageTexts.detail(textId) });
-      setDirty(false);
+      // Words typed while the save was under way are still unsaved.
+      const now = formRef.current;
+      if (
+        now.content === sent.content &&
+        now.type === sent.type &&
+        now.language === sent.language
+      ) {
+        setDirty(false);
+      }
     },
     onError: (err) => {
       toastApiError(t('imageTexts.toastFailedSave'), err);
@@ -157,7 +174,7 @@ export default function ImageTextEditorPage({ params }: { params: Promise<{ text
   useKeyboardShortcut(
     'mod+s',
     () => {
-      if (dirty && teiValid && !saveMut.isPending) saveMut.mutate();
+      if (dirty && teiValid && !saveMut.isPending) saveMut.mutate(form);
     },
     dirty
   );
@@ -187,7 +204,7 @@ export default function ImageTextEditorPage({ params }: { params: Promise<{ text
               <BreadcrumbSeparator />
               <BreadcrumbItem>
                 <BreadcrumbLink asChild>
-                  <Link href={`/backoffice/manuscripts/${image.item_part}`}>
+                  <Link href={backofficeUrlFor('item-part', image.item_part)}>
                     {image.locus
                       ? t('imageTexts.breadcrumbFolio', { locus: image.locus })
                       : `Image #${text.item_image}`}
@@ -242,7 +259,7 @@ export default function ImageTextEditorPage({ params }: { params: Promise<{ text
           />
           <Button
             size="sm"
-            onClick={() => saveMut.mutate()}
+            onClick={() => saveMut.mutate(form)}
             disabled={!dirty || !teiValid || saveMut.isPending}
             title={!teiValid ? 'Fix invalid TEI before saving' : undefined}
           >
@@ -329,7 +346,7 @@ export default function ImageTextEditorPage({ params }: { params: Promise<{ text
         {image && (
           <>
             <Link
-              href={`/manuscripts/${image.item_part}/images/${text.item_image}/texts`}
+              href={`/manuscripts/${image.item_part}/images/${text.item_image}#mode=text&panel=${text.type.toLowerCase()}`}
               className="inline-flex items-center gap-1 hover:underline"
               target="_blank"
             >

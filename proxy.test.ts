@@ -51,4 +51,47 @@ describe('proxy', () => {
 
     expect(proxy(request).headers.get('location')).toBeNull();
   });
+
+  describe('upstreams read from the environment at startup', () => {
+    async function rewriteOf(env: Record<string, string>, path: string) {
+      vi.resetModules();
+      for (const [key, value] of Object.entries(env)) vi.stubEnv(key, value);
+      const { proxy } = await import('./proxy');
+      const response = proxy(new NextRequest(`http://localhost:3000${path}`));
+      vi.unstubAllEnvs();
+      return response.headers.get('x-middleware-rewrite');
+    }
+
+    const oneDomain = {
+      NEXT_PUBLIC_API_URL: 'https://site.test',
+      NEXT_PUBLIC_IIIF_UPSTREAM: 'https://site.test',
+      NEXT_PUBLIC_SITE_URL: 'https://site.test',
+    };
+
+    it('sends an image to the IIIF upstream, its identifier still encoded', async () => {
+      const path = '/iiif-proxy/sipi/a%2Fb%20c.jp2/full/200,/0/default.jpg';
+
+      expect(await rewriteOf(oneDomain, `${path}?v=1`)).toBe(
+        'https://site.test/sipi/a%2Fb%20c.jp2/full/200,/0/default.jpg?v=1'
+      );
+    });
+
+    it('reaches a localhost upstream over IPv4', async () => {
+      const env = { ...oneDomain, NEXT_PUBLIC_IIIF_UPSTREAM: 'http://localhost:8182/' };
+
+      expect(await rewriteOf(env, '/iiif-proxy/a.jp2/info.json')).toBe(
+        'http://127.0.0.1:8182/a.jp2/info.json'
+      );
+    });
+
+    it('sends media to the API only when it is on another origin', async () => {
+      expect(await rewriteOf(oneDomain, '/media/a.jpg')).toBeNull();
+      expect(
+        await rewriteOf(
+          { ...oneDomain, NEXT_PUBLIC_API_URL: 'http://api.test:8000' },
+          '/media/a.jpg'
+        )
+      ).toBe('http://api.test:8000/media/a.jpg');
+    });
+  });
 });

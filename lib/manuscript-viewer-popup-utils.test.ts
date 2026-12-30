@@ -201,6 +201,15 @@ describe('getPopupCardViewData', () => {
     expect(getPopupCardViewData(makePopup(), new Map()).title).toBe('New Annotation');
   });
 
+  // A migrated site can hold a real allograph with id -1, its bin for unmapped ones.
+  it('does not borrow the name of allograph -1 when no allograph is chosen', () => {
+    const lookup = new Map([[-1, 'unmapped']]);
+    expect(getPopupCardViewData(makePopup(), lookup).title).toBe('New Annotation');
+    expect(getPopupCardViewData(makePopup({ draftAllographId: -1 }), lookup).title).toBe(
+      'unmapped'
+    );
+  });
+
   it('uses the live allograph id for a persisted annotation when draft text is absent', () => {
     const popup = makePopup({
       annotation: {
@@ -230,6 +239,21 @@ describe('getPopupCardViewData', () => {
       [7, 'New allograph'],
     ]);
     expect(getPopupCardViewData(popup, lookup).title).toBe('New allograph');
+  });
+
+  it('titles a persisted annotation with the current name after its allograph is renamed', () => {
+    const popup = makePopup({
+      annotation: { ...makePopup().annotation, id: 'db:1', _meta: { allographId: 5 } },
+      draftAllographId: 5,
+      draftAllographText: 'Old name',
+    });
+    expect(getPopupCardViewData(popup, new Map([[5, 'New name']])).title).toBe('New name');
+    expect(getPopupCardViewData(popup, new Map()).title).toBe('Old name');
+  });
+
+  it('keeps text typed into a draft over the name of its allograph', () => {
+    const popup = makePopup({ draftAllographId: 5, draftAllographText: 'Typed' });
+    expect(getPopupCardViewData(popup, new Map([[5, 'Alpha']])).title).toBe('Typed');
   });
 
   it('falls back to "Annotation" for persisted with neither body text nor allograph name', () => {

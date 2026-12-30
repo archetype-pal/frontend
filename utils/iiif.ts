@@ -2,6 +2,8 @@
  * IIIF Image API 3.0 helpers: resolve info URLs, build image URLs, clamp regions.
  */
 
+import { env } from '@/lib/env';
+
 /** Region coordinates: x,y (top-left), w,h (width, height). */
 export type IIIFCoordinates = { x: number; y: number; w: number; h: number };
 
@@ -32,8 +34,8 @@ function resolveInfoUrl(infoUrl: string): string {
   const trimmed = (infoUrl || '').trim();
   if (!trimmed) return trimmed;
 
-  // Already proxy-relative — nothing to resolve.
-  if (trimmed.startsWith('/iiif-proxy/')) return trimmed;
+  // Already resolved by an earlier call.
+  if (/^\/(iiif-proxy|sipi|iiif)\//.test(trimmed)) return trimmed;
 
   // Django media URLs (absolute or relative) point to file storage, not the IIIF
   // server. Strip the media prefix and serve via the same-origin /iiif-proxy
@@ -46,26 +48,24 @@ function resolveInfoUrl(infoUrl: string): string {
     return `/iiif-proxy/${trimmed.slice(mediaIdx + '/media/'.length)}`;
   }
 
-  // Absolute IIIF URLs (the backend hands out IIIF_HOST-based ones) also go
-  // through the same-origin /iiif-proxy rewrite: the browser then only ever
-  // talks to the frontend origin. The upstream host may not be reachable from
+  // Absolute IIIF URLs (the backend hands out IIIF_HOST-based ones) on the
+  // site's own origin are used as they are. Others go through the same-origin
+  // /iiif-proxy rewrite: the browser then only ever talks to the frontend
+  // origin. The upstream host may not be reachable from
   // the browser at all (WSL port forwarding, containerized dev, proxied
   // deployments) — only the Next server needs to reach it.
   if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
     try {
       const u = new URL(trimmed);
       // Keep pathname encoding intact — %2F must stay encoded for SIPI.
-      return `/iiif-proxy${u.pathname}${u.search}`;
+      const proxied = u.origin !== new URL(env.siteUrl).origin;
+      return `${proxied ? '/iiif-proxy' : ''}${u.pathname}${u.search}`;
     } catch {
       return trimmed;
     }
   }
 
-  const apiBase =
-    typeof process !== 'undefined'
-      ? process.env?.NEXT_PUBLIC_API_URL?.trim()?.replace(/\/$/, '')
-      : '';
-  if (!apiBase) throw new Error('Missing required environment variable: NEXT_PUBLIC_API_URL');
+  const apiBase = env.apiUrl.replace(/\/$/, '');
   return `${apiBase}${trimmed.startsWith('/') ? '' : '/'}${trimmed}`;
 }
 

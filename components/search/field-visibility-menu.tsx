@@ -10,7 +10,8 @@ import {
 } from '@/components/backoffice/site-features/sortable-checkbox-list';
 import { getFacetOrder, type ResultType } from '@/lib/search-types';
 import { COLUMN_HEADERS_BY_TYPE } from '@/components/search/results-table';
-import { formatFacetTitle } from '@/lib/search-query';
+import { resolveColumnLabel, resolveFacetTitle } from '@/lib/search-label-helpers';
+import { useModelLabels } from '@/contexts/model-labels-context';
 
 type Props = {
   resultType: ResultType;
@@ -33,21 +34,22 @@ export function FieldVisibilityMenu({
   onFacetsChange,
   onReset,
 }: Props) {
+  const { getLabel } = useModelLabels();
   const columnItems = useMemo<SortableItem[]>(
     () =>
       (availableColumns ?? COLUMN_HEADERS_BY_TYPE[resultType]).map((col) => ({
         id: col,
-        label: col,
+        label: resolveColumnLabel(resultType, col, getLabel),
       })),
-    [availableColumns, resultType]
+    [availableColumns, resultType, getLabel]
   );
   const facetItems = useMemo<SortableItem[]>(
     () =>
       (availableFacets ?? getFacetOrder(resultType)).map((f) => ({
         id: f,
-        label: formatFacetTitle(f, resultType),
+        label: resolveFacetTitle(f, resultType, getLabel),
       })),
-    [availableFacets, resultType]
+    [availableFacets, resultType, getLabel]
   );
 
   return (
@@ -57,7 +59,7 @@ export function FieldVisibilityMenu({
           type="button"
           variant="outline"
           size="icon"
-          className="h-9 w-9 shrink-0"
+          className="h-8 w-8 shrink-0"
           aria-label="Configure visible fields"
           title="Configure visible fields"
         >

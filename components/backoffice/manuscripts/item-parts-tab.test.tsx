@@ -112,6 +112,36 @@ describe('ItemPartsTab', () => {
     expect(screen.getByText('Images (0)')).toBeDefined();
   });
 
+  it("lists each part's own texts under Contents, and none for a part that comes without texts", () => {
+    const withText = {
+      ...part(5, 'Part A', 7, '12092'),
+      texts: [
+        {
+          id: 7,
+          item_part: 5,
+          text: 30,
+          text_name: 'Gospel of Mark',
+          text_date: null,
+          text_date_display: null,
+          copy_date: null,
+          copy_date_display: null,
+          locus: 'fols 1r-20v',
+        },
+      ],
+    };
+    renderWithQueryClient(
+      <ItemPartsTab historicalItemId={3} itemParts={[withText, part(6, 'Part B', 8, '12093')]} />,
+      { tooltip: true }
+    );
+
+    fireEvent.click(screen.getByText('Part A'));
+    fireEvent.click(screen.getByText('Part B'));
+
+    expect(screen.getByText('Contents (1)')).toBeDefined();
+    expect(screen.getByText('Contents (0)')).toBeDefined();
+    expect(screen.getByRole('cell', { name: 'Gospel of Mark' })).toBeDefined();
+  });
+
   it('shows no public link for a part with no item, whose public page cannot open', () => {
     const noItem = {
       ...part(6, 'Part B', 8, '12093'),
@@ -125,6 +155,26 @@ describe('ItemPartsTab', () => {
 
     expect(screen.getByRole('link', { name: 'View the public page of Part A' })).toBeDefined();
     expect(screen.queryByRole('link', { name: 'View the public page of Part B' })).toBeNull();
+  });
+
+  it('expands and scrolls to the part it is opened on, and no other', () => {
+    const scrollIntoView = vi.spyOn(Element.prototype, 'scrollIntoView');
+    renderWithQueryClient(
+      <ItemPartsTab
+        historicalItemId={3}
+        itemParts={[part(5, 'Part A', 7, '12092'), part(6, 'Part B', 8, '12093')]}
+        openPartId={6}
+      />,
+      { tooltip: true }
+    );
+
+    const expanded = (name: RegExp) =>
+      screen.getByRole('button', { name }).getAttribute('aria-expanded');
+    expect(expanded(/^Part A/)).toBe('false');
+    expect(expanded(/^Part B/)).toBe('true');
+    expect(scrollIntoView).toHaveBeenCalledOnce();
+    expect((scrollIntoView.mock.contexts[0] as Element).textContent).toContain('Part B');
+    scrollIntoView.mockRestore();
   });
 
   it('keeps an unsaved pick when another part renames the shared item', async () => {

@@ -1,6 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { getIiifImageUrl, getIiifImageUrlWithBounds, iiifThumbFromSelector } from './iiif';
+import { env } from '@/lib/env';
+import {
+  getIiifBaseUrl,
+  getIiifImageUrl,
+  getIiifImageUrlWithBounds,
+  iiifThumbFromSelector,
+} from './iiif';
 
 const BASE_URL = 'http://localhost:1024/4w108287_89_90_91_92p%2Fa80128_37.jp2';
 // Absolute upstream URLs resolve to the same-origin /iiif-proxy rewrite so the
@@ -12,6 +18,17 @@ const BOUNDS = { width: 5468, height: 6471 };
 describe('IIIF URL generation', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
+  });
+
+  it("asks for images on the site's own address directly", () => {
+    const own = `${env.siteUrl}/sipi/4w108287%2Fa80128_37.jp2`;
+    const direct = '/sipi/4w108287%2Fa80128_37.jp2';
+    expect(getIiifImageUrl(`${own}/info.json`, { maxSize: 300 })).toBe(
+      `${direct}/full/!300,300/0/default.jpg`
+    );
+    expect(iiifThumbFromSelector(getIiifBaseUrl(own), 'xywh=pixel:10,20,300,400')).toBe(
+      `${direct}/10,20,300,400/200,/0/default.jpg`
+    );
   });
 
   it('keeps full-image max-size URLs on the requested best-fit dimensions', () => {

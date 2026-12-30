@@ -17,13 +17,9 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { SavedSearchesPanel } from '@/components/search/saved-searches';
+import { useSearchFieldLabel } from '@/hooks/search/use-search-field-label';
 import { type ResultType } from '@/lib/search-types';
-import {
-  buildSortFields,
-  humanizeSortField,
-  parseOrdering,
-  type SearchOrdering,
-} from '@/lib/search-sort';
+import { buildSortFields, parseOrdering, type SearchOrdering } from '@/lib/search-sort';
 
 export type ViewMode = 'table' | 'grid' | 'timeline' | 'distribution';
 
@@ -31,7 +27,8 @@ export type SearchActionsMenuProps = {
   triggerId?: string;
   keyword: string;
   filterCount: number;
-  resultCount: number;
+  /** Unknown while the search is down. */
+  resultCount: number | undefined;
   viewMode: ViewMode;
   setViewMode: React.Dispatch<React.SetStateAction<ViewMode>>;
   showGridToggle: boolean;
@@ -80,14 +77,7 @@ export function SearchActionsMenu({
   const tCommon = useTranslations('common');
   const [menuOpen, setMenuOpen] = React.useState(false);
 
-  const labelForSortField = React.useCallback(
-    (attribute: string) => {
-      const key = `sortFields.${attribute}`;
-      const translated = t.has(key) ? t(key) : '';
-      return translated || humanizeSortField(attribute);
-    },
-    [t]
-  );
+  const labelForSortField = useSearchFieldLabel(resultType);
   const sortFields = React.useMemo(
     () => (onSortChange ? buildSortFields(ordering, labelForSortField) : []),
     [ordering, labelForSortField, onSortChange]
@@ -132,13 +122,12 @@ export function SearchActionsMenu({
         <Button
           id={triggerId}
           variant="outline"
-          size="sm"
-          className="h-11 min-h-11 min-w-11 shrink-0 gap-1.5 px-2.5 sm:h-9 sm:min-h-9 sm:min-w-0 sm:px-3"
+          size="icon"
+          className="h-11 w-11 shrink-0 sm:h-9 sm:w-9"
           title={t('actionsTitle')}
           aria-label={t('actionsLabel')}
         >
           <MoreVertical className="h-4 w-4 shrink-0" />
-          <span className="hidden text-sm sm:inline">{t('actions')}</span>
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-56">

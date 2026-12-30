@@ -103,6 +103,7 @@ export function LightboxExport({ onClose }: LightboxExportProps) {
       }) => {
         addPage: () => void;
         addImage: (img: string, format: string, x: number, y: number, w: number, h: number) => void;
+        getImageProperties: (img: string) => { width: number; height: number };
         setFontSize: (n: number) => void;
         text: (text: string, x: number, y: number) => void;
         save: (name: string) => void;
@@ -120,8 +121,8 @@ export function LightboxExport({ onClose }: LightboxExportProps) {
       const pageWidth = pdf.internal.pageSize.getWidth();
       const pageHeight = pdf.internal.pageSize.getHeight();
       const margin = 10;
-      const imageWidth = pageWidth - 2 * margin;
-      const imageHeight = pageHeight - 2 * margin;
+      const maxWidth = pageWidth - 2 * margin;
+      const maxHeight = pageHeight - 2 * margin;
 
       for (let i = 0; i < workspaceImages.length; i++) {
         if (i > 0) {
@@ -141,7 +142,13 @@ export function LightboxExport({ onClose }: LightboxExportProps) {
             reader.onload = () => {
               try {
                 const base64 = reader.result as string;
-                pdf.addImage(base64, 'JPEG', margin, margin, imageWidth, imageHeight);
+                const natural = pdf.getImageProperties(base64);
+                const scale = Math.min(maxWidth / natural.width, maxHeight / natural.height);
+                const width = natural.width * scale;
+                const height = natural.height * scale;
+                const x = (pageWidth - width) / 2;
+                const y = (pageHeight - height) / 2;
+                pdf.addImage(base64, 'JPEG', x, y, width, height);
 
                 // Add metadata
                 pdf.setFontSize(10);

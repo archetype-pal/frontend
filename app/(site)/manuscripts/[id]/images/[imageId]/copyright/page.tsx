@@ -1,17 +1,45 @@
-import { Construction } from 'lucide-react';
+import { getTranslations } from 'next-intl/server';
+import { loadImage } from '../image';
 
-export default function CopyrightTabPage() {
+interface PageProps {
+  params: Promise<{ id: string; imageId: string }>;
+}
+
+export default async function CopyrightTabPage({ params }: PageProps) {
+  const { imageId } = await params;
+  const [image, t] = await Promise.all([
+    loadImage(imageId),
+    getTranslations('manuscript.copyright'),
+  ]);
+  const { attribution, rights_statement: rightsStatement } = image?.rights ?? {};
+
+  if (!attribution && !rightsStatement) {
+    return <p className="px-4 py-6 text-sm text-muted-foreground">{t('none')}</p>;
+  }
+
   return (
-    <div className="px-4 py-6">
-      <div className="flex max-w-3xl items-start gap-3 rounded-md border border-dashed bg-muted/40 p-6 text-sm text-muted-foreground">
-        <Construction className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
+    <dl className="max-w-3xl space-y-4 px-4 py-6 text-sm">
+      {attribution && (
         <div>
-          <p className="font-medium text-foreground">Under construction</p>
-          <p className="mt-1">
-            Image copyright information will be available here in a future release.
-          </p>
+          <dt className="font-medium">{t('notice')}</dt>
+          <dd className="mt-1">{attribution}</dd>
         </div>
-      </div>
-    </div>
+      )}
+      {rightsStatement && (
+        <div>
+          <dt className="font-medium">{t('rightsStatement')}</dt>
+          <dd className="mt-1">
+            <a
+              href={rightsStatement}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="break-all text-primary underline underline-offset-2"
+            >
+              {rightsStatement}
+            </a>
+          </dd>
+        </div>
+      )}
+    </dl>
   );
 }

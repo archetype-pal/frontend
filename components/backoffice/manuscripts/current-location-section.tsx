@@ -16,6 +16,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { FieldLabel } from '@/components/backoffice/common/help-tooltip';
+import { EmptyPickerHint } from '@/components/backoffice/common/empty-picker-hint';
 import { BackofficeInlineError } from '@/components/backoffice/common/query-state';
 import { PartLocationFields, usePartLocation } from './part-location-fields';
 import { createItemPart, createCurrentItem } from '@/services/backoffice/manuscripts';
@@ -141,6 +142,7 @@ function SetupLocationPrompt({ historicalItemId }: { historicalItemId: number })
                 ))}
               </SelectContent>
             </Select>
+            {repositoriesData?.length === 0 && <EmptyPickerHint kind="repositories" />}
             {repositoriesFailed && (
               <BackofficeInlineError
                 message={t('repositories.loadFailed')}

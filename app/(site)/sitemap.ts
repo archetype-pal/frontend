@@ -7,6 +7,9 @@ import { readSiteFeatures } from '@/lib/site-features-server';
 import { getEnabledSearchCategories } from '@/lib/site-features';
 import { getPublicationRoutes } from '@/lib/publications';
 
+// Rendered per request: the site URL is only known once the server runs.
+export const dynamic = 'force-dynamic';
+
 const BASE_URL = env.siteUrl;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {

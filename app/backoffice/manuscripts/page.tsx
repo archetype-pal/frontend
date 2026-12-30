@@ -77,7 +77,7 @@ export default function ManuscriptsPage() {
         header: sortableHeader(t('manuscripts.colType')),
         cell: ({ row }) => (
           <Badge variant="secondary" className="text-xs">
-            {row.original.type}
+            {row.original.type_display ?? row.original.type}
           </Badge>
         ),
         size: 100,

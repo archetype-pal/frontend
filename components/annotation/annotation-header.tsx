@@ -211,10 +211,10 @@ export function AnnotationHeader({
               <span
                 className={cn(
                   'inline-flex h-6 min-w-6 items-center justify-center rounded px-1.5 text-sm font-medium',
-                  // Unsaved work reads as caution (amber, matching the draft idiom);
+                  // Pink like a new box on the image, where amber means "not described";
                   // a zero count stays muted so it recedes.
                   unsavedCount > 0
-                    ? 'bg-amber-400/20 text-amber-700 dark:text-amber-300'
+                    ? 'bg-fuchsia-400/20 text-fuchsia-700 dark:text-fuchsia-300'
                     : 'bg-muted text-muted-foreground'
                 )}
               >
@@ -233,7 +233,7 @@ export function AnnotationHeader({
         </div>
 
         {/* Active hand + page-level tools */}
-        <div className="flex items-center gap-x-3 gap-y-2">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
           {hands.length > 0 && (
             <div className="flex items-center gap-1.5">
               {singleHand ? (

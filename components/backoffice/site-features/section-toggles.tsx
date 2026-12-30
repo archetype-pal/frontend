@@ -25,7 +25,6 @@ import {
   Newspaper,
   BookOpen,
   PenTool,
-  CalendarDays,
   Info,
   Image,
   ListTree,
@@ -55,7 +54,6 @@ const SECTION_ICONS: Record<SectionKey, LucideIcon> = {
   news: Newspaper,
   blogs: PenTool,
   featureArticles: BookOpen,
-  events: CalendarDays,
   about: Info,
 };
 

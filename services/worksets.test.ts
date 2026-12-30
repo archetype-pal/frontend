@@ -10,6 +10,7 @@ vi.mock('@/lib/api-fetch', () => ({
 import {
   createWorkset,
   deleteWorkset,
+  getMyWorkset,
   getWorkset,
   listMyWorksets,
   updateWorkset,
@@ -40,6 +41,15 @@ describe('getWorkset', () => {
   it('throws on a 5xx so a transient outage is not a false 404', async () => {
     apiFetchMock.mockResolvedValueOnce(jsonResponse({}, 503));
     await expect(getWorkset('abc')).rejects.toThrow();
+  });
+});
+
+describe('getMyWorkset', () => {
+  it('goes through the proxy, which signs the request, so a private one opens', async () => {
+    proxyFetchMock.mockResolvedValueOnce(jsonResponse({ public_id: 'abc' }, 200));
+    await expect(getMyWorkset('abc')).resolves.toEqual({ public_id: 'abc' });
+    expect(proxyFetchMock.mock.calls[0]![0]).toBe('/api/v1/worksets/abc/');
+    expect(apiFetchMock).not.toHaveBeenCalled();
   });
 });
 

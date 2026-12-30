@@ -12,12 +12,13 @@ import { makeGraph } from '@/test/annotation-fixtures';
 const mockState = vi.hoisted(() => ({
   user: null as { capabilities: { annotate: boolean } } | null,
   refresh: vi.fn(),
+  push: vi.fn(),
   crop: vi.fn(),
 }));
 
 vi.mock('next/navigation', () => ({
   usePathname: () => '/manuscripts/1/images/5',
-  useRouter: () => ({ refresh: mockState.refresh, push: vi.fn() }),
+  useRouter: () => ({ refresh: mockState.refresh, push: mockState.push }),
   useSearchParams: () => new URLSearchParams(),
 }));
 
@@ -85,9 +86,6 @@ const toastMock = vi.hoisted(() => ({
 }));
 vi.mock('sonner', () => ({ toast: toastMock }));
 
-const openLightboxMock = vi.hoisted(() => vi.fn());
-vi.mock('@/lib/lightbox-utils', () => ({ openLightboxWithItems: openLightboxMock }));
-
 const downloadCsvMock = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/graph-csv', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/graph-csv')>()),
@@ -142,7 +140,7 @@ beforeEach(() => {
   mockState.refresh.mockReset();
   mockState.crop.mockReset();
   mockState.crop.mockReturnValue({ src: 'https://iiif.example/crop.jpg', failed: false });
-  openLightboxMock.mockReset();
+  mockState.push.mockReset();
   downloadCsvMock.mockReset();
   collection.reset();
   collection.setHydrated(true);
@@ -268,7 +266,7 @@ describe('AnnotationGallery selection', () => {
     expect(within(bar).getByRole('button', { name: 'Add 1 to collection' })).toBeTruthy();
 
     fireEvent.click(within(bar).getByRole('button', { name: 'Compare in lightbox' }));
-    expect(openLightboxMock).toHaveBeenCalledWith([{ id: 4189, type: 'graph' }]);
+    expect(mockState.push).toHaveBeenCalledWith('/lightbox?graphs=4189');
   });
 
   it('disables the actions while every selected graph is hidden', () => {

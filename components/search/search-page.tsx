@@ -24,6 +24,7 @@ import type { ResultMap } from '@/types/search';
 import {
   clearAllFacetFilters,
   clearDateFilters,
+  dateTagField,
   removeExclusionFromExtraParams,
 } from '@/lib/search-query';
 const SearchTimelineView = React.lazy(() =>
@@ -78,8 +79,20 @@ export function SearchPage({ resultType: initialType }: { resultType?: ResultTyp
   const canAnnotate = Boolean(user?.capabilities?.annotate);
   const typeLabel = resolveResultTypeLabel(s.resultType, getLabel);
   const activeCount = s.countsByType[s.resultType];
+  // How much of the corpus the Texts tab covers: only true while nothing narrows the texts.
+  const textTypes = s.awaitingResults ? undefined : s.data.facetDistribution?.text_type;
+  const manuscriptCount = s.countsByType.manuscripts;
+  const showTextCoverage =
+    s.resultType === 'texts' &&
+    textTypes !== undefined &&
+    !!manuscriptCount &&
+    !s.submittedKeyword &&
+    !s.advancedSearch.enabled &&
+    s.activeFilterCount === 0 &&
+    Object.keys(s.queryState.extraParams ?? {}).length === 0;
   const router = useRouter();
-  const { isSectionEnabled } = useSiteFeatures();
+  const { isSectionEnabled, getCategoryConfig } = useSiteFeatures();
+  const { textDisplay } = getCategoryConfig(s.resultType);
   const addToCompare = useCompareStore((state) => state.addItem);
   const isInCompare = useCompareStore((state) => state.isInCompare);
   const manuscriptSelectionResetKey = `${s.resultType}|${s.submittedKeyword}|${JSON.stringify(
@@ -257,29 +270,33 @@ export function SearchPage({ resultType: initialType }: { resultType?: ResultTyp
       {/* Keep this above the sticky table header (z-10) so search dropdowns can overlap results. */}
       <header className="relative z-20 flex shrink-0 flex-col gap-2.5 border-b border-border bg-card px-3 py-2.5 shadow-[0_1px_0_rgba(0,0,0,0.02)] after:pointer-events-none after:absolute after:inset-x-0 after:-bottom-px after:h-px after:bg-gradient-to-r after:from-transparent after:via-accent/50 after:to-transparent sm:px-5">
         <h1 className="sr-only">
-          {t('srHeading', { typeLabel, count: activeCount ?? s.resultCount })}
+          {s.loadFailed
+            ? t('loadFailed')
+            : t('srHeading', { typeLabel, count: activeCount ?? s.resultCount })}
         </h1>
         {/* Row 1: result count · the single keyword search · view / sort / actions */}
         <div className="flex items-center gap-3 sm:gap-4">
           <div
             className="shrink-0"
-            title={t('resultCountTitle', { typeLabel, count: activeCount ?? s.resultCount })}
+            title={
+              s.loadFailed
+                ? undefined
+                : t('resultCountTitle', { typeLabel, count: activeCount ?? s.resultCount })
+            }
           >
             <div className="flex items-baseline gap-2 whitespace-nowrap">
               {/* min-w reserves the 6-digit worst case ("999,999") so the row
                   doesn't reflow when switching result types changes the count width. */}
               {/* Same number as the active tab's badge, which stays known
                   through a type switch while the new results load. */}
-              {activeCount === undefined ? (
-                <Skeleton className="h-7 w-[7ch] font-display text-[1.65rem] font-semibold sm:h-9 sm:text-[2.4rem]" />
+              {s.loadFailed ? null : activeCount === undefined ? (
+                <Skeleton className="h-7 w-[6.3ch] font-display text-[1.65rem] font-semibold sm:h-9 sm:text-[2.4rem]" />
               ) : (
-                <span className="inline-block min-w-[7ch] text-right font-display text-[1.65rem] font-semibold leading-none tracking-tight tabular-nums text-primary sm:text-[2.4rem]">
+                <span className="inline-block min-w-[6.3ch] text-right font-display text-[1.65rem] font-semibold leading-none tracking-tight tabular-nums text-primary sm:text-[2.4rem]">
                   {activeCount.toLocaleString()}
                 </span>
               )}
-              <span className="font-serif text-xs tracking-tight text-muted-foreground sm:text-sm">
-                {t('results')}
-              </span>
+              <span className="sr-only">{t('results')}</span>
             </div>
           </div>
           <div className="min-w-0 flex-1">
@@ -297,7 +314,7 @@ export function SearchPage({ resultType: initialType }: { resultType?: ResultTyp
                 onSubmit={s.setSubmittedKeyword}
                 exactPhrase={s.exactPhraseKeyword}
                 onExactPhraseChange={s.setExactPhraseKeyword}
-                className="hidden md:block md:max-w-2xl"
+                className="hidden md:block md:max-w-xs 2xl:max-w-lg"
                 inputClassName="h-9 bg-background"
               />
             )}
@@ -309,6 +326,7 @@ export function SearchPage({ resultType: initialType }: { resultType?: ResultTyp
               ordering={s.sortOrdering}
               value={s.queryState.ordering}
               onChange={s.handleSortChange}
+              resultType={s.resultType}
               className="hidden sm:inline-flex"
             />
             <ViewSwitcher
@@ -321,21 +339,6 @@ export function SearchPage({ resultType: initialType }: { resultType?: ResultTyp
               distributionEnabled={s.distributionEnabled}
               className="hidden sm:inline-flex"
             />
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              className="hidden h-9 w-9 shrink-0 text-muted-foreground hover:bg-muted hover:text-foreground md:inline-flex"
-              aria-label={s.filtersSidebarCollapsed ? t('filtersShow') : t('filtersHide')}
-              title={s.filtersSidebarCollapsed ? t('filtersShowHint') : t('filtersHideHint')}
-              onClick={s.toggleFiltersSidebar}
-            >
-              {s.filtersSidebarCollapsed ? (
-                <PanelLeftOpen className="h-4 w-4" />
-              ) : (
-                <PanelLeftClose className="h-4 w-4" />
-              )}
-            </Button>
             <div className="md:hidden">
               <MobileFilterSheet
                 activeFilterCount={s.activeFilterCount}
@@ -359,7 +362,7 @@ export function SearchPage({ resultType: initialType }: { resultType?: ResultTyp
                 }}
               >
                 <DynamicFacets
-                  facets={s.awaitingResults ? {} : s.data.facets}
+                  facets={s.awaitingResults ? {} : s.facets}
                   searchType={s.resultType}
                   keyword={s.mobileKeywordDraft}
                   activeTags={s.mobileActiveTags}
@@ -372,8 +375,9 @@ export function SearchPage({ resultType: initialType }: { resultType?: ResultTyp
                       s.setMobileKeywordDraft('');
                       return;
                     }
-                    if (item.facetKey === '__date__') {
-                      s.setMobileQueryDraft((prev) => clearDateFilters(prev));
+                    const dateField = dateTagField(item.facetKey);
+                    if (dateField) {
+                      s.setMobileQueryDraft((prev) => clearDateFilters(prev, dateField));
                       return;
                     }
                     if (item.exclude) {
@@ -389,6 +393,7 @@ export function SearchPage({ resultType: initialType }: { resultType?: ResultTyp
                     });
                   }}
                   selectedFacets={s.mobileQueryDraft.selected_facets}
+                  dateParams={s.mobileQueryDraft.dateParams}
                   onClearAllFilters={() =>
                     s.setMobileQueryDraft((prev) => clearAllFacetFilters(prev))
                   }
@@ -413,23 +418,11 @@ export function SearchPage({ resultType: initialType }: { resultType?: ResultTyp
                 {t('compareAction.button', { count: manuscriptSelection.count })}
               </Button>
             )}
-            {s.visibility.isResearcher && (
-              <FieldVisibilityMenu
-                resultType={s.resultType}
-                visibleColumns={s.visibility.visibleColumns}
-                visibleFacets={s.visibility.visibleFacets}
-                availableColumns={s.visibility.availableColumns}
-                availableFacets={s.visibility.availableFacets}
-                onColumnsChange={s.visibility.setVisibleColumns}
-                onFacetsChange={s.visibility.setVisibleFacets}
-                onReset={s.visibility.resetToDefault}
-              />
-            )}
             <SearchActionsMenu
               triggerId="search-actions-trigger"
               keyword={s.submittedKeyword}
               filterCount={s.activeFilterCount}
-              resultCount={activeCount ?? s.resultCount}
+              resultCount={s.loadFailed ? undefined : (activeCount ?? s.resultCount)}
               viewMode={s.viewMode}
               setViewMode={s.setViewMode}
               showGridToggle={s.showGridToggle}
@@ -452,10 +445,25 @@ export function SearchPage({ resultType: initialType }: { resultType?: ResultTyp
             />
           </div>
         </div>
-        {/* Row 2: the result-type tabs, with the annotating-mode switch and
-            the thumbnail-size/visibility controls right-aligned on the same
-            line. */}
+        {/* Row 2: the filters-panel toggle and the result-type tabs, with the
+            annotating-mode switch, thumbnail controls and field configuration
+            right-aligned on the same line. */}
         <div className="flex min-w-0 items-center gap-3">
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="hidden h-8 w-8 shrink-0 text-muted-foreground hover:bg-muted hover:text-foreground md:inline-flex"
+            aria-label={s.filtersSidebarCollapsed ? t('filtersShow') : t('filtersHide')}
+            title={s.filtersSidebarCollapsed ? t('filtersShowHint') : t('filtersHideHint')}
+            onClick={s.toggleFiltersSidebar}
+          >
+            {s.filtersSidebarCollapsed ? (
+              <PanelLeftOpen className="h-4 w-4" />
+            ) : (
+              <PanelLeftClose className="h-4 w-4" />
+            )}
+          </Button>
           <div className="min-w-0 flex-1">
             <ResultTypeToggle
               selectedType={s.resultType}
@@ -502,6 +510,18 @@ export function SearchPage({ resultType: initialType }: { resultType?: ResultTyp
                 className="hidden shrink-0 sm:inline-flex"
               />
             )}
+            {s.visibility.isResearcher && (
+              <FieldVisibilityMenu
+                resultType={s.resultType}
+                visibleColumns={s.visibility.visibleColumns}
+                visibleFacets={s.visibility.visibleFacets}
+                availableColumns={s.visibility.availableColumns}
+                availableFacets={s.visibility.availableFacets}
+                onColumnsChange={s.visibility.setVisibleColumns}
+                onFacetsChange={s.visibility.setVisibleFacets}
+                onReset={s.visibility.resetToDefault}
+              />
+            )}
           </div>
         </div>
       </header>
@@ -522,9 +542,9 @@ export function SearchPage({ resultType: initialType }: { resultType?: ResultTyp
         >
           {s.awaitingResults ? (
             <SearchFacetsSkeleton />
-          ) : Object.keys(s.data.facets).length > 0 ? (
+          ) : Object.keys(s.facets).length > 0 ? (
             <DynamicFacets
-              facets={s.data.facets}
+              facets={s.facets}
               searchType={s.resultType}
               keyword={s.draftKeyword}
               activeTags={s.activeTags}
@@ -534,6 +554,7 @@ export function SearchPage({ resultType: initialType }: { resultType?: ResultTyp
               onExactPhraseChange={s.setExactPhraseKeyword}
               onRemoveTag={s.handleRemoveTag}
               selectedFacets={s.queryState.selected_facets}
+              dateParams={s.queryState.dateParams}
               onClearAllFilters={s.handleClearAllFilters}
               onFacetClick={s.handleFacetClick}
               baseFacetURL={s.baseFacetURL}
@@ -543,7 +564,7 @@ export function SearchPage({ resultType: initialType }: { resultType?: ResultTyp
               hideActiveTags
               hideKeyword
             />
-          ) : (
+          ) : s.loadFailed ? null : (
             <div className="text-sm text-muted-foreground">{t('noFilters')}</div>
           )}
         </aside>
@@ -563,6 +584,18 @@ export function SearchPage({ resultType: initialType }: { resultType?: ResultTyp
                 onClearAll={s.handleClearAllFilters}
               />
             </div>
+          )}
+          {showTextCoverage && (
+            <p className="border-b border-border/70 bg-background px-3 py-2 text-sm text-muted-foreground tabular-nums sm:px-4">
+              {/* Until the new results arrive, the figures are still the last query's. */}
+              {s.isPlaceholderData
+                ? '\u00a0'
+                : t('textCoverage', {
+                    transcribed: textTypes.Transcription ?? 0,
+                    translated: textTypes.Translation ?? 0,
+                    total: manuscriptCount,
+                  })}
+            </p>
           )}
           <div className="flex flex-col">
             {s.isFetching && !s.isLoading && (
@@ -602,6 +635,24 @@ export function SearchPage({ resultType: initialType }: { resultType?: ResultTyp
               )}
               {s.awaitingResults ? (
                 <SearchResultsSkeleton grid={s.viewMode === 'grid'} />
+              ) : s.loadFailed ? (
+                <section role="alert" className="flex flex-col items-center px-6 py-16 text-center">
+                  <h3 className="font-display text-2xl font-semibold tracking-tight text-foreground">
+                    {t('loadFailed')}
+                  </h3>
+                  <p className="mt-2 max-w-sm text-sm text-muted-foreground">
+                    {t('loadFailedHint')}
+                  </p>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="mt-5"
+                    onClick={() => void s.retry()}
+                    disabled={s.isFetching}
+                  >
+                    {tCommon('tryAgain')}
+                  </Button>
+                </section>
               ) : visibleFiltered.length > 0 ? (
                 s.viewMode === 'table' ? (
                   <ResultsTable
@@ -615,6 +666,7 @@ export function SearchPage({ resultType: initialType }: { resultType?: ResultTyp
                     manuscriptSelection={compareEnabled ? manuscriptSelection : undefined}
                     showThumbnails={showThumbnails}
                     thumbnailSize={thumbnailSize}
+                    textDisplay={textDisplay}
                   />
                 ) : s.viewMode === 'timeline' ? (
                   <React.Suspense
@@ -678,6 +730,7 @@ export function SearchPage({ resultType: initialType }: { resultType?: ResultTyp
                     graphOverrides={graphOverrides}
                     manuscriptSelection={compareEnabled ? manuscriptSelection : undefined}
                     showThumbnails={showThumbnails}
+                    textDisplay={textDisplay}
                   />
                 )
               ) : s.data.count > 0 && s.queryState.offset >= s.data.count && hasPager ? (

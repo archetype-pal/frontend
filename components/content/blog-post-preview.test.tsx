@@ -1,12 +1,13 @@
 import * as React from 'react';
-import { fireEvent, render } from '@testing-library/react';
+import { fireEvent, render, within } from '@testing-library/react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 
+import type { PublicationTag } from '@/utils/api';
 import BlogPostPreview from './blog-post-preview';
 
 const renderPreview = (
-  keywords?: string | null,
+  tags?: PublicationTag[],
   slug = '/publications/blogs/medieval-manuscripts'
 ) =>
   render(
@@ -16,21 +17,25 @@ const renderPreview = (
       date="2020-01-01T00:00:00Z"
       excerpt="<p>An overview.</p>"
       slug={slug}
-      keywords={keywords}
+      tags={tags}
       showShareBtns={false}
       showReadMoreBtn={false}
     />
   );
 
-/** The badge labels, in order, or null when the group is not rendered at all. */
-const badges = (keywords?: string | null): string[] | null => {
-  const { container, unmount } = renderPreview(keywords);
-  const group = container.querySelector('[data-testid="publication-keywords"]');
-  const labels = group
-    ? Array.from(group.children).map((badge) => badge.textContent?.trim() ?? '')
+const tag = (name: string, slug = name): PublicationTag => ({ name, slug });
+
+/** The tag links as [name, href], in order, or null when the group is not rendered at all. */
+const tagLinks = (tags?: PublicationTag[]) => {
+  const { queryByTestId, unmount } = renderPreview(tags);
+  const group = queryByTestId('publication-keywords');
+  const links = group
+    ? within(group)
+        .getAllByRole('link')
+        .map((link) => [link.textContent, link.getAttribute('href')])
     : null;
   unmount();
-  return labels;
+  return links;
 };
 
 describe('BlogPostPreview', () => {
@@ -53,35 +58,25 @@ describe('BlogPostPreview', () => {
     expect(html).toContain('href="/manuscripts/259"');
   });
 
-  it('renders one badge per keyword', () => {
-    expect(badges('palaeography, charters, medieval history')).toEqual([
-      'palaeography',
-      'charters',
-      'medieval history',
+  it('links each tag to the page listing the posts that share it', () => {
+    expect(
+      tagLinks([tag('describing handwriting', 'describing-handwriting'), tag('latin')])
+    ).toEqual([
+      ['describing handwriting', '/publications/tags/describing-handwriting'],
+      ['latin', '/publications/tags/latin'],
     ]);
-  });
-
-  it('reads the quoted form the API actually sends', () => {
-    // Tagulous' render_tags quotes any tag holding a comma or a space and doubles
-    // inner quotes, so a plain comma split would cut the first one into three.
-    expect(badges('"edinburgh, scotland", latin')).toEqual(['edinburgh, scotland', 'latin']);
-    expect(badges('"insular script", "anglo-saxon", latin')).toEqual([
-      'insular script',
-      'anglo-saxon',
-      'latin',
-    ]);
-    expect(badges('"great ""seal"""')).toEqual(['great "seal"']);
   });
 
   it('drops the category keyword already shown as the publication type', () => {
-    expect(badges('Blog, palaeography')).toEqual(['palaeography']);
-    expect(badges('News')).toBeNull();
+    expect(tagLinks([tag('Blog', 'blog'), tag('palaeography')])).toEqual([
+      ['palaeography', '/publications/tags/palaeography'],
+    ]);
+    expect(tagLinks([tag('News', 'news')])).toBeNull();
   });
 
   it('renders no keyword group when there is nothing to show', () => {
-    expect(badges('')).toBeNull();
-    expect(badges(null)).toBeNull();
-    expect(badges(undefined)).toBeNull();
+    expect(tagLinks([])).toBeNull();
+    expect(tagLinks(undefined)).toBeNull();
   });
 
   it('shows the author as plain text, neither a link nor styled as one', () => {
@@ -101,7 +96,7 @@ describe('BlogPostPreview', () => {
       ['/publications/feature/a-post', 'Feature', '/publications/feature'],
     ];
     for (const [slug, label, listing] of cases) {
-      const { getByRole, unmount } = renderPreview(null, slug);
+      const { getByRole, unmount } = renderPreview([], slug);
       expect(getByRole('link', { name: label }).getAttribute('href')).toBe(listing);
       unmount();
     }
@@ -143,7 +138,7 @@ describe('BlogPostPreview', () => {
   });
 
   it('names the keyword group for assistive tech', () => {
-    const { container, unmount } = renderPreview('palaeography');
+    const { container, unmount } = renderPreview([tag('palaeography')]);
     const group = container.querySelector('[data-testid="publication-keywords"]');
     expect(group?.getAttribute('aria-label')).toBe('Keywords');
     unmount();
