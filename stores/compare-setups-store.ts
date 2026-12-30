@@ -61,6 +61,7 @@ function sanitizeSetup(value: unknown): SavedCompareSetup | null {
     typeof value.name !== 'string' ||
     typeof value.createdAt !== 'string' ||
     typeof value.updatedAt !== 'string' ||
+    Number.isNaN(Date.parse(value.updatedAt)) ||
     !Array.isArray(value.items)
   ) {
     return null;

@@ -63,6 +63,16 @@ describe('useCompareStore views and saved setups', () => {
     expect(useCompareStore.getState().views).toEqual({ 2: { canvasImageId: 6 } });
   });
 
+  it('leaves the saved comparison once its last manuscript is removed', () => {
+    const { replaceSelection, removeItem } = useCompareStore.getState();
+    replaceSelection([item(1), item(2)], {}, 'saved');
+
+    removeItem(1);
+    expect(useCompareStore.getState().activeSetupId).toBe('saved');
+    removeItem(2);
+    expect(useCompareStore.getState().activeSetupId).toBeNull();
+  });
+
   it('clears the views and the active setup with the items', () => {
     useCompareStore.getState().replaceSelection([item(1)], { 1: { canvasImageId: 5 } }, 'setup-1');
     useCompareStore.getState().clear();

@@ -289,7 +289,10 @@ export default function ComparePage() {
         key={viewRevision}
         manifestUrls={manifestUrls}
         getInitialViews={viewsByManifest}
-        onViewsChange={recordViews}
+        onViewsChange={(views) => {
+          // The viewer of the previous comparison reports once more as it closes.
+          if (useCompareStore.getState().viewRevision === viewRevision) recordViews(views);
+        }}
         language={locale}
         className="min-h-0 w-full flex-1"
       />

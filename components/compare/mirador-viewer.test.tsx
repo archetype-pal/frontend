@@ -133,22 +133,38 @@ describe('MiradorViewer viewport restore', () => {
     mocks.unmount.mockReset();
   });
 
-  it('puts back the zoom first and the position once the zoom has arrived', async () => {
-    const saved = { x: 1500, y: 1100, zoom: 0.001 };
-    const windows = { w1: { manifestId: A } };
+  const saved = { x: 1500, y: 1100, zoom: 0.001 };
+  const windows = { w1: { manifestId: A } };
+
+  async function openSaved(onViewsChange = vi.fn()) {
     const store = fakeStore({ windows, viewers: { w1: saved } });
     // As Mirador's reducer does: what is sent becomes the state before the window moves.
     store.dispatch.mockImplementation(({ payload }: { payload: object }) =>
       store.set({ windows, viewers: { w1: { ...payload } } })
     );
-    const reports = (viewer: object) =>
-      act(async () => store.set({ windows, viewers: { w1: viewer } }));
-    const sent = () => store.dispatch.mock.calls.map(([action]) => action.payload);
-    mocks.viewer.mockImplementation(() => ({ store, unmount: mocks.unmount }));
-    render(
-      <MiradorViewer manifestUrls={[A]} getInitialViews={() => ({ [A]: { viewport: saved } })} />
+    mocks.viewer.mockImplementation(({ id }: { id: string }) => {
+      document.getElementById(id)!.innerHTML = '<section id="w1" class="mirador-window"></section>';
+      return { store, unmount: mocks.unmount };
+    });
+    const { unmount } = render(
+      <MiradorViewer
+        manifestUrls={[A]}
+        getInitialViews={() => ({ [A]: { viewport: saved } })}
+        onViewsChange={onViewsChange}
+      />
     );
     await waitFor(() => expect(mocks.viewer).toHaveBeenCalled());
+    await act(async () => store.set({ windows, viewers: { w1: saved } }));
+    return {
+      reports: (viewer: object) =>
+        act(async () => store.set({ windows, viewers: { w1: { ...viewer } } })),
+      sent: () => store.dispatch.mock.calls.map(([action]) => action.payload),
+      unmount,
+    };
+  }
+
+  it('puts back the zoom first and the position once the zoom has arrived', async () => {
+    const { reports, sent } = await openSaved();
 
     await reports({ x: 1600, y: 1200, zoom: 0.0002 });
     expect(sent()).toEqual([{ x: 1600, y: 1200, zoom: 0.001 }]);
@@ -158,7 +174,35 @@ describe('MiradorViewer viewport restore', () => {
 
     // From here on the reader's own moves stand.
     await reports({ x: 1700, y: 1000, zoom: 0.003 });
-    expect(store.dispatch).toHaveBeenCalledTimes(2);
+    expect(sent()).toHaveLength(2);
+  });
+
+  it('leaves the reader alone when the image already opened as it was saved', async () => {
+    const { reports, sent } = await openSaved();
+
+    await reports(saved);
+    await reports({ x: 1700, y: 1000, zoom: 0.003 });
+
+    expect(sent()).toEqual([]);
+  });
+
+  it('leaves a window alone from the moment the reader acts in it', async () => {
+    const { reports, sent } = await openSaved();
+
+    document.getElementById('w1')!.dispatchEvent(new Event('wheel', { bubbles: true }));
+    await reports({ x: 1700, y: 1000, zoom: 0.003 });
+
+    expect(sent()).toEqual([]);
+  });
+
+  it('does not report a window that is still on its way to the saved view', async () => {
+    const onViewsChange = vi.fn();
+    const { reports, unmount } = await openSaved(onViewsChange);
+
+    await reports({ x: 1600, y: 1200, zoom: 0.0002 });
+    unmount();
+
+    expect(onViewsChange).toHaveBeenCalledWith({});
   });
 });
 

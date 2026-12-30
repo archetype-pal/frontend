@@ -72,7 +72,9 @@ export const useCompareStore = create<CompareState>()(
         set((state) => {
           const views = { ...state.views };
           delete views[itemPartId];
-          return { items: state.items.filter((item) => item.itemPartId !== itemPartId), views };
+          const items = state.items.filter((item) => item.itemPartId !== itemPartId);
+          // What is added to an emptied page is a new comparison, not the saved one.
+          return { items, views, activeSetupId: items.length > 0 ? state.activeSetupId : null };
         });
       },
 

@@ -65,13 +65,19 @@ function sameViewport(
  * It goes back in two steps, the zoom and then the position. Sent together,
  * Mirador animates a pan to the position and a zoom around that same point,
  * and the two add up: the window lands further out each time it is reopened.
+ *
+ * A window is left alone from the moment the reader acts in it.
  */
-function restoreViewportsAfterFit(store: MiradorStore, viewports: Map<string, Viewport>) {
-  if (viewports.size === 0) return () => {};
+function restoreViewportsAfterFit(
+  store: MiradorStore,
+  container: HTMLElement | null,
+  viewports: Map<string, Viewport>
+) {
   const pending = new Map(viewports);
-  // What was last written for a window, to tell it from what the window itself reports.
-  const written = new Map<string, unknown>();
+  // What a window was last given, to tell it from what the window itself reports.
+  const given = new Map<string, unknown>();
   let writing = false;
+
   const giveUp = setTimeout(() => pending.clear(), RESTORE_TIMEOUT_MS);
   const unsubscribe = store.subscribe(() => {
     if (writing || pending.size === 0) return;
@@ -81,24 +87,42 @@ function restoreViewportsAfterFit(store: MiradorStore, viewports: Map<string, Vi
         ([, window]) => window.manifestId === manifestUrl
       )?.[0];
       const viewer = windowId ? state.viewers?.[windowId] : undefined;
-      if (!windowId || viewer?.zoom == null || viewer === written.get(manifestUrl)) continue;
-      if (sameViewport(viewer, viewport)) continue;
+      if (!windowId || viewer?.zoom == null) continue;
+      // The window opens holding the saved viewport itself.
+      if (!given.has(manifestUrl) && sameViewport(viewer, viewport)) given.set(manifestUrl, viewer);
+      if (viewer === given.get(manifestUrl)) continue;
+
       const zoomed = sameZoom(viewer.zoom, viewport.zoom);
       if (zoomed) pending.delete(manifestUrl);
+      if (sameViewport(viewer, viewport)) continue;
       const payload = zoomed ? { ...viewport } : { x: viewer.x, y: viewer.y, zoom: viewport.zoom };
-      written.set(manifestUrl, viewer);
+      given.set(manifestUrl, viewer);
       // Not from inside the listener: let Mirador finish the dispatch in flight.
       queueMicrotask(() => {
         writing = true;
         store.dispatch({ type: 'mirador/UPDATE_VIEWPORT', windowId, payload });
         writing = false;
-        written.set(manifestUrl, store.getState().viewers?.[windowId]);
+        given.set(manifestUrl, store.getState().viewers?.[windowId]);
       });
     }
   });
-  return () => {
-    clearTimeout(giveUp);
-    unsubscribe();
+
+  const release = (event: Event) => {
+    const windowId = (event.target as Element).closest?.('.mirador-window')?.id;
+    const manifestUrl = windowId && store.getState().windows?.[windowId]?.manifestId;
+    if (manifestUrl) pending.delete(manifestUrl);
+  };
+  const acts = ['pointerdown', 'wheel', 'keydown'] as const;
+  acts.forEach((type) => container?.addEventListener(type, release, true));
+
+  return {
+    /** Whether the window still shows something else than what it is to show. */
+    isPending: (manifestUrl: string) => pending.has(manifestUrl),
+    stop: () => {
+      clearTimeout(giveUp);
+      unsubscribe();
+      acts.forEach((type) => container?.removeEventListener(type, release, true));
+    },
   };
 }
 
@@ -173,7 +197,7 @@ export function MiradorViewer({
     let unsubscribe: (() => void) | null = null;
     let debounce: ReturnType<typeof setTimeout> | null = null;
     let report: (() => void) | null = null;
-    let stopRestoring: (() => void) | null = null;
+    let restoring: ReturnType<typeof restoreViewportsAfterFit> | null = null;
 
     import('mirador').then(({ default: Mirador }) => {
       if (cancelled) return;
@@ -189,8 +213,9 @@ export function MiradorViewer({
 
       const store = miradorInstance.store;
       if (typeof store?.subscribe !== 'function') return;
-      stopRestoring = restoreViewportsAfterFit(
+      restoring = restoreViewportsAfterFit(
         store,
+        document.getElementById(containerId),
         new Map(
           manifestUrls.flatMap((url) => {
             const viewport = views?.[url]?.viewport;
@@ -200,7 +225,10 @@ export function MiradorViewer({
       );
       let lastReported = '';
       report = () => {
-        const current = readWindowViews(store.getState(), manifestUrls);
+        const current = readWindowViews(
+          store.getState(),
+          manifestUrls.filter((url) => !restoring?.isPending(url))
+        );
         const serialized = JSON.stringify(current);
         if (serialized === lastReported) return;
         lastReported = serialized;
@@ -223,7 +251,7 @@ export function MiradorViewer({
         report?.();
       }
       unsubscribe?.();
-      stopRestoring?.();
+      restoring?.stop();
       // `Mirador.viewer()` calls `createRoot()` on the container; without this
       // the previous root (and its Redux store, sagas and OpenSeadragon
       // viewers) would outlive the component, and rebooting into the same div

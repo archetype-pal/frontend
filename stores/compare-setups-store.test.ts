@@ -76,7 +76,15 @@ describe('useCompareSetupsStore hydration', () => {
     localStorage.setItem(
       'compare-setups',
       JSON.stringify({
-        state: { setups: [valid, { id: 'no-name' }, { ...valid, id: 'empty', items: [] }, 'junk'] },
+        state: {
+          setups: [
+            valid,
+            { id: 'no-name' },
+            { ...valid, id: 'empty', items: [] },
+            { ...valid, updatedAt: 'soon' },
+            'junk',
+          ],
+        },
         version: 1,
       })
     );
