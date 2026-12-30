@@ -122,4 +122,16 @@ describe('ScribeViewer Idiographs tab', () => {
     const labels = screen.getAllByText(/^(b|r|r, 2-shaped)$/).map((node) => node.textContent);
     expect(labels).toEqual(['b', 'r', 'r, 2-shaped']);
   });
+
+  it('is not there without idiographs, and its address opens the first tab', () => {
+    nav.search = 'tab=idiographs';
+    render(
+      <SiteFeaturesProvider initialConfig={getDefaultConfig()}>
+        <ScribeViewer scribe={{ id: 1, name: 'Scribe', idiographs: [] }} hands={[]} />
+      </SiteFeaturesProvider>
+    );
+
+    expect(screen.queryByRole('tab', { name: /Idiographs/ })).toBeNull();
+    expect(screen.getByRole('tab', { selected: true }).textContent).toBe('Information');
+  });
 });

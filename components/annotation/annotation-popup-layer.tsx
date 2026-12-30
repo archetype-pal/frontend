@@ -205,6 +205,7 @@ export function AnnotationPopupLayer({
                 draftHandId={popupRecord.draftHandId}
                 draftGraphcomponentSet={popupRecord.draftGraphcomponentSet}
                 draftPositionIds={popupRecord.draftPositionIds}
+                recordedPositions={popupRecord.annotation._meta?.positionDetails}
                 onDraftPositionIdsChange={(value: number[]) =>
                   updatePopupById(popupRecord.id, { draftPositionIds: value })
                 }

@@ -18,15 +18,10 @@ const noop = () => {};
 
 type Hook = ReturnType<typeof useSearchQuery>;
 
-/**
- * Mount the hook with NO `ordering` block from the response — the shape
- * `EMPTY_SEARCH_RESULT` has (a failed facets fetch), which is exactly when
- * `handleSort` falls through to its local toggle branch instead of following a
- * server-supplied ordering URL.
- */
 function mountHook(
   initialQueryState: QueryState = INITIAL,
-  resultType: 'manuscripts' | 'graphs' = 'manuscripts'
+  resultType: 'manuscripts' | 'graphs' = 'manuscripts',
+  itemDateName?: string
 ) {
   const ref: { current: Hook | null } = { current: null };
 
@@ -36,10 +31,10 @@ function mountHook(
       resultType,
       baseFacetURL: 'https://example.test/api/v1/search/manuscripts/facets/',
       submittedKeyword: '',
-      ordering: undefined,
       setDraftKeyword: noop,
       setSubmittedKeyword: noop,
       handleClearKeyword: noop,
+      itemDateName,
     });
     return null;
   }
@@ -68,19 +63,16 @@ describe('useSearchQuery — sort key convention', () => {
       // The Sort-by dropdown writes the CANONICAL attribute…
       act(() => h.hook.handleSortChange({ attribute: 'shelfmark', descending: false }));
       expect(h.hook.queryState.ordering).toBe('shelfmark');
-      expect(h.hook.sortKey).toBe('shelfmark');
 
       // …and the column header hands back the `_exact` filter form for the same
       // field. Comparing the two conventions used to look like a different
       // column, resetting to ascending instead of flipping.
       act(() => h.hook.handleSort({ sortKey: 'shelfmark_exact' }));
       expect(h.hook.queryState.ordering).toBe('-shelfmark');
-      expect(h.hook.ascending).toBe(false);
 
       // And it keeps alternating.
       act(() => h.hook.handleSort({ sortKey: 'shelfmark_exact' }));
       expect(h.hook.queryState.ordering).toBe('shelfmark');
-      expect(h.hook.ascending).toBe(true);
     } finally {
       h.unmount();
     }
@@ -108,7 +100,6 @@ describe('useSearchQuery — sort key convention', () => {
     try {
       act(() => h.hook.handleSort({ sortKey: 'number_of_annotations_exact' }));
       expect(h.hook.queryState.ordering).toBe('number_of_annotations');
-      expect(h.hook.sortKey).toBe('number_of_annotations');
     } finally {
       h.unmount();
     }
@@ -127,6 +118,22 @@ describe('useSearchQuery — sort key convention', () => {
     }
   });
 
+  it('a header click keeps every other part of the query', () => {
+    const initial: QueryState = {
+      ...INITIAL,
+      selected_facets: ['type_exact:Charter'],
+      dateParams: { min_date: '1100' },
+      extraParams: { qb: '{"combinator":"and","rules":[]}', matching_strategy: 'all' },
+    };
+    const h = mountHook(initial);
+    try {
+      act(() => h.hook.handleSort({ sortKey: 'shelfmark_exact' }));
+      expect(h.hook.queryState).toEqual({ ...initial, ordering: 'shelfmark' });
+    } finally {
+      h.unmount();
+    }
+  });
+
   it('clears the ordering when the dropdown selects Relevance', () => {
     const h = mountHook();
     try {
@@ -138,6 +145,19 @@ describe('useSearchQuery — sort key convention', () => {
     } finally {
       h.unmount();
     }
+  });
+});
+
+describe('useSearchQuery item date tag', () => {
+  it("names the item date tag after the site's item date", () => {
+    const view = mountHook(
+      { ...INITIAL, dateParams: { min_date: '1100', max_date: '1200' } },
+      'graphs',
+      'Document Date'
+    );
+
+    expect(view.hook.activeTags.map((tag) => tag.label)).toEqual(['Document Date: 1100 - 1200']);
+    view.unmount();
   });
 });
 

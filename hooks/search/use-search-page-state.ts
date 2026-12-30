@@ -57,11 +57,6 @@ export function useSearchPageState(initialType?: ResultType) {
     }),
     [visibility.visibleColumns, visibility.visibleFacets]
   );
-  // Track previous ordering from search results so it can be passed to useSearchQuery.
-  // On the first render ordering is undefined; it gets populated once data loads.
-  const orderingRef = React.useRef<
-    { current: string; options: Array<{ name: string; text: string; url: string }> } | undefined
-  >(undefined);
 
   // Adjust resultType when the initialType prop changes (store-during-render
   // pattern from https://react.dev/learn/you-might-not-need-an-effect). Tracks
@@ -77,7 +72,7 @@ export function useSearchPageState(initialType?: ResultType) {
 
   // --- Sub-hooks ---
 
-  const { viewMode, setViewMode, filtersSidebarCollapsed, toggleFiltersSidebar } =
+  const { viewMode, setViewMode, followViewMode, filtersSidebarCollapsed, toggleFiltersSidebar } =
     useSearchViewMode(resultType);
 
   const {
@@ -95,20 +90,14 @@ export function useSearchPageState(initialType?: ResultType) {
     resultType,
     baseFacetURL,
     submittedKeyword,
-    ordering: orderingRef.current,
     setDraftKeyword,
     setSubmittedKeyword,
     handleClearKeyword,
+    itemDateName: getLabel('fieldItemDate'),
   });
 
-  const { data, dataResultType, isFetching, isLoading } = useSearchResults(
-    resultType,
-    queryHook.queryState,
-    submittedKeyword
-  );
-
-  // Keep the ordering ref up to date for handleSort
-  orderingRef.current = data.ordering;
+  const { data, dataResultType, loadFailed, retry, isFetching, isLoading, isPlaceholderData } =
+    useSearchResults(resultType, queryHook.queryState, submittedKeyword);
 
   // --- Sort fields are per-index ---
 
@@ -178,6 +167,7 @@ export function useSearchPageState(initialType?: ResultType) {
     draftKeyword,
     resultType,
     baseFacetURL,
+    itemDateName: getLabel('fieldItemDate'),
   });
 
   const dataHook = useSearchData({
@@ -186,7 +176,7 @@ export function useSearchPageState(initialType?: ResultType) {
     queryState: queryHook.queryState,
     submittedKeyword,
     viewMode,
-    dataCount: awaitingResults ? undefined : data.count,
+    dataCount: awaitingResults || loadFailed ? undefined : data.count,
     results: data.results,
     enabledCategories,
   });
@@ -227,7 +217,7 @@ export function useSearchPageState(initialType?: ResultType) {
     setDraftKeyword,
     setSubmittedKeyword,
     setAdvancedSearch,
-    setViewMode,
+    setViewMode: followViewMode,
   });
 
   // --- Annotating Mode & Selection (Graphs only) ---
@@ -322,7 +312,10 @@ export function useSearchPageState(initialType?: ResultType) {
     sortOrdering,
     isFetching,
     isLoading,
+    isPlaceholderData,
     awaitingResults,
+    loadFailed,
+    retry,
     filtered,
     timelineDistribution,
     countsByType: dataHook.countsByType,

@@ -51,8 +51,10 @@ interface UseImageTextLinkingArgs {
   isPublicDemoMode: boolean;
   canViewEditorialControls: boolean;
   viewerApiRef: React.RefObject<ViewerApi | null>;
-  resetEditorFrom: (annotations: A9sAnnotation[]) => void;
+  refreshEditorFrom: (annotations: A9sAnnotation[]) => A9sAnnotation[];
   setInitialA9sAnnots: (annotations: A9sAnnotation[]) => void;
+  /** The latest save of the annotations, running or done. */
+  lastSaveRef: React.RefObject<Promise<unknown> | null>;
 }
 
 /**
@@ -84,8 +86,9 @@ export function useImageTextLinking({
   isPublicDemoMode,
   canViewEditorialControls,
   viewerApiRef,
-  resetEditorFrom,
+  refreshEditorFrom,
   setInitialA9sAnnots,
+  lastSaveRef,
 }: UseImageTextLinkingArgs) {
   const t = useTranslations('manuscript');
   const [imageTexts, setImageTexts] = React.useState<ImageTextDetail[]>([]);
@@ -155,9 +158,18 @@ export function useImageTextLinking({
   // the link-region flow so the new region + corresp appear).
   const reloadTextsAndAnnotations = React.useCallback(async () => {
     if (!manuscriptImage || !imageHeight) return;
-    const [texts, refreshed] = await Promise.all([
-      fetchImageTextsForImage(imageId, isAuthenticated).catch(() => null),
-      buildInitialViewerAnnotations({
+    // The texts don't wait for a save: until they are read again, the editor holds the old one.
+    const textsRead = fetchImageTextsForImage(imageId, isAuthenticated)
+      .then(setImageTexts)
+      .catch(() => null);
+    let refreshed: A9sAnnotation[] | null;
+    let save: Promise<unknown> | null;
+    // A save shows what it reads itself, so a read that overlaps it would hide this change
+    // or bring back what the save replaced.
+    do {
+      save = lastSaveRef.current;
+      await save?.catch(() => null);
+      refreshed = await buildInitialViewerAnnotations({
         itemImageId: String(manuscriptImage.id),
         iiifImage: manuscriptImage.iiif_image,
         imageHeight,
@@ -166,17 +178,17 @@ export function useImageTextLinking({
         includeEditorial: canViewEditorialControls,
         includeText: true,
         authenticated: isAuthenticated,
-        // Preserve any in-progress local drafts across the post-link reseed
-        // (the merge keeps non-db drafts; passing [] would silently drop them).
-        currentViewerAnnotations: viewerApiRef.current?.getAnnotations?.() ?? [],
+        // Not the drafts on the image: a save may turn one into a saved annotation while
+        // this loads, and it would come back beside it. `refreshEditorFrom` adds the unsaved
+        // work of that moment, and the image keeps a box that is still in its popup.
+        currentViewerAnnotations: [],
         currentUrl: '',
-      }).catch(() => null),
-    ]);
-    if (texts) setImageTexts(texts);
+      }).catch(() => null);
+    } while (lastSaveRef.current !== save);
     if (refreshed) {
-      setInitialA9sAnnots(refreshed);
-      resetEditorFrom(refreshed);
+      setInitialA9sAnnots(refreshEditorFrom(refreshed));
     }
+    await textsRead;
   }, [
     manuscriptImage,
     imageHeight,
@@ -185,9 +197,9 @@ export function useImageTextLinking({
     allographNameById,
     isPublicDemoMode,
     canViewEditorialControls,
-    viewerApiRef,
-    resetEditorFrom,
+    refreshEditorFrom,
     setInitialA9sAnnots,
+    lastSaveRef,
   ]);
 
   // A region drawn in pure text mode, before a phrase is chosen. The viewer's

@@ -74,10 +74,22 @@ describe('<SearchActionsMenu> sort section', () => {
     expect(screen.getByRole('menuitem', { name: 'Manuscript Date (latest)' })).toBeTruthy();
   });
 
-  it('keeps the plain date sorts on other tabs', () => {
+  it('names the item date sorts Text Date by default', () => {
     openMenu('manuscripts');
 
-    expect(screen.getByRole('menuitem', { name: 'Date (earliest)' })).toBeTruthy();
+    expect(screen.getByRole('menuitem', { name: 'Text Date (earliest)' })).toBeTruthy();
+    expect(screen.getByRole('menuitem', { name: 'Text Date (latest)' })).toBeTruthy();
     expect(screen.queryByRole('menuitem', { name: /Hand Date/ })).toBeNull();
   });
+
+  it.each(['manuscripts', 'images', 'graphs', 'texts', 'clauses', 'people', 'places'] as const)(
+    "names the %s item date sorts after the site's item date",
+    (resultType) => {
+      openMenu(resultType, dateOrdering, SITE_LABELS);
+
+      expect(screen.getByRole('menuitem', { name: 'Manuscript Date (earliest)' })).toBeTruthy();
+      expect(screen.getByRole('menuitem', { name: 'Manuscript Date (latest)' })).toBeTruthy();
+      expect(screen.queryByRole('menuitem', { name: /^Date/ })).toBeNull();
+    }
+  );
 });

@@ -1,5 +1,5 @@
 /** @vitest-environment jsdom */
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { Manuscript, ManuscriptImage } from '@/types/manuscript';
 import type { HandType } from '@/types/hands';
@@ -75,6 +75,35 @@ describe('ManuscriptViewer backoffice link', () => {
     expect(getByRole('link', { name: 'Backoffice' }).getAttribute('href')).toBe(
       '/backoffice/manuscripts/3?tab=parts&part=7'
     );
+  });
+});
+
+describe('ManuscriptViewer — link to a section', () => {
+  const scrollIntoView = vi.fn();
+  beforeEach(() => {
+    Element.prototype.scrollIntoView = scrollIntoView.mockReset();
+    window.location.hash = '#record';
+  });
+  afterEach(() => {
+    window.location.hash = '';
+    vi.unstubAllGlobals();
+  });
+
+  it('opens there', () => {
+    renderViewer(false);
+    expect(scrollIntoView.mock.contexts[0]).toHaveProperty('id', 'record');
+  });
+
+  it('stays at the top on a reload there', () => {
+    vi.stubGlobal('performance', { getEntriesByType: () => [{ type: 'reload' }] });
+    renderViewer(false);
+    expect(scrollIntoView).not.toHaveBeenCalled();
+  });
+
+  it('leaves a reader further down where they were', () => {
+    vi.stubGlobal('scrollY', 900);
+    renderViewer(false);
+    expect(scrollIntoView).not.toHaveBeenCalled();
   });
 });
 
@@ -268,21 +297,23 @@ describe('ManuscriptViewer — Contents', () => {
     texts: [],
   } as ManuscriptImage;
 
-  it('lists the texts of the part, with the copy date only when there is one', () => {
+  it('lists the texts of the part in a table with labelled columns', () => {
     const { container } = renderViewer(false, [], { ...MANUSCRIPT, texts: CONTENTS });
     const section = container.querySelector('section#contents');
 
     expect(section?.querySelector('h2')?.textContent).toBe('Contents');
-    const rows = Array.from(section?.querySelectorAll('li') ?? []);
-    expect(rows.map((row) => row.firstElementChild?.textContent)).toEqual([
-      'fols 1r-20v',
-      'fol. 21r',
+    expect(
+      Array.from(section?.querySelectorAll('thead th[scope="col"]') ?? []).map(
+        (th) => th.textContent
+      )
+    ).toEqual(['Locus', 'Text', 'Text date', 'Copy date']);
+    const rows = Array.from(section?.querySelectorAll('tbody tr') ?? []).map((row) =>
+      Array.from(row.querySelectorAll('td')).map((td) => td.textContent)
+    );
+    expect(rows).toEqual([
+      ['fols 1r-20v', 'Gospel of Mark', 's. xii', ''],
+      ['fol. 21r', 'Psalter', '', '1150'],
     ]);
-    expect(rows[0].textContent).toContain('Gospel of Mark');
-    expect(rows[0].textContent).toContain('s. xii');
-    expect(rows[0].textContent).not.toContain('Copy date');
-    expect(rows[1].textContent).toContain('Psalter');
-    expect(rows[1].textContent).toContain('Copy date: 1150');
     expect(container.querySelector('a[href="#contents"]')).not.toBeNull();
   });
 
@@ -299,7 +330,7 @@ describe('ManuscriptViewer — Contents', () => {
       CONTENTS[1],
     ];
     const { container } = renderViewer(false, [], { ...MANUSCRIPT, texts });
-    const rows = Array.from(container.querySelectorAll('section#contents li'));
+    const rows = Array.from(container.querySelectorAll('section#contents tbody tr'));
 
     expect(rows[0].textContent).toContain('Probable dates: 1150; s. xii ex.');
     expect(rows[0].textContent).toContain('Dating notes: Script of the 1150s.');

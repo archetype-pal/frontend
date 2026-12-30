@@ -14,6 +14,7 @@ import {
   type BackendGraphComponent,
 } from '@/services/annotations';
 import { formatAllographLabel } from '@/lib/allograph-labels';
+import { positionsKeptUnder } from '@/lib/allograph-positions';
 import type { Allograph, Component, Feature } from '@/types/allographs';
 import type { HandType } from '@/types/hands';
 
@@ -425,10 +426,9 @@ function DialogBody({
       patch.graphcomponent_set = applyFeatureEdits(baseComponents, featureMap.edits);
     }
 
-    const validPositionIds = pruneSchema ? new Set(pruneSchema.positions.map((p) => p.id)) : null;
     const currentPositions = graph.positions ?? [];
-    const basePositions = validPositionIds
-      ? currentPositions.filter((id) => validPositionIds.has(id))
+    const basePositions = pruneSchema
+      ? positionsKeptUnder(pruneSchema, currentPositions)
       : currentPositions;
     if (positionMap.hasMeaningfulEdits || basePositions.length !== currentPositions.length) {
       patch.positions = applyPositionEdits(basePositions, positionMap.edits);

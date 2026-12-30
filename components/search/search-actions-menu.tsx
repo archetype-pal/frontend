@@ -17,15 +17,9 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { SavedSearchesPanel } from '@/components/search/saved-searches';
-import { useModelLabels } from '@/contexts/model-labels-context';
+import { useSearchFieldLabel } from '@/hooks/search/use-search-field-label';
 import { type ResultType } from '@/lib/search-types';
-import {
-  buildSortFields,
-  humanizeSortField,
-  parseOrdering,
-  sortLabelKey,
-  type SearchOrdering,
-} from '@/lib/search-sort';
+import { buildSortFields, parseOrdering, type SearchOrdering } from '@/lib/search-sort';
 
 export type ViewMode = 'table' | 'grid' | 'timeline' | 'distribution';
 
@@ -33,7 +27,8 @@ export type SearchActionsMenuProps = {
   triggerId?: string;
   keyword: string;
   filterCount: number;
-  resultCount: number;
+  /** Unknown while the search is down. */
+  resultCount: number | undefined;
   viewMode: ViewMode;
   setViewMode: React.Dispatch<React.SetStateAction<ViewMode>>;
   showGridToggle: boolean;
@@ -79,18 +74,10 @@ export function SearchActionsMenu({
   onSortChange,
 }: SearchActionsMenuProps) {
   const t = useTranslations('search');
-  const { getLabel } = useModelLabels();
   const tCommon = useTranslations('common');
   const [menuOpen, setMenuOpen] = React.useState(false);
 
-  const labelForSortField = React.useCallback(
-    (attribute: string) => {
-      const key = `sortFields.${sortLabelKey(attribute, resultType)}`;
-      const translated = t.has(key) ? t(key, { itemDate: getLabel('fieldItemDate') }) : '';
-      return translated || humanizeSortField(attribute);
-    },
-    [t, resultType, getLabel]
-  );
+  const labelForSortField = useSearchFieldLabel(resultType);
   const sortFields = React.useMemo(
     () => (onSortChange ? buildSortFields(ordering, labelForSortField) : []),
     [ordering, labelForSortField, onSortChange]
@@ -143,7 +130,10 @@ export function SearchActionsMenu({
           <MoreVertical className="h-4 w-4 shrink-0" />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-56">
+      <DropdownMenuContent
+        align="end"
+        className="max-h-(--radix-dropdown-menu-content-available-height) w-56 overflow-y-auto"
+      >
         <DropdownMenuSub>
           <DropdownMenuSubTrigger>
             <Bookmark className="mr-2 h-4 w-4" />
@@ -159,9 +149,9 @@ export function SearchActionsMenu({
             />
           </DropdownMenuSubContent>
         </DropdownMenuSub>
-        {/* View lives in the visible header view-switcher on sm+; this menu
+        {/* View lives in the visible header view-switcher on md+; this menu
             section is the small-screen fallback only. */}
-        <div className="sm:hidden">
+        <div className="md:hidden">
           <DropdownMenuSeparator />
           <DropdownMenuLabel>{t('view')}</DropdownMenuLabel>
           {viewItem('table', t('viewTable'))}
@@ -169,7 +159,7 @@ export function SearchActionsMenu({
           {showTimelineToggle && viewItem('timeline', t('viewTimeline'), !hasTimelineData)}
           {showDistributionToggle &&
             viewItem('distribution', t('viewCharts'), !distributionEnabled)}
-          {/* Sort lives in the visible header control on sm+; this mirrors it so
+          {/* Sort lives in the visible header control on md+; this mirrors it so
               small screens can still sort from any view (frontend#67). */}
           {onSortChange && sortFields.length > 0 && (
             <>
@@ -179,7 +169,7 @@ export function SearchActionsMenu({
               {sortFields.map((field) => sortItem(field.attribute, field.label))}
               <DropdownMenuItem
                 disabled={!sortAttribute}
-                // Same defect as the sm+ SortControl toggle: the direction was
+                // Same defect as the md+ SortControl toggle: the direction was
                 // carried only by the arrow glyph, so the accessible name read
                 // identically ascending or descending. Spell it out in the name,
                 // and show it as text so the glyph isn't the sole indicator.

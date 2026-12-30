@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { getDefaultConfig, type SiteFeaturesConfig } from '@/lib/site-features';
@@ -74,6 +74,22 @@ describe('SearchPage date filter', () => {
     expect(
       screen.getAllByRole('slider').map((thumb) => thumb.getAttribute('aria-valuenow'))
     ).toEqual(['1150', '1200']);
+  });
+
+  it("names the date filter tag after the site's item date", async () => {
+    renderWithQueryClient(<SearchPage resultType="manuscripts" />);
+
+    expect((await screen.findAllByText('fieldItemDate: 1150 - 1200')).length).toBeGreaterThan(0);
+    expect(screen.queryByText('Date: 1150 - 1200')).toBeNull();
+  });
+
+  it("names the date filter tag after the site's item date in the mobile filter sheet", async () => {
+    renderWithQueryClient(<SearchPage resultType="manuscripts" />);
+
+    fireEvent.click(document.getElementById('search-filters-mobile-trigger') as HTMLElement);
+
+    const sheet = await screen.findByRole('dialog');
+    expect(await within(sheet).findByText('fieldItemDate: 1150 - 1200')).toBeTruthy();
   });
 
   it('sends no date range request while the date filter is hidden', async () => {

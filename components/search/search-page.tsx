@@ -79,6 +79,17 @@ export function SearchPage({ resultType: initialType }: { resultType?: ResultTyp
   const canAnnotate = Boolean(user?.capabilities?.annotate);
   const typeLabel = resolveResultTypeLabel(s.resultType, getLabel);
   const activeCount = s.countsByType[s.resultType];
+  // How much of the corpus the Texts tab covers: only true while nothing narrows the texts.
+  const textTypes = s.awaitingResults ? undefined : s.data.facetDistribution?.text_type;
+  const manuscriptCount = s.countsByType.manuscripts;
+  const showTextCoverage =
+    s.resultType === 'texts' &&
+    textTypes !== undefined &&
+    !!manuscriptCount &&
+    !s.submittedKeyword &&
+    !s.advancedSearch.enabled &&
+    s.activeFilterCount === 0 &&
+    Object.keys(s.queryState.extraParams ?? {}).length === 0;
   const router = useRouter();
   const { isSectionEnabled, getCategoryConfig } = useSiteFeatures();
   const { textDisplay } = getCategoryConfig(s.resultType);
@@ -259,20 +270,26 @@ export function SearchPage({ resultType: initialType }: { resultType?: ResultTyp
       {/* Keep this above the sticky table header (z-10) so search dropdowns can overlap results. */}
       <header className="relative z-20 flex shrink-0 flex-col gap-2.5 border-b border-border bg-card px-3 py-2.5 shadow-[0_1px_0_rgba(0,0,0,0.02)] after:pointer-events-none after:absolute after:inset-x-0 after:-bottom-px after:h-px after:bg-gradient-to-r after:from-transparent after:via-accent/50 after:to-transparent sm:px-5">
         <h1 className="sr-only">
-          {t('srHeading', { typeLabel, count: activeCount ?? s.resultCount })}
+          {s.loadFailed
+            ? t('loadFailed')
+            : t('srHeading', { typeLabel, count: activeCount ?? s.resultCount })}
         </h1>
         {/* Row 1: result count · the single keyword search · view / sort / actions */}
         <div className="flex items-center gap-3 sm:gap-4">
           <div
             className="shrink-0"
-            title={t('resultCountTitle', { typeLabel, count: activeCount ?? s.resultCount })}
+            title={
+              s.loadFailed
+                ? undefined
+                : t('resultCountTitle', { typeLabel, count: activeCount ?? s.resultCount })
+            }
           >
             <div className="flex items-baseline gap-2 whitespace-nowrap">
               {/* min-w reserves the 6-digit worst case ("999,999") so the row
                   doesn't reflow when switching result types changes the count width. */}
               {/* Same number as the active tab's badge, which stays known
                   through a type switch while the new results load. */}
-              {activeCount === undefined ? (
+              {s.loadFailed ? null : activeCount === undefined ? (
                 <Skeleton className="h-7 w-[6.3ch] font-display text-[1.65rem] font-semibold sm:h-9 sm:text-[2.4rem]" />
               ) : (
                 <span className="inline-block min-w-[6.3ch] text-right font-display text-[1.65rem] font-semibold leading-none tracking-tight tabular-nums text-primary sm:text-[2.4rem]">
@@ -310,7 +327,7 @@ export function SearchPage({ resultType: initialType }: { resultType?: ResultTyp
               value={s.queryState.ordering}
               onChange={s.handleSortChange}
               resultType={s.resultType}
-              className="hidden sm:inline-flex"
+              className="hidden md:inline-flex"
             />
             <ViewSwitcher
               viewMode={s.viewMode}
@@ -320,7 +337,7 @@ export function SearchPage({ resultType: initialType }: { resultType?: ResultTyp
               showDistributionToggle={s.showDistributionToggle}
               hasTimelineData={s.hasTimelineData}
               distributionEnabled={s.distributionEnabled}
-              className="hidden sm:inline-flex"
+              className="hidden md:inline-flex"
             />
             <div className="md:hidden">
               <MobileFilterSheet
@@ -396,16 +413,21 @@ export function SearchPage({ resultType: initialType }: { resultType?: ResultTyp
                 className="shrink-0"
                 disabled={manuscriptSelection.count === 0}
                 onClick={handleCompareSelected}
+                aria-label={t('compareAction.button', { count: manuscriptSelection.count })}
               >
                 <GitCompare className="mr-1.5 h-4 w-4" />
-                {t('compareAction.button', { count: manuscriptSelection.count })}
+                {/* A phone has no room for the word beside the other buttons. */}
+                <span className="sm:hidden">{manuscriptSelection.count}</span>
+                <span className="hidden sm:inline">
+                  {t('compareAction.button', { count: manuscriptSelection.count })}
+                </span>
               </Button>
             )}
             <SearchActionsMenu
               triggerId="search-actions-trigger"
               keyword={s.submittedKeyword}
               filterCount={s.activeFilterCount}
-              resultCount={activeCount ?? s.resultCount}
+              resultCount={s.loadFailed ? undefined : (activeCount ?? s.resultCount)}
               viewMode={s.viewMode}
               setViewMode={s.setViewMode}
               showGridToggle={s.showGridToggle}
@@ -547,7 +569,7 @@ export function SearchPage({ resultType: initialType }: { resultType?: ResultTyp
               hideActiveTags
               hideKeyword
             />
-          ) : (
+          ) : s.loadFailed ? null : (
             <div className="text-sm text-muted-foreground">{t('noFilters')}</div>
           )}
         </aside>
@@ -567,6 +589,18 @@ export function SearchPage({ resultType: initialType }: { resultType?: ResultTyp
                 onClearAll={s.handleClearAllFilters}
               />
             </div>
+          )}
+          {showTextCoverage && (
+            <p className="border-b border-border/70 bg-background px-3 py-2 text-sm text-muted-foreground tabular-nums sm:px-4">
+              {/* Until the new results arrive, the figures are still the last query's. */}
+              {s.isPlaceholderData
+                ? '\u00a0'
+                : t('textCoverage', {
+                    transcribed: textTypes.Transcription ?? 0,
+                    translated: textTypes.Translation ?? 0,
+                    total: manuscriptCount,
+                  })}
+            </p>
           )}
           <div className="flex flex-col">
             {s.isFetching && !s.isLoading && (
@@ -606,6 +640,24 @@ export function SearchPage({ resultType: initialType }: { resultType?: ResultTyp
               )}
               {s.awaitingResults ? (
                 <SearchResultsSkeleton grid={s.viewMode === 'grid'} />
+              ) : s.loadFailed ? (
+                <section role="alert" className="flex flex-col items-center px-6 py-16 text-center">
+                  <h3 className="font-display text-2xl font-semibold tracking-tight text-foreground">
+                    {t('loadFailed')}
+                  </h3>
+                  <p className="mt-2 max-w-sm text-sm text-muted-foreground">
+                    {t('loadFailedHint')}
+                  </p>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="mt-5"
+                    onClick={() => void s.retry()}
+                    disabled={s.isFetching}
+                  >
+                    {tCommon('tryAgain')}
+                  </Button>
+                </section>
               ) : visibleFiltered.length > 0 ? (
                 s.viewMode === 'table' ? (
                   <ResultsTable

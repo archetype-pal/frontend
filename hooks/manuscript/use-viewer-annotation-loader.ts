@@ -16,17 +16,11 @@ interface UseViewerAnnotationLoaderArgs {
   isPublicDemoMode: boolean;
   canViewEditorialControls: boolean;
   isAuthenticated: boolean;
-  resetEditorFrom: (annotations: A9sAnnotation[]) => void;
+  refreshEditorFrom: (annotations: A9sAnnotation[]) => A9sAnnotation[];
   viewerApiRef: React.RefObject<ViewerApi | null>;
 }
 
-/**
- * Owns the image's saved annotations: the initial load, and the reload behind
- * "reset view". Both go through one `buildInitialViewerAnnotations` call so the
- * parameter set cannot drift between them — they differ only in `currentUrl`,
- * deliberately: the initial load honours a deep link, a reset must not re-apply
- * one.
- */
+/** Owns the image's saved annotations and their initial load. */
 export function useViewerAnnotationLoader({
   imageId,
   manuscriptImage,
@@ -35,7 +29,7 @@ export function useViewerAnnotationLoader({
   isPublicDemoMode,
   canViewEditorialControls,
   isAuthenticated,
-  resetEditorFrom,
+  refreshEditorFrom,
   viewerApiRef,
 }: UseViewerAnnotationLoaderArgs) {
   const [initialA9sAnnots, setInitialA9sAnnots] = React.useState<A9sAnnotation[]>([]);
@@ -51,7 +45,7 @@ export function useViewerAnnotationLoader({
   }, [allographNameById]);
 
   const build = React.useCallback(
-    (extra: { currentViewerAnnotations: A9sAnnotation[]; currentUrl?: string }) => {
+    (extra: { currentViewerAnnotations: A9sAnnotation[] }) => {
       if (!manuscriptImage || !imageHeight) return null;
       return buildInitialViewerAnnotations({
         itemImageId: String(manuscriptImage.id),
@@ -78,13 +72,11 @@ export function useViewerAnnotationLoader({
         });
         if (merged === null || !isMounted) return;
 
-        setInitialA9sAnnots(merged);
-        resetEditorFrom(merged);
+        setInitialA9sAnnots(refreshEditorFrom(merged));
         setAnnotationsLoadedFor(imageId);
       } catch {
         if (isMounted) {
-          setInitialA9sAnnots([]);
-          resetEditorFrom([]);
+          setInitialA9sAnnots(refreshEditorFrom([]));
           setAnnotationsLoadedFor(null); // don't-know, not nothing-is-live
         }
       }
@@ -98,20 +90,9 @@ export function useViewerAnnotationLoader({
   }, [
     build,
     imageId, // stamped into annotationsLoadedFor; a stale id would gate the wrong image
-    resetEditorFrom,
+    refreshEditorFrom,
     viewerApiRef,
   ]);
 
-  /** Reload from the server, discarding local state. Throws if the fetch fails. */
-  const reloadAnnotations = React.useCallback(async () => {
-    // `currentUrl: ''` suppresses the deep-link handling the initial load wants:
-    // resetting the view must not re-apply the annotation a share URL points at.
-    const refreshed = await build({ currentViewerAnnotations: [], currentUrl: '' });
-    if (refreshed === null) return;
-
-    setInitialA9sAnnots(refreshed);
-    resetEditorFrom(refreshed);
-  }, [build, resetEditorFrom]);
-
-  return { initialA9sAnnots, setInitialA9sAnnots, annotationsLoadedFor, reloadAnnotations };
+  return { initialA9sAnnots, setInitialA9sAnnots, annotationsLoadedFor };
 }

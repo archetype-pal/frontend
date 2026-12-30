@@ -26,6 +26,7 @@ import type { ThumbnailSize } from '@/components/search/thumbnail-size-control';
 import { useModelLabels } from '@/contexts/model-labels-context';
 import type { ModelLabelKey } from '@/lib/model-labels';
 import { Highlight, MatchSnippet } from './highlight';
+import { TruncatedText } from './truncated-text';
 import { CollectionStar } from '@/components/collection/collection-star';
 import { Checkbox } from '@/components/ui/checkbox';
 import type { ManuscriptCompareSelection } from '@/hooks/search/use-manuscript-compare-selection';
@@ -50,10 +51,11 @@ type Column<T> = {
   /** When set, the display header is resolved from model labels at render time. */
   labelKey?: ModelLabelKey;
   sortKey?: string;
-  sortUrl?: string;
   formattedKey?: string;
   accessor: (item: T) => React.ReactNode;
   className?: string;
+  /** Cuts text values to one line of this width, with the full text on hover. */
+  truncateClassName?: string;
 };
 
 function makeColumn<T>(
@@ -242,7 +244,10 @@ const COLUMNS = {
       className: 'text-center',
       sortKey: 'number_of_images_exact',
     },
-    makeColumn('Format', (m: ManuscriptListItem) => m.format ?? '—', 'format_exact'),
+    {
+      ...makeColumn('Format', (m: ManuscriptListItem) => m.format ?? '—', 'format_exact'),
+      truncateClassName: 'max-w-42',
+    },
     makeColumn('Display Label', (m: ManuscriptListItem) => m.display_label ?? '—'),
     makeColumn('Description', (m: ManuscriptListItem) => (
       <ManuscriptDescriptionCell manuscript={m} />
@@ -293,7 +298,7 @@ const COLUMNS = {
 
   scribes: [
     makeColumn('Scribe Name', (s: ScribeListItem) => s.name, 'name_exact'),
-    makeColumn('Date', (s: ScribeListItem) => s.period),
+    makeColumn('Date', (s: ScribeListItem) => s.period || '—', 'date_min', undefined, 'period'),
     makeColumn('Scriptorium', (s: ScribeListItem) => s.scriptorium, 'scriptorium_exact'),
   ],
 
@@ -556,7 +561,7 @@ function ResultsTableComponent<K extends ResultType>({
     current: string;
     options: Array<{ name: string; text: string; url: string }>;
   };
-  onSort?: (opts: { sortKey?: string; sortUrl?: string }) => void;
+  onSort?: (opts: { sortKey?: string }) => void;
   highlightKeyword?: string;
   visibleColumns?: string[];
   isFetching?: boolean;
@@ -576,7 +581,7 @@ function ResultsTableComponent<K extends ResultType>({
   );
   const descriptor = React.useMemo(() => getDescriptor(resultType), [resultType]);
   const allCols = descriptor.columns;
-  const baseCols = React.useMemo(
+  const cols = React.useMemo(
     () =>
       visibleColumns
         ? visibleColumns
@@ -584,23 +589,6 @@ function ResultsTableComponent<K extends ResultType>({
             .filter((c): c is NonNullable<typeof c> => c != null)
         : allCols,
     [allCols, visibleColumns]
-  );
-  const cols = React.useMemo(
-    () =>
-      ordering?.options
-        ? baseCols.map((col) => {
-            if (!col.sortKey) return col;
-            // Server emits canonical attribute names (without `_exact`); columns
-            // declare their sortKey in the same `_exact` convention used for
-            // filters. Strip the suffix when looking up the ordering option.
-            const canonicalKey = col.sortKey.replace(/_exact$/, '');
-            const asc = ordering.options.find((o) => o.name === canonicalKey);
-            const desc = ordering.options.find((o) => o.name === `-${canonicalKey}`);
-            const next = ordering.current === canonicalKey ? desc || asc : asc || desc;
-            return next ? { ...col, sortUrl: next.url } : col;
-          })
-        : baseCols,
-    [baseCols, ordering]
   );
 
   const currKey = ordering?.current?.replace(/^-/, '');
@@ -676,7 +664,7 @@ function ResultsTableComponent<K extends ResultType>({
               const formattedFields = getFormattedFields(row);
               const formattedText =
                 col.formattedKey && formattedFields ? formattedFields[col.formattedKey] : undefined;
-              const inner =
+              const content =
                 highlightKeyword && (typeof cell === 'string' || typeof cell === 'number') ? (
                   <Highlight
                     text={String(cell)}
@@ -685,6 +673,14 @@ function ResultsTableComponent<K extends ResultType>({
                   />
                 ) : (
                   cell
+                );
+              const inner =
+                col.truncateClassName && typeof cell === 'string' ? (
+                  <TruncatedText text={cell} className={col.truncateClassName}>
+                    {content}
+                  </TruncatedText>
+                ) : (
+                  content
                 );
 
               return (
@@ -814,7 +810,9 @@ function ResultsTableComponent<K extends ResultType>({
     // The table flows in the document (no internal scroll). `overflow-visible`
     // on both this wrapper and the shared <Table>'s own wrapper lets the sticky
     // header anchor to the window; it sticks just below the site header.
-    <div className="relative overflow-visible [&>div]:overflow-visible">
+    // On a phone the table would widen the page, and with it push the Filters
+    // sheet off the screen, so there it scrolls sideways and its header does not stick.
+    <div className="relative overflow-visible [&>div]:overflow-visible max-md:overflow-x-auto max-md:[&_th]:static!">
       <Table>
         {/* `[&_tr]:border-b-0` cancels the primitive's row border so the only
             divider is the th's sticky inset border (single line under the head). */}
@@ -823,7 +821,7 @@ function ResultsTableComponent<K extends ResultType>({
             {hasSelection && <TableHead className="w-10" />}
             {hasSubRow && <TableHead className="w-16" />}
             {cols.map((col) => {
-              const sortable = !!(col.sortKey || col.sortUrl);
+              const sortable = !!col.sortKey;
               const isSortedColumn = col.sortKey?.replace(/_exact$/, '') === currKey;
               const ariaSort: React.AriaAttributes['aria-sort'] = !sortable
                 ? undefined
@@ -851,7 +849,7 @@ function ResultsTableComponent<K extends ResultType>({
                   {sortable ? (
                     <button
                       type="button"
-                      onClick={() => onSort?.({ sortKey: col.sortKey, sortUrl: col.sortUrl })}
+                      onClick={() => onSort?.({ sortKey: col.sortKey })}
                       title="Click to sort"
                       className="inline-flex items-center space-x-1 text-left uppercase tracking-[inherit] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1"
                     >

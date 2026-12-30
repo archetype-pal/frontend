@@ -13,7 +13,7 @@ async function getScribe(id: string): Promise<ScribeDetail> {
 }
 
 async function getScribeHands(scribeId: string): Promise<ScribeHand[]> {
-  const response = await apiFetch(`/api/v1/hands/?scribe=${scribeId}`);
+  const response = await apiFetch(`/api/v1/hands/?scribe=${scribeId}&limit=100`);
   if (!response.ok) return [];
   const data = await response.json();
   return data.results ?? data ?? [];

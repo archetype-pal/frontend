@@ -48,9 +48,10 @@ const { addItem, apiFetch, downloadCsv, nav, thumbSize, GRAPHS, ALLOGRAPHS } = v
   };
 });
 
+const push = vi.hoisted(() => vi.fn());
 vi.mock('next/navigation', () => ({
   usePathname: () => '/hands/5',
-  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
+  useRouter: () => ({ push, replace: vi.fn() }),
   useSearchParams: () => new URLSearchParams(nav.search),
 }));
 
@@ -279,6 +280,9 @@ describe('HandViewer Graphs tab', () => {
 
     const bar = screen.getByRole('region', { name: 'Selection' });
     expect(within(bar).getByText('1 selected')).toBeTruthy();
+
+    fireEvent.click(within(bar).getByRole('button', { name: /lightbox/i }));
+    expect(push).toHaveBeenCalledWith(expect.stringMatching(/^\/lightbox\?graphs=\d+$/));
   });
 
   it('adds only the selected graphs to the collection, as the image Annotations tab does', async () => {

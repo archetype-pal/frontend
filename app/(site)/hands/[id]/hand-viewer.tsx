@@ -1,5 +1,6 @@
 'use client';
 
+import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -35,7 +36,7 @@ import { sanitizeHtml } from '@/lib/sanitize-html';
 import { formatAllographLabel } from '@/lib/allograph-labels';
 import { graphToCollectionItem } from '@/lib/collection-item';
 import { downloadCsv, graphsToCsv } from '@/lib/graph-csv';
-import { openLightboxWithItems } from '@/lib/lightbox-utils';
+import { getLightboxItemsUrl } from '@/lib/lightbox-utils';
 import { useSelectionSet } from '@/hooks/use-selection-set';
 import { useGraphCollection } from '@/hooks/manuscript/use-graph-collection';
 import { useCollection } from '@/contexts/collection-context';
@@ -169,6 +170,7 @@ function useHandGraphs(
 // ── Main component ──────────────────────────────────────────────────
 
 export function HandViewer({ hand, images, scribe, manuscript }: HandViewerProps) {
+  const router = useRouter();
   const t = useTranslations('hand');
   const tCommon = useTranslations('common');
   // `?? []`: an API that predates backend#184 still sends a single `description`.
@@ -223,8 +225,8 @@ export function HandViewer({ hand, images, scribe, manuscript }: HandViewerProps
   const sendSelectionToLightbox = useCallback(() => {
     const ids = Array.from(selection.selected);
     if (ids.length === 0) return;
-    openLightboxWithItems(ids.map((id) => ({ id, type: 'graph' as const })));
-  }, [selection.selected]);
+    router.push(getLightboxItemsUrl(ids.map((id) => ({ id, type: 'graph' as const }))));
+  }, [router, selection.selected]);
 
   // Group graphs by allograph, preserving order of first appearance
   const handGroup = useMemo<HandGroup>(() => {

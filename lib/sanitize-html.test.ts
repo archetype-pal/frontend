@@ -58,7 +58,9 @@ describe('sanitizeHtml', () => {
     const sanitized = sanitizeHtml(input, { allowLegacyPublicationStyles: true });
 
     expect(sanitized).toContain('<iframe');
-    expect(sanitized).toContain('src="https://www.youtube.com/embed/zRxcyaOfuBY?start=30"');
+    expect(sanitized).toContain(
+      'src="https://www.youtube-nocookie.com/embed/zRxcyaOfuBY?start=30"'
+    );
     expect(sanitized).toContain('width="560"');
     expect(sanitized).toContain('height="315"');
     expect(sanitized).toContain('title="YouTube video player"');

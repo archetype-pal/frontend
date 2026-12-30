@@ -120,9 +120,9 @@ describe('<SiteFeaturesPage>', () => {
     fireEvent.click(screen.getByRole('button', { name: /searchCategoryImages/ }));
 
     for (const column of COLUMN_HEADERS_BY_TYPE.images) {
-      expect(screen.getAllByText(column).length).toBeGreaterThan(0);
+      const shown = column === 'Date' ? 'fieldItemDate' : column;
+      expect(screen.getAllByText(shown).length).toBeGreaterThan(0);
     }
-    expect(screen.getAllByText('Date').length).toBeGreaterThan(0);
     expect(screen.getAllByText('Locus').length).toBeGreaterThan(0);
     expect(screen.getAllByText('Tags').length).toBeGreaterThan(0);
   });
@@ -135,13 +135,21 @@ describe('<SiteFeaturesPage>', () => {
     expect(screen.queryByText('Text Date')).toBeNull();
   });
 
-  it('names the item date by its site label among the columns and the filters', async () => {
-    renderPage();
-    fireEvent.click(await screen.findByRole('button', { name: /appManuscripts/ }));
+  it.each([
+    [/appManuscripts/, 2, 'Text Date'],
+    [/searchCategoryImages/, 2, 'Date'],
+    [/searchCategoryGraphs/, 1, 'Document Date'],
+    [/searchCategoryTexts/, 2, 'MS Date'],
+  ])(
+    'names the item date by its site label among the columns and the filters of %s',
+    async (category, shown, column) => {
+      renderPage();
+      fireEvent.click(await screen.findByRole('button', { name: category }));
 
-    expect(screen.getAllByText('fieldItemDate')).toHaveLength(2);
-    expect(screen.queryByText('Text Date')).toBeNull();
-  });
+      expect(screen.getAllByText('fieldItemDate')).toHaveLength(shown);
+      expect(screen.queryByText(column)).toBeNull();
+    }
+  );
 
   it("reads Django's settings and saves the edited document back to it", async () => {
     renderPage();

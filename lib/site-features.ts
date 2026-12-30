@@ -8,15 +8,7 @@ import {
 } from './search-types';
 
 export type SectionKey =
-  | 'search'
-  | 'collection'
-  | 'lightbox'
-  | 'compare'
-  | 'news'
-  | 'blogs'
-  | 'featureArticles'
-  | 'events'
-  | 'about';
+  'search' | 'collection' | 'lightbox' | 'compare' | 'news' | 'blogs' | 'featureArticles' | 'about';
 
 /**
  * An admin-created menu heading (a `MenuHeading` in the backend) placed in the
@@ -111,7 +103,6 @@ export const ALL_SECTION_KEYS: SectionKey[] = [
   'featureArticles',
   'about',
   'news',
-  'events',
 ];
 
 export const ALL_FEATURE_KEYS: FeatureKey[] = ['manuscriptDescriptions', 'handScribeDating'];

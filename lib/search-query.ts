@@ -3,7 +3,7 @@
  */
 import type { FacetClickAction } from '@/types/facets';
 import { newId } from '@/lib/id';
-import { DATE_FIELDS, getDateFacet } from '@/lib/search-types';
+import { DATE_FIELDS, getDateFacet, ITEM_DATE_COLUMNS } from '@/lib/search-types';
 
 export type QueryState = {
   limit: number;
@@ -190,11 +190,6 @@ export function buildApiUrl(base: string, q: QueryState, keyword?: string): stri
 function parseDateParamsFromUrl(url: string, base: string): Record<string, string> {
   const u = new URL(url, base);
   return readDateParams(u.searchParams);
-}
-
-export function stateFromUrl(url: string, base: string): QueryState {
-  const u = new URL(url, base);
-  return stateFromSearchParams(u.searchParams);
 }
 
 export function stateFromSearchParams(sp: SearchParamReader): QueryState {
@@ -422,7 +417,8 @@ function buildExclusionTagsFromExtraParams(
 export function buildDateFilterTag(
   dateParams: Record<string, string>,
   searchType?: string,
-  field = 'date'
+  field = 'date',
+  itemDateName?: string
 ): ActiveFacetTag | null {
   const param = (name: DateParamName) => dateParams[dateParamKey(field, name)]?.trim();
   const min = param('min_date');
@@ -442,7 +438,7 @@ export function buildDateFilterTag(
     id: tagKey,
     facetKey: tagKey,
     value: labelSuffix,
-    label: `${dateTagName(facetKey, searchType)}: ${labelSuffix || 'Custom range'}`,
+    label: `${dateTagName(facetKey, searchType, itemDateName)}: ${labelSuffix || 'Custom range'}`,
   };
 }
 
@@ -452,12 +448,14 @@ export function buildActiveQueryTags({
   selectedFacets,
   searchType,
   extraParams,
+  itemDateName,
 }: {
   submittedKeyword: string;
   dateParams: Record<string, string>;
   selectedFacets: string[];
   searchType?: string;
   extraParams?: Record<string, string | string[]>;
+  itemDateName?: string;
 }): ActiveFacetTag[] {
   const tags: ActiveFacetTag[] = [];
   const keywordValue = normalizeKeyword(submittedKeyword);
@@ -471,7 +469,7 @@ export function buildActiveQueryTags({
   }
   const tabField = getDateFacet(searchType)?.field ?? 'date';
   for (const field of tabField === 'date' ? ['date'] : ['date', tabField]) {
-    const dateTag = buildDateFilterTag(dateParams, searchType, field);
+    const dateTag = buildDateFilterTag(dateParams, searchType, field, itemDateName);
     if (dateTag) tags.push(dateTag);
   }
   tags.push(...buildExclusionTagsFromExtraParams(extraParams, searchType));
@@ -492,6 +490,9 @@ const FACET_LABEL_OVERRIDES: Record<string, Record<string, string>> = {
   },
   hands: {
     text_date: 'Hand Date',
+  },
+  scribes: {
+    text_date: 'Period',
   },
   graphs: {
     hand_date: 'Hand Date',
@@ -520,8 +521,17 @@ export function formatFacetTitle(facetKey: string, searchType?: string): string 
   return facetKey.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
-function dateTagName(facetKey: string, searchType?: string): string {
-  return FACET_LABEL_OVERRIDES[searchType ?? '']?.[facetKey] ?? 'Date';
+function dateTagName(facetKey: string, searchType?: string, itemDateName?: string): string {
+  const override = FACET_LABEL_OVERRIDES[searchType ?? '']?.[facetKey];
+  if (override) return override;
+  if (
+    facetKey === 'text_date' &&
+    itemDateName &&
+    Object.hasOwn(ITEM_DATE_COLUMNS, searchType ?? '')
+  ) {
+    return itemDateName;
+  }
+  return 'Date';
 }
 
 export function getSuggestionsPool(results: unknown[]): string[] {
@@ -667,6 +677,22 @@ function decodeQueryBuilderRoot(raw: string): QueryGroup | null {
   }
 }
 
+/** Links and saved searches from before the year fields compared `date`, which is a label. */
+function withYearFields(condition: QueryCondition): QueryBuilderNode {
+  if (condition.field !== 'date') return condition;
+  const from: QueryCondition = { ...condition, field: 'date_min', op: 'gte', valueTo: undefined };
+  if (condition.op === 'gte') return from;
+  if (condition.op === 'lte') return { ...condition, field: 'date_max' };
+  if (condition.op !== 'between') return condition;
+  const to: QueryCondition = { ...from, id: newId(), field: 'date_max', op: 'lte' };
+  return {
+    id: newId(),
+    t: 'group',
+    op: 'AND',
+    items: [from, { ...to, value: condition.valueTo ?? '' }],
+  };
+}
+
 function migrateQueryBuilderRoot(data: unknown): QueryGroup | null {
   if (!data || typeof data !== 'object') return null;
   const o = data as Record<string, unknown>;
@@ -682,14 +708,16 @@ function migrateQueryBuilderRoot(data: unknown): QueryGroup | null {
       const nested = migrateQueryBuilderRoot(item);
       if (nested) items.push(nested);
     } else if (it.t === 'cond') {
-      items.push({
-        id: typeof it.id === 'string' ? it.id : newId(),
-        t: 'cond',
-        field: String(it.field ?? ''),
-        op: (it.op as ConditionOperator) || 'is',
-        value: String(it.value ?? ''),
-        valueTo: it.valueTo != null ? String(it.valueTo) : undefined,
-      });
+      items.push(
+        withYearFields({
+          id: typeof it.id === 'string' ? it.id : newId(),
+          t: 'cond',
+          field: String(it.field ?? ''),
+          op: (it.op as ConditionOperator) || 'is',
+          value: String(it.value ?? ''),
+          valueTo: it.valueTo != null ? String(it.valueTo) : undefined,
+        })
+      );
     }
   }
   return {

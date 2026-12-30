@@ -34,8 +34,8 @@ function resolveInfoUrl(infoUrl: string): string {
   const trimmed = (infoUrl || '').trim();
   if (!trimmed) return trimmed;
 
-  // Already proxy-relative — nothing to resolve.
-  if (trimmed.startsWith('/iiif-proxy/')) return trimmed;
+  // Already resolved by an earlier call.
+  if (/^\/(iiif-proxy|sipi|iiif)\//.test(trimmed)) return trimmed;
 
   // Django media URLs (absolute or relative) point to file storage, not the IIIF
   // server. Strip the media prefix and serve via the same-origin /iiif-proxy
@@ -48,16 +48,18 @@ function resolveInfoUrl(infoUrl: string): string {
     return `/iiif-proxy/${trimmed.slice(mediaIdx + '/media/'.length)}`;
   }
 
-  // Absolute IIIF URLs (the backend hands out IIIF_HOST-based ones) also go
-  // through the same-origin /iiif-proxy rewrite: the browser then only ever
-  // talks to the frontend origin. The upstream host may not be reachable from
+  // Absolute IIIF URLs (the backend hands out IIIF_HOST-based ones) on the
+  // site's own origin are used as they are. Others go through the same-origin
+  // /iiif-proxy rewrite: the browser then only ever talks to the frontend
+  // origin. The upstream host may not be reachable from
   // the browser at all (WSL port forwarding, containerized dev, proxied
   // deployments) — only the Next server needs to reach it.
   if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
     try {
       const u = new URL(trimmed);
       // Keep pathname encoding intact — %2F must stay encoded for SIPI.
-      return `/iiif-proxy${u.pathname}${u.search}`;
+      const proxied = u.origin !== new URL(env.siteUrl).origin;
+      return `${proxied ? '/iiif-proxy' : ''}${u.pathname}${u.search}`;
     } catch {
       return trimmed;
     }
@@ -162,6 +164,15 @@ function noUpscaleBestFitSizePart(size: number, crop: Pick<IIIFCoordinates, 'w' 
   return `!${Math.max(1, width)},${Math.max(1, height)}`;
 }
 
+/**
+ * A crop at its own size, for a box that lies on the page or sticks out over one edge.
+ * Not `max`: SIPI gives those requests half its workers and a short waiting line. Not `w,`
+ * either, which would enlarge what is left of a box cut by the edge, and SIPI refuses that.
+ */
+function ownSizePart({ w, h }: Pick<IIIFCoordinates, 'w' | 'h'>): string {
+  return `!${Math.max(1, Math.round(w))},${Math.max(1, Math.round(h))}`;
+}
+
 function thumbnailPixelSize(options?: IIIFImageUrlOptions): number {
   return typeof options?.maxSize === 'number' && options.maxSize > 0
     ? Math.round(options.maxSize)
@@ -211,7 +222,7 @@ export function getIiifImageUrl(infoUrl: string, options?: IIIFImageUrlOptions):
     const thumbnailSize = thumbnailPixelSize(options);
     const regionW = options?.coordinates?.w;
     if (typeof regionW === 'number' && regionW > 0 && regionW < thumbnailSize) {
-      size = 'max';
+      size = ownSizePart(options.coordinates!);
     } else {
       size = `${thumbnailSize},`;
     }

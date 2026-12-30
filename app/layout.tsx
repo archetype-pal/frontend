@@ -138,7 +138,13 @@ export default async function RootLayout({
             </SiteFeaturesProvider>
           </AuthProvider>
         </NextIntlClientProvider>
-        <Toaster richColors closeButton position="top-center" />
+        {/* An open dialog turns off clicks on the rest of the page, and with it a toast's Undo. */}
+        <Toaster
+          richColors
+          closeButton
+          position="top-center"
+          toastOptions={{ className: 'pointer-events-auto' }}
+        />
       </body>
     </html>
   );

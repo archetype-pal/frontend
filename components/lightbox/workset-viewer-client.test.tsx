@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const { createCollectionMock, loadWorksetPayloadMock, routerPushMock } = vi.hoisted(() => ({
@@ -6,6 +6,8 @@ const { createCollectionMock, loadWorksetPayloadMock, routerPushMock } = vi.hois
   loadWorksetPayloadMock: vi.fn(async () => undefined),
   routerPushMock: vi.fn(),
 }));
+
+vi.mock('@/lib/lightbox-db', () => ({ wouldReplaceWork: vi.fn(async () => true) }));
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: routerPushMock }),
@@ -70,6 +72,22 @@ describe('WorksetViewerClient shared collection snapshots', () => {
 
     expect(createCollectionMock).toHaveBeenCalledWith('Research (2)', [{ id: 10, type: 'image' }]);
     expect(routerPushMock).toHaveBeenCalledWith('/collection');
+  });
+
+  it('asks before opening a workset over newer work, and leaves that alone on No', async () => {
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    render(<WorksetViewerClient workset={sharedWorkset} />);
+    loadWorksetPayloadMock.mockClear();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Open in Lightbox' }));
+    await waitFor(() => expect(confirm).toHaveBeenCalled());
+    expect(loadWorksetPayloadMock).not.toHaveBeenCalled();
+    expect(routerPushMock).not.toHaveBeenCalled();
+
+    confirm.mockReturnValue(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Open in Lightbox' }));
+    await waitFor(() => expect(routerPushMock).toHaveBeenCalled());
+    confirm.mockRestore();
   });
 
   it('does not show a collection import action for legacy lightbox-only worksets', () => {

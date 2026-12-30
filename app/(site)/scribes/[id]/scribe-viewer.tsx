@@ -13,7 +13,7 @@ import {
 import Link from 'next/link';
 import { useTabNavigation } from '@/hooks/use-tab-navigation';
 import type { ScribeDetail, ScribeHand } from '@/types/scribe-detail';
-import { Calendar, CalendarClock, Building2, NotebookPen, User, PenTool, Pen } from 'lucide-react';
+import { Calendar, CalendarClock, Building2, NotebookPen, User, PenTool } from 'lucide-react';
 import { formatAllographLabel } from '@/lib/allograph-labels';
 import { sanitizeHtml } from '@/lib/sanitize-html';
 import { BackofficeLink } from '@/components/common/backoffice-link';
@@ -21,6 +21,7 @@ import { useSiteFeatures } from '@/contexts/site-features-context';
 import { isSearchCategoryEnabled } from '@/lib/site-features';
 
 const TAB_VALUES = ['information', 'hands', 'idiographs'] as const;
+const TAB_VALUES_WITHOUT_IDIOGRAPHS = ['information', 'hands'] as const;
 const DEFAULT_TAB = 'information';
 
 interface ScribeViewerProps {
@@ -29,7 +30,10 @@ interface ScribeViewerProps {
 }
 
 export function ScribeViewer({ scribe, hands }: ScribeViewerProps) {
-  const { activeTab, handleTabChange } = useTabNavigation(TAB_VALUES, DEFAULT_TAB);
+  const { activeTab, handleTabChange } = useTabNavigation(
+    scribe.idiographs?.length ? TAB_VALUES : TAB_VALUES_WITHOUT_IDIOGRAPHS,
+    DEFAULT_TAB
+  );
   const t = useTranslations('scribe');
   const { config: siteFeatures, isSectionEnabled, isFeatureEnabled } = useSiteFeatures();
   const scribesSearchEnabled =
@@ -74,9 +78,11 @@ export function ScribeViewer({ scribe, hands }: ScribeViewerProps) {
           <TabsTrigger value="hands">
             {t('tabs.hands')} ({hands.length})
           </TabsTrigger>
-          <TabsTrigger value="idiographs">
-            {t('tabs.idiographs')} ({idiographs.length})
-          </TabsTrigger>
+          {idiographs.length > 0 && (
+            <TabsTrigger value="idiographs">
+              {t('tabs.idiographs')} ({idiographs.length})
+            </TabsTrigger>
+          )}
         </TabsList>
 
         {/* Information Tab */}
@@ -209,27 +215,18 @@ export function ScribeViewer({ scribe, hands }: ScribeViewerProps) {
 
         {/* Idiographs Tab */}
         <TabsContent value="idiographs">
-          {idiographs.length > 0 ? (
-            <div className="rounded-lg border bg-card p-6">
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
-                {idiographs.map((idiograph) => (
-                  <div
-                    key={idiograph.id}
-                    className="rounded-md border bg-muted/30 px-3 py-2 text-sm font-medium"
-                  >
-                    {idiograph.label}
-                  </div>
-                ))}
-              </div>
+          <div className="rounded-lg border bg-card p-6">
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
+              {idiographs.map((idiograph) => (
+                <div
+                  key={idiograph.id}
+                  className="rounded-md border bg-muted/30 px-3 py-2 text-sm font-medium"
+                >
+                  {idiograph.label}
+                </div>
+              ))}
             </div>
-          ) : (
-            <div className="rounded-lg border bg-card p-6">
-              <div className="flex items-center gap-2 text-muted-foreground bg-muted/50 rounded-md p-4">
-                <Pen className="h-4 w-4" />
-                <span>{t('empty.idiographs')}</span>
-              </div>
-            </div>
-          )}
+          </div>
         </TabsContent>
       </Tabs>
     </main>

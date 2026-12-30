@@ -1,3 +1,4 @@
+import { decodeBase64Url, encodeBase64Url } from '@/lib/base64url';
 import { isRecord } from '@/lib/is-record';
 import {
   createPortableCollectionFile,
@@ -41,24 +42,6 @@ type CompactCollectionSharePayload = {
 
 function getCollectionPageUrl(siteUrl: string): string {
   return `${siteUrl.replace(/\/$/, '')}/collection`;
-}
-
-function encodeSharePayload(value: string): string {
-  const bytes = new TextEncoder().encode(value);
-  let binary = '';
-  for (const byte of bytes) {
-    binary += String.fromCharCode(byte);
-  }
-
-  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
-}
-
-function decodeSharePayload(value: string): string {
-  const normalized = value.replace(/-/g, '+').replace(/_/g, '/');
-  const padded = normalized.padEnd(Math.ceil(normalized.length / 4) * 4, '=');
-  const binary = atob(padded);
-  const bytes = Uint8Array.from(binary, (character) => character.charCodeAt(0));
-  return new TextDecoder().decode(bytes);
 }
 
 function compactItem(item: CollectionItem): CompactCollectionShareItem {
@@ -162,7 +145,7 @@ export function createAnonymousCollectionShareUrl(
     items: getPubliclyShareableCollectionItems(collection.items),
   };
   const payload = createCompactCollectionSharePayload(shareableCollection);
-  const encodedPayload = encodeSharePayload(JSON.stringify(payload));
+  const encodedPayload = encodeBase64Url(JSON.stringify(payload));
   return `${getCollectionPageUrl(siteUrl)}#${COLLECTION_SHARE_QUERY_PARAM}=${encodedPayload}`;
 }
 
@@ -172,7 +155,7 @@ export function parseAnonymousCollectionShareParam(value: string): NamedCollecti
   try {
     parsed = parseSharePayload(value);
   } catch {
-    parsed = parseSharePayload(decodeSharePayload(value));
+    parsed = parseSharePayload(decodeBase64Url(value));
   }
 
   return {

@@ -4,6 +4,7 @@ import * as React from 'react';
 
 import type { TextPanelPosition } from '@/types/annotation-viewer';
 import { KEYBOARD_STEP, KEYBOARD_STEP_LARGE } from '@/hooks/use-resizable';
+import { saveUnlessDefault } from '@/lib/browser-storage';
 
 export interface UseResizableTextPanelOptions {
   storageKey?: string;
@@ -74,12 +75,9 @@ export function useResizableTextPanel(
   }, [storageKey]);
 
   React.useEffect(() => {
-    if (!hydrated || !storageKey || typeof window === 'undefined') return;
-    try {
-      window.localStorage.setItem(storageKey, JSON.stringify(dims));
-    } catch {
-      // ignore
-    }
+    if (!hydrated || !storageKey) return;
+    const { defaultWidth, defaultHeight } = optionsRef.current;
+    saveUnlessDefault(storageKey, dims, { width: defaultWidth, height: defaultHeight });
   }, [dims, hydrated, storageKey]);
 
   const size = isBottom ? dims.height : dims.width;

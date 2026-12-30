@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import de from '@/messages/de.json';
+import en from '@/messages/en.json';
 import fr from '@/messages/fr.json';
 import {
   HIDDEN_SORT_FIELDS,
@@ -179,6 +180,18 @@ describe('hand date sort labels', () => {
       expect(label).toBeTruthy();
       expect(label).not.toBe(catalogue[attribute]);
     }
+  });
+});
+
+describe('scribe period sort labels', () => {
+  it.each([
+    ['en', en.search.sortFields, 'Period (earliest)', 'Period (latest)'],
+    ['fr', fr.search.sortFields, 'Période (la plus ancienne)', 'Période (la plus récente)'],
+    ['de', de.search.sortFields, 'Zeitraum (frühester)', 'Zeitraum (spätester)'],
+  ])('names the scribes date sorts after the period in %s', (_, labels, earliest, latest) => {
+    const catalogue: Record<string, string> = labels;
+    expect(catalogue[sortLabelKey('date_min', 'scribes')]).toBe(earliest);
+    expect(catalogue[sortLabelKey('date_max', 'scribes')]).toBe(latest);
   });
 });
 

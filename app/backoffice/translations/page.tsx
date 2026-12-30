@@ -46,7 +46,8 @@ const generalConfigFieldMeta: LabelFieldMeta[] = [
   {
     key: 'siteTagline',
     title: 'Site Tagline',
-    description: 'The short strapline shown next to the site title in the header.',
+    description:
+      'The short strapline shown next to the site title in the header. An empty French or German field shows the English one; leave all three empty to hide it.',
   },
   {
     key: 'siteDescription',
@@ -126,7 +127,8 @@ const fieldMeta: LabelFieldMeta[] = [
   {
     key: 'fieldItemDate',
     title: 'Field: Item Date',
-    description: "Display label for the item's date in search result columns and date filters.",
+    description:
+      "Display label for the item's date in search result columns, date filters, filter tags, Sort by and formatted exports. Exports use the English value.",
   },
 ];
 

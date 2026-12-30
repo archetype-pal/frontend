@@ -1,4 +1,4 @@
-import Dexie, { type Table } from 'dexie';
+import Dexie, { type Table, type Transaction } from 'dexie';
 
 export interface LightboxImage {
   id: string; // Unique ID for lightbox (not the original image ID)
@@ -145,7 +145,37 @@ class LightboxDatabase extends Dexie {
       regions: 'id, imageId, workspaceId, createdAt',
       stickyNotes: 'id, workspaceId, createdAt',
     });
+    this.version(3).upgrade(fixEarlyImages);
   }
+}
+
+/**
+ * Images stored by the first lightbox had oversized boxes, full-size URLs and positions off
+ * the screen. A new database never comes here, so what a visitor or a workset laid out stays.
+ */
+async function fixEarlyImages(tx: Transaction): Promise<void> {
+  // Until this version the same fix ran on page load, and left this mark.
+  if (Number(localStorage.getItem('lightbox-migration-version')) >= 2) return;
+  const MAX_DIM = 400;
+  const GAP = 20;
+  const COLS = 2;
+  const placed = new Map<string, number>();
+  await tx
+    .table<LightboxImage>('images')
+    .toCollection()
+    .modify((img) => {
+      const idx = placed.get(img.workspaceId) ?? 0;
+      placed.set(img.workspaceId, idx + 1);
+      img.imageUrl = img.imageUrl?.replace('/full/max/', '/full/!1200,1200/');
+      if (img.size.width > MAX_DIM * 1.5 || img.size.height > MAX_DIM * 1.5) {
+        img.size = { width: MAX_DIM, height: MAX_DIM };
+      }
+      img.position = {
+        ...img.position,
+        x: GAP + (idx % COLS) * (MAX_DIM + GAP),
+        y: GAP + Math.floor(idx / COLS) * (MAX_DIM + GAP),
+      };
+    });
 }
 
 // Lazy-initialized DB: only created in the browser to avoid SSR/Node errors
@@ -178,11 +208,26 @@ export async function getWorkspaceImages(workspaceId: string): Promise<LightboxI
   return await getDb().images.where('workspaceId').equals(workspaceId).toArray();
 }
 
-export async function deleteImage(id: string): Promise<void> {
+/** What was drawn on or cropped from an image. */
+export interface LightboxImageWork {
+  annotations: LightboxAnnotation[];
+  regions: LightboxRegion[];
+}
+
+/** Deletes an image with its drawings and crops, and returns those so they can be put back. */
+export async function deleteImage(id: string): Promise<LightboxImageWork> {
   const database = getDb();
+  const annotations = await database.annotations.where('imageId').equals(id).toArray();
+  const regions = await database.regions.where('imageId').equals(id).toArray();
   await database.images.delete(id);
-  await database.annotations.where('imageId').equals(id).delete();
-  await database.regions.where('imageId').equals(id).delete();
+  await database.annotations.bulkDelete(annotations.map((annotation) => annotation.id));
+  await database.regions.bulkDelete(regions.map((region) => region.id));
+  return { annotations, regions };
+}
+
+export async function saveImageWork({ annotations, regions }: LightboxImageWork): Promise<void> {
+  await getDb().annotations.bulkPut(annotations);
+  await getDb().regions.bulkPut(regions);
 }
 
 export async function saveWorkspace(workspace: LightboxWorkspace): Promise<string> {
@@ -205,23 +250,33 @@ export async function deleteWorkspace(id: string): Promise<void> {
 }
 
 /**
- * Atomically replace the entire persisted working set with the given workspaces
- * and images. Used when loading a saved session / imported workset so the load
- * fully REPLACES the previously-persisted state instead of merging into it
- * (otherwise reloads resurrect a union of every session ever opened). Runs in a
- * single transaction so initialize() can never observe a half-cleared state.
+ * Store the workspaces of a saved session or workset beside the reader's others. A workspace
+ * that is already there is replaced, its images included. One transaction, so initialize()
+ * never sees half of it.
  */
-export async function replaceWorkingSet(
+export async function putWorkspaces(
   workspaces: LightboxWorkspace[],
   images: LightboxImage[]
 ): Promise<void> {
   const database = getDb();
   await database.transaction('rw', database.workspaces, database.images, async () => {
-    await database.workspaces.clear();
-    await database.images.clear();
+    await database.images
+      .where('workspaceId')
+      .anyOf(workspaces.map((workspace) => workspace.id))
+      .delete();
     await database.workspaces.bulkPut(workspaces);
     await database.images.bulkPut(images);
   });
+}
+
+/** Whether `putWorkspaces` would overwrite or drop an image as it is stored now. */
+export async function wouldReplaceWork(
+  workspaces: LightboxWorkspace[],
+  images: LightboxImage[]
+): Promise<boolean> {
+  const loaded = new Map(images.map((image) => [image.id, image.updatedAt]));
+  const stored = await Promise.all(workspaces.map(({ id }) => getWorkspaceImages(id)));
+  return stored.flat().some((image) => loaded.get(image.id) !== image.updatedAt);
 }
 
 export async function saveSession(session: LightboxSession): Promise<string> {

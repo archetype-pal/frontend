@@ -4,6 +4,8 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { TooltipProvider } from '@/components/ui/tooltip';
+import { helpTexts, type HelpFieldKey } from '@/lib/backoffice/help-texts';
 import { backofficeKeys } from '@/lib/backoffice/query-keys';
 import type { BackofficeText, TextItemPart } from '@/types/backoffice';
 
@@ -90,9 +92,13 @@ function section(links: TextItemPart[]) {
 }
 
 function renderSection(links: TextItemPart[] = [GOSPEL_LINK, PSALTER_LINK]) {
-  const { client, rerender } = renderWithQueryClient(section(links));
+  const { client, rerender } = renderWithQueryClient(section(links), { tooltip: true });
   const setLinks = (next: TextItemPart[]) =>
-    rerender(<QueryClientProvider client={client}>{section(next)}</QueryClientProvider>);
+    rerender(
+      <QueryClientProvider client={client}>
+        <TooltipProvider>{section(next)}</TooltipProvider>
+      </QueryClientProvider>
+    );
   return { client, setLinks, invalidateSpy: vi.spyOn(client, 'invalidateQueries') };
 }
 
@@ -113,6 +119,27 @@ function searchTexts(value: string) {
 
 function addButton() {
   return screen.getByRole('button', { name: 'Add' }) as HTMLButtonElement;
+}
+
+/** What the help tooltip of `trigger` says, closing it again afterwards. */
+async function tooltipOf(trigger: HTMLElement) {
+  fireEvent.focus(trigger);
+  const said = (await screen.findByRole('tooltip')).textContent;
+  fireEvent.blur(trigger);
+  await waitFor(() => expect(screen.queryByRole('tooltip')).toBeNull());
+  return said;
+}
+
+const describes = (field: HelpFieldKey) => expect.stringContaining(helpTexts[field].description);
+
+/** Each help in the open dialog, as its label and what its tooltip says. */
+async function dialogHelp() {
+  const helps = within(screen.getByRole('dialog')).getAllByRole('button', { name: 'Help' });
+  const found: Array<[string | null | undefined, string | null]> = [];
+  for (const help of helps) {
+    found.push([help.parentElement?.querySelector('label')?.textContent, await tooltipOf(help)]);
+  }
+  return found;
 }
 
 beforeEach(() => {
@@ -170,6 +197,27 @@ describe('ItemPartContentsSection', () => {
       ['fols 1r-20v', 'Gospel of Mark', 's. xii', ''],
       ['fol. 21r', 'Psalter', '', '1150'],
     ]);
+  });
+
+  it('explains each column in a help tooltip that leaves the header name as it was', async () => {
+    renderSection();
+
+    const headers = ['Locus', 'Text', 'Text date', 'Copy date'].map((name) =>
+      screen.getByRole('columnheader', { name })
+    );
+    const said = [];
+    for (const header of headers) {
+      said.push(await tooltipOf(header.querySelector<HTMLElement>('button[aria-hidden="true"]')!));
+    }
+    expect(said).toEqual([
+      describes('contents.locus'),
+      describes('contents.text'),
+      describes('contents.textDate'),
+      describes('contents.copyDate'),
+    ]);
+    expect(
+      screen.getByRole('columnheader', { name: 'Actions' }).querySelector('button')
+    ).toBeNull();
   });
 
   it('says when the part has no texts yet', () => {
@@ -299,6 +347,21 @@ describe('ItemPartContentsSection', () => {
     expect(screen.queryByRole('button', { name: /^Create/ })).toBeNull();
   });
 
+  it('explains each field of the add dialog beside its label', async () => {
+    renderSection();
+    fireEvent.click(screen.getByRole('button', { name: 'Add text' }));
+
+    searchTexts('Psalter');
+    fireEvent.click(await screen.findByRole('button', { name: 'Create "Psalter"' }));
+
+    expect(await dialogHelp()).toEqual([
+      ['Text*(required)', describes('contents.text')],
+      ['Text date', describes('contents.textDate')],
+      ['Copy date', describes('contents.copyDate')],
+      ['Locus', describes('contents.locus')],
+    ]);
+  });
+
   it('saves a changed copy date and locus on the link only', async () => {
     const { invalidateSpy } = renderSection();
     fireEvent.click(screen.getByRole('button', { name: 'Edit Gospel of Mark in Part A' }));
@@ -364,6 +427,20 @@ describe('ItemPartContentsSection', () => {
       { method: 'PATCH', path: `${LINKS_URL}7/`, body: { copy_date: null, locus: 'fols 2r-20v' } },
       { method: 'PATCH', path: `${TEXTS_URL}30/`, body: { name: 'Gospel of Mark', date: 2 } },
       { method: 'PATCH', path: `${LINKS_URL}7/`, body: { copy_date: null, locus: 'fols 2r-20v' } },
+    ]);
+  });
+
+  it('explains each field of the edit dialog beside its label', async () => {
+    renderSection();
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Gospel of Mark in Part A' }));
+
+    expect(await dialogHelp()).toEqual([
+      ['Name*(required)', describes('contents.text')],
+      ['Text date', describes('contents.textDate')],
+      ['Probable text dates', describes('contents.probableDates')],
+      ['Dating notes', describes('contents.datingNotes')],
+      ['Copy date', describes('contents.copyDate')],
+      ['Locus', describes('contents.locus')],
     ]);
   });
 

@@ -79,11 +79,15 @@ export function getAnnotationKindFromPopupRecord(popupRecord: PopupRecord): Anno
 // — the backend keeps the id, but the popup renders "0 positions."
 export function buildPositionDetails(
   positionIds: number[],
-  positionNameById: Map<number, string>
+  positionNameById: Map<number, string>,
+  recorded: { id: number; name: string }[] = []
 ): { id: number; name: string }[] {
   return positionIds.map((id) => ({
     id,
-    name: positionNameById.get(id) ?? `Position ${id}`,
+    name:
+      positionNameById.get(id) ??
+      recorded.find((position) => position.id === id)?.name ??
+      `Position ${id}`,
   }));
 }
 
@@ -129,7 +133,11 @@ export function buildPopupAnnotationPayload({
           note: popup.draftNoteText.trim(),
           graphcomponentSet: popup.draftGraphcomponentSet,
           positions: popup.draftPositionIds,
-          positionDetails: buildPositionDetails(popup.draftPositionIds, positionNameById),
+          positionDetails: buildPositionDetails(
+            popup.draftPositionIds,
+            positionNameById,
+            source._meta?.positionDetails
+          ),
         },
     body: isEditorial
       ? buildEditorialAnnotationBody(popup.draftInternalNoteText)
@@ -169,7 +177,8 @@ export function getPopupCardViewData(
   const isDraft = !isDbId(annotation.id);
 
   const draftText = popupRecord.draftAllographText.trim();
-  const allographName = allographNameById.get(popupRecord.draftAllographId ?? -1);
+  const allographId = popupRecord.draftAllographId;
+  const allographName = allographId == null ? undefined : allographNameById.get(allographId);
   // A saved annotation's text is a copy of the name from load time, so it goes
   // stale on a rename; a draft's text may be typed by hand.
   const liveAllographTitle = isDraft ? draftText || allographName : allographName || draftText;
