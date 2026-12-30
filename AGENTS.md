@@ -59,7 +59,7 @@
 - State:
   - React contexts in `contexts/*`.
   - Zustand stores in `stores/*`: `lightbox-store.ts`, `compare-store.ts`,
-    `locale-store.ts`.
+    `compare-setups-store.ts`, `locale-store.ts`.
   - Dexie persistence for lightbox data in `lib/lightbox-db.ts`.
 - Auth:
   - The token lives in an HttpOnly cookie that browser code can't read. Login,
