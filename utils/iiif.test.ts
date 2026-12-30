@@ -61,7 +61,7 @@ describe('IIIF URL generation', () => {
         coordinates: { x: 480, y: 608, w: 229, h: 290 },
         thumbnail: true,
       })
-    ).toBe(`${PROXY_BASE}/480,608,229,290/max/0/default.jpg`);
+    ).toBe(`${PROXY_BASE}/480,608,229,290/!229,290/0/default.jpg`);
   });
 
   it('honors compact thumbnail size requests for cropped thumbnails', () => {
@@ -81,7 +81,7 @@ describe('IIIF URL generation', () => {
         thumbnail: true,
         maxSize: 120,
       })
-    ).toBe(`${PROXY_BASE}/1855,1037,61,75/max/0/default.jpg`);
+    ).toBe(`${PROXY_BASE}/1855,1037,61,75/!61,75/0/default.jpg`);
   });
 
   it('honors compact thumbnail size requests for full-image thumbnails', () => {

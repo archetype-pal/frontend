@@ -164,6 +164,15 @@ function noUpscaleBestFitSizePart(size: number, crop: Pick<IIIFCoordinates, 'w' 
   return `!${Math.max(1, width)},${Math.max(1, height)}`;
 }
 
+/**
+ * A crop at its own size. Not `max`: SIPI gives those requests half its workers and a
+ * short waiting line. Not `w,` either: SIPI refuses it for a box that sticks out over the
+ * page's edge, since filling the width would enlarge what is left of the box.
+ */
+function ownSizePart({ w, h }: Pick<IIIFCoordinates, 'w' | 'h'>): string {
+  return `!${Math.max(1, Math.round(w))},${Math.max(1, Math.round(h))}`;
+}
+
 function thumbnailPixelSize(options?: IIIFImageUrlOptions): number {
   return typeof options?.maxSize === 'number' && options.maxSize > 0
     ? Math.round(options.maxSize)
@@ -198,7 +207,7 @@ export function iiifThumbFromSelector(
   // Resolve first so absolute upstream bases (including ones persisted in the
   // lightbox before the /iiif-proxy switch) become same-origin proxy paths.
   const base = normalizeIiifBase(resolveInfoUrl(iiifBase));
-  const sizePart = xywh.w < size ? 'max' : `${size},`;
+  const sizePart = xywh.w < size ? ownSizePart(xywh) : `${size},`;
   return `${base}/${region}/${sizePart}/0/default.jpg`;
 }
 
@@ -213,7 +222,7 @@ export function getIiifImageUrl(infoUrl: string, options?: IIIFImageUrlOptions):
     const thumbnailSize = thumbnailPixelSize(options);
     const regionW = options?.coordinates?.w;
     if (typeof regionW === 'number' && regionW > 0 && regionW < thumbnailSize) {
-      size = 'max';
+      size = ownSizePart(options.coordinates!);
     } else {
       size = `${thumbnailSize},`;
     }
