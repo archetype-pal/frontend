@@ -57,6 +57,40 @@ function sameViewport(
 }
 
 /**
+ * A saved folio may have been deleted since. Mirador then shows an empty window whose page
+ * buttons do nothing, so the window goes to the manuscript's first folio instead.
+ */
+function leaveMissingFolios(
+  store: MiradorStore,
+  views: WindowViews | undefined,
+  onLeave: (manifestUrl: string) => void
+) {
+  const unchecked = new Set(Object.keys(views ?? {}));
+  const unsubscribe = store.subscribe(() => {
+    const { windows = {}, manifests } = store.getState();
+    for (const manifestUrl of unchecked) {
+      const folios = manifests?.[manifestUrl]?.json?.items;
+      const entry = Object.entries(windows).find(([, w]) => w.manifestId === manifestUrl);
+      if (!folios?.length || !entry) continue;
+      unchecked.delete(manifestUrl);
+      const [windowId, { canvasId }] = entry;
+      if (!canvasId || folios.some((folio) => folio.id === canvasId)) continue;
+      onLeave(manifestUrl);
+      const first = folios[0].id;
+      queueMicrotask(() =>
+        store.dispatch({
+          type: 'mirador/SET_CANVAS',
+          windowId,
+          canvasId: first,
+          visibleCanvases: [first],
+        })
+      );
+    }
+  });
+  return unsubscribe;
+}
+
+/**
  * Puts saved viewports back once Mirador has fitted each image. Mirador copies
  * `initialViewerConfig` into its state when the window is added, but
  * OpenSeadragon then fits the image to the window when it opens and reports
@@ -118,6 +152,7 @@ function restoreViewportsAfterFit(
   return {
     /** Whether the window still shows something else than what it is to show. */
     isPending: (manifestUrl: string) => pending.has(manifestUrl),
+    leave: (manifestUrl: string) => pending.delete(manifestUrl),
     stop: () => {
       clearTimeout(giveUp);
       unsubscribe();
@@ -197,6 +232,7 @@ export function MiradorViewer({
     let unsubscribe: (() => void) | null = null;
     let debounce: ReturnType<typeof setTimeout> | null = null;
     let report: (() => void) | null = null;
+    let stopChecking: (() => void) | null = null;
     let restoring: ReturnType<typeof restoreViewportsAfterFit> | null = null;
 
     import('mirador').then(({ default: Mirador }) => {
@@ -223,6 +259,7 @@ export function MiradorViewer({
           })
         )
       );
+      stopChecking = leaveMissingFolios(store, views, (url) => restoring?.leave(url));
       let lastReported = '';
       report = () => {
         const current = readWindowViews(
@@ -251,6 +288,7 @@ export function MiradorViewer({
         report?.();
       }
       unsubscribe?.();
+      stopChecking?.();
       restoring?.stop();
       // `Mirador.viewer()` calls `createRoot()` on the container; without this
       // the previous root (and its Redux store, sagas and OpenSeadragon

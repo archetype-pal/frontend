@@ -110,13 +110,29 @@ describe('compare links', () => {
   });
 
   it('ignores malformed window entries inside a valid payload', () => {
-    const v = encodeBase64Url(JSON.stringify({ v: 1, w: [[5, 1, 2, -1], 'x', [0, 1, 2, 3], [8]] }));
+    const v = encodeBase64Url(JSON.stringify({ v: 1, w: [[5, 1, 2, -1], 'x', [0, 1, 2, 3]] }));
     expect(parseCompareSearchParams(`m=1,2,3&v=${v}`, MAX)).toEqual({
       itemPartIds: [1, 2, 3],
       // [1]: zoom must be positive, so only the canvas survives; [2]: not an array;
-      // [3]: no canvas but a valid viewport; the 4th entry has no manuscript.
+      // [3]: no canvas but a valid viewport.
       views: { 1: { canvasImageId: 5 }, 3: { viewport: { x: 1, y: 2, zoom: 3 } } },
       hadInvalidParts: false,
+    });
+  });
+
+  it('gives each manuscript its own view when an id in the link is dropped', () => {
+    const v = encodeBase64Url(JSON.stringify({ v: 1, w: [[5], [6], [7]] }));
+
+    expect(parseCompareSearchParams(`m=2,abc,23&v=${v}`, MAX)).toEqual({
+      itemPartIds: [2, 23],
+      views: { 2: { canvasImageId: 5 }, 23: { canvasImageId: 7 } },
+      hadInvalidParts: true,
+    });
+    // An id taken out by hand: which views are left cannot be told.
+    expect(parseCompareSearchParams(`m=2,23&v=${v}`, MAX)).toEqual({
+      itemPartIds: [2, 23],
+      views: {},
+      hadInvalidParts: true,
     });
   });
 });

@@ -11,6 +11,7 @@ declare module 'mirador' {
   export interface MiradorState {
     windows?: Record<string, { manifestId?: string; canvasId?: string }>;
     viewers?: Record<string, { x?: number; y?: number; zoom?: number } | null>;
+    manifests?: Record<string, { json?: { items?: { id: string }[] } }>;
   }
 
   export interface MiradorStore {

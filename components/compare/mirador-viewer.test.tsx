@@ -160,6 +160,7 @@ describe('MiradorViewer viewport restore', () => {
         act(async () => store.set({ windows, viewers: { w1: { ...viewer } } })),
       sent: () => store.dispatch.mock.calls.map(([action]) => action.payload),
       unmount,
+      store,
     };
   }
 
@@ -193,6 +194,25 @@ describe('MiradorViewer viewport restore', () => {
     await reports({ x: 1700, y: 1000, zoom: 0.003 });
 
     expect(sent()).toEqual([]);
+  });
+
+  it('goes to the first folio when the saved one is gone, and drops its position', async () => {
+    const { reports, sent, store } = await openSaved();
+    const folio = (id: number) => `https://api.example/api/v1/iiif/canvas/${id}`;
+
+    await act(async () =>
+      store.set({
+        windows: { w1: { manifestId: A, canvasId: folio(9) } },
+        viewers: { w1: saved },
+        manifests: { [A]: { json: { items: [{ id: folio(1) }, { id: folio(2) }] } } },
+      })
+    );
+    expect(store.dispatch).toHaveBeenCalledWith(
+      expect.objectContaining({ type: 'mirador/SET_CANVAS', windowId: 'w1', canvasId: folio(1) })
+    );
+
+    await reports({ x: 1600, y: 1200, zoom: 0.0002 });
+    expect(sent()).toHaveLength(1);
   });
 
   it('does not report a window that is still on its way to the saved view', async () => {

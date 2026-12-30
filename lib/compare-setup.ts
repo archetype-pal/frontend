@@ -113,22 +113,31 @@ export interface ParsedCompareLink extends CompareSetupState {
   hadInvalidParts: boolean;
 }
 
-function parseViews(raw: string, itemPartIds: number[]): CompareViews | null {
+/**
+ * `idsInLink` has one entry per id written in the link, null where it was dropped: the views are
+ * matched by position, so they only fit the list they were written for.
+ */
+function parseViews(raw: string, idsInLink: (number | null)[]): CompareViews | null {
   let payload: unknown;
   try {
     payload = JSON.parse(decodeBase64Url(raw));
   } catch {
     return null;
   }
-  if (!isRecord(payload) || payload.v !== COMPARE_VIEWS_VERSION || !Array.isArray(payload.w)) {
+  if (
+    !isRecord(payload) ||
+    payload.v !== COMPARE_VIEWS_VERSION ||
+    !Array.isArray(payload.w) ||
+    payload.w.length !== idsInLink.length
+  ) {
     return null;
   }
 
   const views: CompareViews = {};
   payload.w.forEach((entry, index) => {
-    const itemPartId = itemPartIds[index];
+    const itemPartId = idsInLink[index];
     const view = viewFromCompact(entry);
-    if (itemPartId !== undefined && view) views[itemPartId] = view;
+    if (itemPartId && view) views[itemPartId] = view;
   });
   return views;
 }
@@ -148,21 +157,20 @@ export function parseCompareSearchParams(
 
   let hadInvalidParts = false;
   const itemPartIds: number[] = [];
+  const idsInLink: (number | null)[] = [];
   for (const token of rawItems.split(',')) {
     const trimmed = token.trim();
     if (!trimmed) continue;
     const id = /^\d+$/.test(trimmed) ? Number(trimmed) : NaN;
-    if (!isPositiveInt(id) || itemPartIds.includes(id)) {
+    if (!isPositiveInt(id) || itemPartIds.includes(id) || itemPartIds.length === maxItems) {
       hadInvalidParts = true;
+      idsInLink.push(null);
       continue;
     }
     itemPartIds.push(id);
+    idsInLink.push(id);
   }
 
-  if (itemPartIds.length > maxItems) {
-    hadInvalidParts = true;
-    itemPartIds.length = maxItems;
-  }
   if (itemPartIds.length === 0) {
     return { itemPartIds, views: {}, hadInvalidParts: true };
   }
@@ -170,7 +178,7 @@ export function parseCompareSearchParams(
   const rawViews = params.get(COMPARE_VIEWS_PARAM);
   let views: CompareViews = {};
   if (rawViews) {
-    const parsed = parseViews(rawViews, itemPartIds);
+    const parsed = parseViews(rawViews, idsInLink);
     if (parsed) views = parsed;
     else hadInvalidParts = true;
   }

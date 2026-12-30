@@ -45,7 +45,7 @@ export function SetupNameDialog({
   const [seededFor, setSeededFor] = React.useState<string | null>(null);
   if (open && seededFor !== initialName) {
     setSeededFor(initialName);
-    setName(initialName);
+    setName(initialName.slice(0, MAX_SETUP_NAME_LENGTH));
   } else if (!open && seededFor !== null) {
     setSeededFor(null);
   }
