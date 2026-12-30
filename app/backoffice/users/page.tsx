@@ -77,6 +77,10 @@ function fullName(user: UserListItem): string {
   return [user.first_name, user.last_name].filter(Boolean).join(' ');
 }
 
+function roleRank(user: UserListItem): number {
+  return user.is_superuser ? 0 : user.is_staff ? 1 : 2;
+}
+
 const AVATAR_COLORS = [
   'bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300',
   'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300',
@@ -106,7 +110,7 @@ const emptyCreate: UserCreatePayload = {
 };
 
 type PresetKey = 'all' | 'superuser' | 'staff' | 'inactive';
-type SortKey = 'username' | 'name' | 'last_login' | 'date_joined';
+type SortKey = 'username' | 'name' | 'role' | 'status' | 'last_login' | 'date_joined';
 type SortDir = 'asc' | 'desc';
 
 // ── Password Input ───────────────────────────────────────────────────────
@@ -245,6 +249,14 @@ export default function UsersPage() {
         case 'name':
           av = fullName(a).toLowerCase();
           bv = fullName(b).toLowerCase();
+          break;
+        case 'role':
+          av = roleRank(a);
+          bv = roleRank(b);
+          break;
+        case 'status':
+          av = a.is_active ? 0 : 1;
+          bv = b.is_active ? 0 : 1;
           break;
         case 'last_login':
           av = a.last_login ? new Date(a.last_login).getTime() : 0;
@@ -649,8 +661,22 @@ export default function UsersPage() {
                     onClick={() => toggleSort('name')}
                   />
                 </TableHead>
-                <TableHead>{t('users.colRole')}</TableHead>
-                <TableHead>{t('users.colStatus')}</TableHead>
+                <TableHead>
+                  <SortHeader
+                    label={t('users.colRole')}
+                    active={sortKey === 'role'}
+                    dir={sortDir}
+                    onClick={() => toggleSort('role')}
+                  />
+                </TableHead>
+                <TableHead>
+                  <SortHeader
+                    label={t('users.colStatus')}
+                    active={sortKey === 'status'}
+                    dir={sortDir}
+                    onClick={() => toggleSort('status')}
+                  />
+                </TableHead>
                 <TableHead>
                   <SortHeader
                     label={t('users.colLastActive')}

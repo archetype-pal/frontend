@@ -38,6 +38,7 @@ import type { PublicationListItem } from '@/types/backoffice';
 
 const ORDERING_FIELDS = {
   title: 'title',
+  status: 'status',
   comment_count: 'comment_count',
   created_at: 'created_at',
 };
@@ -83,7 +84,7 @@ export default function PublicationsPage() {
     },
     {
       accessorKey: 'status',
-      header: t('publications.colStatus'),
+      header: sortableHeader(t('publications.colStatus')),
       cell: ({ row }) => (
         <Badge
           variant={row.original.status === 'Published' ? 'default' : 'secondary'}

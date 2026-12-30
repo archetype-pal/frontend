@@ -30,7 +30,12 @@ import { useServerList } from '@/hooks/backoffice/use-server-list';
 import { toast } from 'sonner';
 import type { AdminScribeListItem } from '@/types/backoffice';
 
-const ORDERING_FIELDS = { name: 'name', hand_count: 'hand_count' };
+const ORDERING_FIELDS = {
+  name: 'name',
+  period_display: 'period__min_weight,period__max_weight',
+  scriptorium_display: 'scriptorium__name',
+  hand_count: 'hand_count',
+};
 
 export default function ScribesPage() {
   const t = useTranslations('backoffice');
@@ -54,7 +59,7 @@ export default function ScribesPage() {
     },
     {
       accessorKey: 'period_display',
-      header: t('scribes.colPeriod'),
+      header: sortableHeader(t('scribes.colPeriod')),
       cell: ({ row }) => (
         <span className="text-sm text-muted-foreground">{row.original.period_display ?? '—'}</span>
       ),
@@ -62,7 +67,7 @@ export default function ScribesPage() {
     },
     {
       accessorKey: 'scriptorium_display',
-      header: t('scribes.colScriptorium'),
+      header: sortableHeader(t('scribes.colScriptorium')),
       cell: ({ row }) => (
         <span className="text-sm text-muted-foreground">
           {row.original.scriptorium_display ?? '—'}
