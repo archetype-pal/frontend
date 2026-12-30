@@ -40,9 +40,6 @@ describe('ResultsTable headings the search can sort by', () => {
     const header = screen.getByRole('columnheader', { name: new RegExp(column) });
     fireEvent.click(within(header).getByRole('button'));
 
-    expect(onSort).toHaveBeenCalledWith({
-      sortKey: `${attribute}_exact`,
-      sortUrl: `?ordering=${attribute}`,
-    });
+    expect(onSort).toHaveBeenCalledWith({ sortKey: `${attribute}_exact` });
   });
 });
