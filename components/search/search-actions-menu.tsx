@@ -130,7 +130,10 @@ export function SearchActionsMenu({
           <MoreVertical className="h-4 w-4 shrink-0" />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-56">
+      <DropdownMenuContent
+        align="end"
+        className="max-h-(--radix-dropdown-menu-content-available-height) w-56 overflow-y-auto"
+      >
         <DropdownMenuSub>
           <DropdownMenuSubTrigger>
             <Bookmark className="mr-2 h-4 w-4" />
@@ -146,9 +149,9 @@ export function SearchActionsMenu({
             />
           </DropdownMenuSubContent>
         </DropdownMenuSub>
-        {/* View lives in the visible header view-switcher on sm+; this menu
+        {/* View lives in the visible header view-switcher on md+; this menu
             section is the small-screen fallback only. */}
-        <div className="sm:hidden">
+        <div className="md:hidden">
           <DropdownMenuSeparator />
           <DropdownMenuLabel>{t('view')}</DropdownMenuLabel>
           {viewItem('table', t('viewTable'))}
@@ -156,7 +159,7 @@ export function SearchActionsMenu({
           {showTimelineToggle && viewItem('timeline', t('viewTimeline'), !hasTimelineData)}
           {showDistributionToggle &&
             viewItem('distribution', t('viewCharts'), !distributionEnabled)}
-          {/* Sort lives in the visible header control on sm+; this mirrors it so
+          {/* Sort lives in the visible header control on md+; this mirrors it so
               small screens can still sort from any view (frontend#67). */}
           {onSortChange && sortFields.length > 0 && (
             <>
@@ -166,7 +169,7 @@ export function SearchActionsMenu({
               {sortFields.map((field) => sortItem(field.attribute, field.label))}
               <DropdownMenuItem
                 disabled={!sortAttribute}
-                // Same defect as the sm+ SortControl toggle: the direction was
+                // Same defect as the md+ SortControl toggle: the direction was
                 // carried only by the arrow glyph, so the accessible name read
                 // identically ascending or descending. Spell it out in the name,
                 // and show it as text so the glyph isn't the sole indicator.
