@@ -18,6 +18,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { SavedSearchesPanel } from '@/components/search/saved-searches';
 import { useSearchFieldLabel } from '@/hooks/search/use-search-field-label';
+import { useMediaQuery } from '@/hooks/use-media-query';
 import { type ResultType } from '@/lib/search-types';
 import { buildSortFields, parseOrdering, type SearchOrdering } from '@/lib/search-sort';
 
@@ -76,6 +77,9 @@ export function SearchActionsMenu({
   const t = useTranslations('search');
   const tCommon = useTranslations('common');
   const [menuOpen, setMenuOpen] = React.useState(false);
+  // A phone has no room beside the menu, so its submenus open over it. Not with a mouse: they
+  // open on hover, and would put one of their items under the pointer as it clicks.
+  const isPhone = useMediaQuery('(hover: none) and (max-width: 639px)');
 
   const labelForSortField = useSearchFieldLabel(resultType);
   const sortFields = React.useMemo(
@@ -139,7 +143,7 @@ export function SearchActionsMenu({
             <Bookmark className="mr-2 h-4 w-4" />
             {t('savedSearches')}
           </DropdownMenuSubTrigger>
-          <DropdownMenuSubContent className="w-80 p-0" sideOffset={6}>
+          <DropdownMenuSubContent className="w-74 p-0 sm:w-80" sideOffset={isPhone ? -300 : 6}>
             <SavedSearchesPanel
               resultType={resultType}
               keyword={keyword}
@@ -206,7 +210,7 @@ export function SearchActionsMenu({
         <DropdownMenuSeparator />
         <DropdownMenuSub>
           <DropdownMenuSubTrigger disabled={exportBusy}>{tCommon('export')}</DropdownMenuSubTrigger>
-          <DropdownMenuSubContent>
+          <DropdownMenuSubContent sideOffset={isPhone ? -200 : 0}>
             <DropdownMenuItem
               disabled={exportBusy}
               onClick={() => void handleExport('csv', 'page')}

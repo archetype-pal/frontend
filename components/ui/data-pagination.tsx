@@ -187,7 +187,10 @@ export function DataPagination({
       </div>
 
       {showNav ? (
-        <nav aria-label={t('navLabel')} className="flex items-center gap-1">
+        <nav
+          aria-label={t('navLabel')}
+          className="flex flex-wrap items-center justify-center gap-1"
+        >
           <Button
             variant="ghost"
             size="sm"
